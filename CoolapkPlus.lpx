@@ -1,7 +1,6 @@
 #!name = 酷安去广告Plus
 #!raw-url=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/CoolapkPlus.lpx
 #!desc = 基于抓包编写：去开屏广告、首页信息流广告、我的页下方模块，底部导航只留首页和我的。
-#!author = Muse
 #!icon = https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/Coolapk.png
 #!tag = 去广告
 

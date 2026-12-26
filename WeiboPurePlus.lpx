@@ -1,8 +1,6 @@
 #!name = Hey微博Plus！
 #!raw-url=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/WeiboPurePlus.lpx
 #!desc = v28：支持微博 16.12.0、微博轻享版 7.2.9。主要功能：去除开屏广告及点赞领钱等各类弹窗广告，去信息流、评论区广告，封掉任务中心，精简首页和我的页面。自定义：插件参数（隐藏顶栏推荐、屏蔽投票微博、精简评论区等）；轻享版另在「我 → 设置 → 极简模式」。
-#!author = Hey-sayiwanna
-#!homepage = https://github.com/Hey-sayiwanna/Surge-Modules
 #!system = iOS,iPadOS
 #!loon_version = 3.2.1(734)
 #!date = 2026-12-15

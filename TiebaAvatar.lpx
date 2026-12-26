@@ -1,7 +1,6 @@
 #!name = 贴吧头像本地替换
 #!raw-url=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/TiebaAvatar.lpx
 #!desc = 把自己的贴吧头像在本地替换成指定图片，别人看到的仍是原头像
-#!author = Muse
 
 [Argument]
 avatar_url = input,"https://muse.ai/files/1501354216402581/4766326333652434/4n1wvi37kgnawmaak057b02i/73158059-92DA-45B3-A7EE-5E075CBE0D93-photo-08468CA7-2101-45EC-8B9E-B30EA75097E6.jpg",tag=头像图片链接
