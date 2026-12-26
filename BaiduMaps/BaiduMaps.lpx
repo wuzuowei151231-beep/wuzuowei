@@ -1,0 +1,40 @@
+#!name = 百度地图去广告
+#!raw-url=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.lpx
+#!desc = 基于抓包编写：移除开屏广告、首页广告横幅与年度报告气泡、我的页天天领钱/借钱/出行保/热门活动、周边信息流、车主油补等营销模块。
+#!icon = https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/BaiduMaps.png
+#!tag = 去广告
+
+[Rule]
+DOMAIN,afd.baidu.com,REJECT
+DOMAIN,afdconf.baidu.com,REJECT
+DOMAIN,httpdns.baidubce.com,REJECT
+DOMAIN,lc.map.baidu.com,REJECT
+DOMAIN,ulogimap.baidu.com,REJECT
+DOMAIN,daup.map.baidu.com,REJECT
+DOMAIN,nsclick.baidu.com,REJECT
+DOMAIN,bz-ipdx.baidu.com,REJECT
+DOMAIN,sofire.baidu.com,REJECT
+DOMAIN-SUFFIX,statisticslinks.com,REJECT
+DOMAIN-SUFFIX,yunxish.com,REJECT
+DOMAIN,mores.toponad.com,REJECT
+DOMAIN,sdk.1rtb.net,REJECT
+DOMAIN,carowner.baidu.com,REJECT
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/dss0\.bdstatic\.com\/.+\/tam-ogel\/.+\.(jpg|mp4)/i then reject(404)
+request if ${url} ~= /^https?:\/\/newclient\.map\.baidu\.com\/client\/crossmarketing\//i then reject(200)
+request if ${url} ~= /^https?:\/\/newclient\.map\.baidu\.com\/client\/noticebar\/get/i then reject(200)
+request if ${url} ~= /^https?:\/\/newclient\.map\.baidu\.com\/user\/footprint\/walkcycle\/sport_pb/i then reject(200)
+
+request if ${url} ~= /^https?:\/\/yongche\.baidu\.com\/(goorder\/passenger\/(csfloatingwidget|operationgirdle)|gomarketing\/api\/activity\/goods\/salewindow|order\/yongche\/getshowyellowitemdata)/i then reject(200)
+request if ${url} ~= /^https?:\/\/newclient\.map\.baidu\.com\/widget\/floatballadd/i then reject(200)
+
+[Script]
+http-response ^https?:\/\/newclient\.map\.baidu\.com\/(client\/phpui2|widget\/floatballadd|aimode-router|aiagent|feed\/govui) script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图首页营销
+http-response ^https?:\/\/newclient\.map\.baidu\.com\/(usercenter\/mine|grow-engine|virtualassets) script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图我的页
+http-response ^https?:\/\/(newclient\.map\.baidu\.com\/(feed-server|living\/nearby)|ecom\.map\.baidu\.com|yongche\.baidu\.com|carowner\.baidu\.com|integralwall\.baidu\.com|appnavi\.baidu\.com\/datacenter) script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图周边推广
+http-response ^https?:\/\/newclient\.map\.baidu\.com\/client\/noticebar script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图通知栏
+http-response ^https?:\/\/newclient\.map\.baidu\.com\/ script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图通用过滤
+
+[Mitm]
+hostname = newclient.map.baidu.com, yongche.baidu.com, ecom.map.baidu.com, carowner.baidu.com, integralwall.baidu.com, appnavi.baidu.com, dss0.bdstatic.com
