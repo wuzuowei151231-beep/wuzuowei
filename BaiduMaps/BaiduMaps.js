@@ -33,6 +33,6 @@
     if (j.data.posts && Array.isArray(j.data.posts.content) && j.data.posts.content.length) { j.data.posts.content = []; changed = true; }
     if (j.data.themes && Array.isArray(j.data.themes.content) && j.data.themes.content.length) { j.data.themes.content = []; changed = true; }
   }
-  clean(j);
+  if(j.data){j.data.sport_card=null; changed=true;} clean(j);
   if (changed) $done({ body: JSON.stringify(j) }); else $done({});
 })();
