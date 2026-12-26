@@ -34,7 +34,6 @@ http-response ^https?:\/\/newclient\.map\.baidu\.com\/(client\/phpui2|widget\/fl
 http-response ^https?:\/\/newclient\.map\.baidu\.com\/(usercenter\/mine|grow-engine|virtualassets) script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图我的页
 http-response ^https?:\/\/(newclient\.map\.baidu\.com\/(feed-server|living\/nearby)|ecom\.map\.baidu\.com|yongche\.baidu\.com|carowner\.baidu\.com|integralwall\.baidu\.com|appnavi\.baidu\.com\/datacenter) script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图周边推广
 http-response ^https?:\/\/newclient\.map\.baidu\.com\/client\/noticebar script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图通知栏
-http-response ^https?:\/\/newclient\.map\.baidu\.com\/ script-path=https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/BaiduMaps/BaiduMaps.js, requires-body=true, timeout=10, tag=百度地图通用过滤
 
 [Mitm]
 hostname = newclient.map.baidu.com, yongche.baidu.com, ecom.map.baidu.com, carowner.baidu.com, integralwall.baidu.com, appnavi.baidu.com, dss0.bdstatic.com
