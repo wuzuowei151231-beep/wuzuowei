@@ -9,4 +9,4 @@
 | 酷安去广告 | 去开屏/我的页模块/顶栏精简 | [Coolapk.lpx](https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/Coolapk/Coolapk.lpx) |
 | 微博去广告 | 我的页模块精简 | [Weibo.lpx](https://raw.githubusercontent.com/wuzuowei151231-beep/wuzuowei/main/Weibo/Weibo.lpx) |
 
-使用：在 Loon 插件页添加上方订阅链接即可。部分插件基于原作者插件修改，版权归原作者。
+部分插件基于原作者插件修改，版权归原作者。
