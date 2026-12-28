@@ -58,6 +58,7 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var draftProtocolMasks: [UInt16] = [0x7F, 0x7F, 0x7F]
     @Published var protocolStatus = ""
     @Published var screensaverStatus = ""
+    @Published var screensaverUploading = false
     @Published var screensaverEnabled = false
     /// 屏保开关下发后的期望状态与保护截止时间：轮询 E1 在此期间不刷回开关
     private var screensaverExpect: Bool? = nil
@@ -584,6 +585,10 @@ final class BLEManager: NSObject, ObservableObject {
         }
     }
     func selectScreensaver(pictureId: Int, hash: UInt32, imageURL: String? = nil, retried: Bool = false) {
+        if screensaverUploading && !retried {
+            screensaverStatus = "正在推送壁纸，等传完再切换"
+            return
+        }
         screensaverEnabled = true
         screensaverExpect = true
         screensaverGuardUntil = Date().addingTimeInterval(12)
@@ -637,11 +642,20 @@ final class BLEManager: NSObject, ObservableObject {
             let w = img.size.width * scale, h = img.size.height * scale
             img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
         }
-        return out.jpegData(compressionQuality: 0.8)
+        var q: CGFloat = 0.6
+        var data = out.jpegData(compressionQuality: q)
+        while let d = data, d.count > 45000, q > 0.25 {
+            q -= 0.12
+            data = out.jpegData(compressionQuality: q)
+        }
+        return data
     }
     func uploadScreensaver(jpeg: Data, pictureId: Int? = nil, hash: UInt32? = nil,
                            selectFirst: Bool = true, reselectAfter: Bool = false) {
         guard connected else { screensaverStatus = "未连接充电器"; return }
+        guard !screensaverUploading else { screensaverStatus = "正在推送壁纸，等传完再切换"; return }
+        screensaverUploading = true
+        pollSuspendedUntil = Date().addingTimeInterval(120)
         let pictureId = pictureId ?? (Int(Date().timeIntervalSince1970) % 60000 + 1)
         let hash = hash ?? AnkerProtocol.crc32(jpeg)
         let chunkSize = 156
@@ -660,6 +674,8 @@ final class BLEManager: NSObject, ObservableObject {
         Task { @MainActor in
             for i in 0..<chunks {
                 guard self.connected else {
+                    self.screensaverUploading = false
+                    self.pollSuspendedUntil = .distantPast
                     self.screensaverStatus = "上传中断：蓝牙已断开，重新连接后再试"
                     self.logLine("屏保上传中断：蓝牙断开于第 \(i)/\(chunks) 片")
                     return
@@ -676,6 +692,8 @@ final class BLEManager: NSObject, ObservableObject {
                 try? await Task.sleep(nanoseconds: 25_000_000)
                 if (i + 1) % 10 == 0 { try? await Task.sleep(nanoseconds: 300_000_000) }
             }
+            self.screensaverUploading = false
+            self.pollSuspendedUntil = .distantPast
             self.screensaverEnabled = true
             self.logLine("屏保上传发送完毕")
             _ = reselectAfter
