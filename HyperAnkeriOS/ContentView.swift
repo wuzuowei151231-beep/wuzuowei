@@ -38,13 +38,47 @@ extension View {
                 .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
         }
     }
-    // 官方白卡片
-    func officialCard() -> some View {
-        self.padding(18)
+    // 官方白卡片（自定义背景开启时半透明，让背景图透出来）
+    func officialCard() -> some View { modifier(OfficialCardModifier()) }
+    // 每页全屏背景：二级页也透出同一张图，导航栏不遮
+    func pageBackground() -> some View {
+        self.background { AppBackgroundView() }
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .tabBar)
+    }
+}
+
+struct OfficialCardModifier: ViewModifier {
+    @AppStorage("custom_background_enabled") private var bgEnabled = false
+    @AppStorage("custom_background_image") private var bgData = Data()
+    func body(content: Content) -> some View {
+        content.padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemBackground).opacity(0.92),
+            .background(Color(.systemBackground).opacity(bgEnabled && !bgData.isEmpty ? 0.55 : 0.92),
                         in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.04), radius: 10, y: 3)
+    }
+}
+
+// 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
+struct AppBackgroundView: View {
+    @AppStorage("custom_background_enabled") private var enabled = false
+    @AppStorage("custom_background_opacity") private var opacity = 0.9
+    @AppStorage("custom_background_image") private var imageData = Data()
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Theme.bg
+                if enabled, let ui = UIImage(data: imageData) {
+                    Image(uiImage: ui).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                        .opacity(min(max(opacity, 0.05), 1))
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -86,23 +120,18 @@ struct ContentView: View {
     @StateObject var ble = BLEManager()
     @StateObject var account = AnkerAccount()
     @State private var tab = 0
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
-    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.35
-    @AppStorage("custom_background_image") private var backgroundImageData = Data()
-
     var body: some View {
         ZStack {
-            Theme.bg.ignoresSafeArea()
-            if backgroundEnabled, let ui = UIImage(data: backgroundImageData) {
-                Image(uiImage: ui).resizable().scaledToFill()
-                    .opacity(backgroundOpacity).ignoresSafeArea()
-            }
+            AppBackgroundView()
             TabView(selection: $tab) {
                 DeviceView(ble: ble)
+                    .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("设备", systemImage: "bolt.fill") }.tag(0)
                 NavigationStack { ModeContentView(ble: ble) }
+                    .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("模式", systemImage: "slider.horizontal.3") }.tag(1)
                 SettingsView(ble: ble, account: account)
+                    .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("设置", systemImage: "gearshape.fill") }.tag(2)
             }
             .tint(Theme.cyan)
@@ -332,7 +361,7 @@ struct DeviceView: View {
                                         .foregroundStyle(p.enabled ? .green : .secondary)
                                 }
                                 .frame(maxWidth: .infinity).padding(.vertical, 14)
-                                .background(Color(.systemBackground).opacity(0.92),
+                                .background(Color(.systemBackground).opacity(0.55),
                                             in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                                 .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
                             }.buttonStyle(.plain)
@@ -361,6 +390,7 @@ struct DeviceView: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
+            .pageBackground()
             .navigationTitle("160W Prime Charger")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -409,13 +439,13 @@ struct DetailDataView: View {
                                     .font(.title3.bold())
                                     .foregroundStyle(port == i ? .primary : .secondary)
                                     .frame(maxWidth: .infinity).padding(.vertical, 10)
-                                    .background(port == i ? Color(.systemBackground) : Color.clear,
+                                    .background(port == i ? Color(.systemBackground).opacity(0.7) : Color.clear,
                                                 in: RoundedRectangle(cornerRadius: 14))
                             }.buttonStyle(.plain)
                         }
                     }
                     .padding(4)
-                    .background(Color(.secondarySystemGroupedBackground),
+                    .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
                                 in: RoundedRectangle(cornerRadius: 18))
                     HStack(spacing: 10) {
                         ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
@@ -426,7 +456,7 @@ struct DetailDataView: View {
                                     .font(.subheadline.weight(metric == i ? .bold : .regular))
                                     .foregroundStyle(metric == i ? .primary : .secondary)
                                     .padding(.horizontal, 18).padding(.vertical, 9)
-                                    .background(Color(.secondarySystemGroupedBackground),
+                                    .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
                                                 in: RoundedRectangle(cornerRadius: 10))
                                     .overlay(RoundedRectangle(cornerRadius: 10)
                                         .stroke(metric == i ? Color.secondary.opacity(0.6) : .clear, lineWidth: 1))
@@ -447,6 +477,7 @@ struct DetailDataView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
+        .pageBackground()
         .navigationTitle("详细数据")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -458,8 +489,10 @@ struct PortDetailView: View {
     var port: PortState { ble.ports[portId - 1] }
 
     var body: some View {
-        List {
-            Section("充电信息") {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(text: "充电信息")
+            VStack(alignment: .leading, spacing: 12) {
                 LabeledContent("实时功率", value: "\(String(format: "%.1f", port.watts)) W")
                 LabeledContent("电压 / 电流",
                                value: "\(String(format: "%.1f", port.volts))V / \(String(format: "%.2f", port.amps))A")
@@ -467,20 +500,23 @@ struct PortDetailView: View {
                 LabeledContent("线缆信息", value: port.cableText)
                 LabeledContent("线缆状态", value: port.plugged ? "已插入" : "未插入")
                 LabeledContent("输出状态", value: port.enabled ? "已开启" : "已关闭")
-            }
-            Section("端口开关") {
+            }.officialCard()
+            SectionTitle(text: "端口开关")
+            VStack(alignment: .leading, spacing: 12) {
                 GlassToggleRow(title: "C\(portId) 输出", isOn: Binding(
                     get: { port.enabled },
                     set: { ble.setPort(portId - 1, on: $0) }))
-            }
-            Section("定时关闭") {
+            }.officialCard()
+            SectionTitle(text: "定时关闭")
+            VStack(alignment: .leading, spacing: 14) {
                 Button("关闭定时") { ble.setCountdown(portId - 1, seconds: 0) }
                 Button("1 小时") { ble.setCountdown(portId - 1, seconds: 3600) }
                 Button("2 小时") { ble.setCountdown(portId - 1, seconds: 7200) }
                 Button("3 小时") { ble.setCountdown(portId - 1, seconds: 10800) }
-            }
+            }.officialCard()
+            }.padding(16)
         }
-        .scrollContentBackground(.hidden)
+        .pageBackground()
         .navigationTitle("C\(portId) 端口")
     }
 }
@@ -580,6 +616,7 @@ struct ModeContentView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
+        .pageBackground()
         .navigationTitle("充电模式")
     }
 
@@ -618,7 +655,7 @@ struct ModeContentView: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 13)
             .frame(maxWidth: .infinity)
-            .background(Color(.secondarySystemGroupedBackground),
+            .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
                         in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -699,12 +736,13 @@ struct SettingsView: View {
                         settingsRow("协议管理", value: "") { ProtocolView(ble: ble) }
                     }
                     .padding(.horizontal, 18).padding(.vertical, 6)
-                    .background(Color(.systemBackground).opacity(0.92),
+                    .background(Color(.systemBackground).opacity(0.55),
                                 in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .shadow(color: .black.opacity(0.04), radius: 10, y: 3)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
+            .pageBackground()
             .navigationTitle("设置")
         }
     }
@@ -744,6 +782,7 @@ struct BrightnessView: View {
             Spacer()
         }
         .padding(16)
+        .pageBackground()
         .navigationTitle("屏幕亮度").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -771,12 +810,13 @@ struct ScreenOffView: View {
                     }
                 }
                 .padding(.horizontal, 18)
-                .background(Color(.systemBackground).opacity(0.92),
+                .background(Color(.systemBackground).opacity(0.55),
                             in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 Text("无操作达到所选时间后，充电器屏幕自动熄灭；开启屏保时将进入屏保显示。")
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(16)
         }
+        .pageBackground()
         .navigationTitle("自动锁屏").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -794,6 +834,7 @@ struct LanguageView: View {
                 Text("充电器屏幕界面语言。").font(.caption).foregroundStyle(.secondary)
             }.padding(16)
         }
+        .pageBackground()
         .navigationTitle("设备语言").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -823,7 +864,7 @@ struct RotationView: View {
                                 VStack(spacing: 8) {
                                     MiniChargerView(rotation: rotationAngle(d))
                                         .frame(maxWidth: .infinity).frame(height: 150)
-                                        .background(Theme.bg, in: RoundedRectangle(cornerRadius: 20))
+                                        .background(Color(.systemBackground).opacity(0.45), in: RoundedRectangle(cornerRadius: 20))
                                     Text(names[d]).foregroundStyle(.primary)
                                     CheckCircle(checked: direction == d)
                                 }
@@ -833,6 +874,7 @@ struct RotationView: View {
                 }.officialCard()
             }.padding(16)
         }
+        .pageBackground()
         .navigationTitle("屏幕旋转").navigationBarTitleDisplayMode(.inline)
     }
     func rotationAngle(_ d: Int) -> Double {
@@ -921,11 +963,12 @@ struct ProtocolView: View {
                 Button { ble.saveProtocolToAllPorts(port: port) } label: {
                     Text("保存并应用至所有端口").font(.headline).foregroundStyle(.primary)
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+                        .background(Color(.secondarySystemGroupedBackground).opacity(0.6), in: Capsule())
                 }.buttonStyle(.plain).disabled(!ble.connected)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
+        .pageBackground()
         .navigationTitle("协议管理").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -973,6 +1016,7 @@ struct ScreensaverSettingsView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
+        .pageBackground()
         .navigationTitle("屏保设置").navigationBarTitleDisplayMode(.inline)
         .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
     }
@@ -1076,6 +1120,7 @@ struct ScreensaverStyleView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
+        .pageBackground()
         .navigationTitle("屏保样式").navigationBarTitleDisplayMode(.inline)
         .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
         .onChange(of: photoItem) { _, item in
@@ -1103,12 +1148,14 @@ struct LabView: View {
     @State private var showLog = false
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
-    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.35
+    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
 
     var body: some View {
-        List {
-            Section("外观") {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(text: "外观")
+            VStack(alignment: .leading, spacing: 14) {
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
                 PhotosPicker(selection: $backgroundPhotoItem, matching: .images) {
                     Text(backgroundImageData.isEmpty ? "选择背景图片" : "更换背景图片")
@@ -1117,7 +1164,7 @@ struct LabView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
-                        .opacity(backgroundEnabled ? backgroundOpacity : 1)
+                        
                 }
                 VStack(alignment: .leading) {
                     Text("背景透明度 \(Int((1 - backgroundOpacity) * 100))%")
@@ -1125,10 +1172,10 @@ struct LabView: View {
                         get: { 1 - backgroundOpacity },
                         set: { backgroundOpacity = 1 - $0 }), in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
-                    Text("数值越大背景越淡").font(.caption).foregroundStyle(.secondary)
+                    Text("开启后整页全屏背景，数值越大背景越淡").font(.caption).foregroundStyle(.secondary)
                 }.disabled(!backgroundEnabled)
-            }
-            Section {
+            }.officialCard()
+            VStack(alignment: .leading, spacing: 12) {
                 Button(showLog ? "隐藏日志" : "显示协议日志") { showLog.toggle() }
                 if showLog {
                     HStack {
@@ -1142,9 +1189,10 @@ struct LabView: View {
                         Text(line).font(.caption2.monospaced()).textSelection(.enabled)
                     }
                 }
-            }
+            }.officialCard()
+            }.padding(16)
         }
-        .scrollContentBackground(.hidden)
+        .pageBackground()
         .navigationTitle("实验室功能").navigationBarTitleDisplayMode(.inline)
         .onChange(of: backgroundPhotoItem) { _, item in
             Task {
@@ -1173,19 +1221,22 @@ struct LoginView: View {
     @ObservedObject var account: AnkerAccount
 
     var body: some View {
-        List {
-            Section {
-                Text(account.loggedIn ? "已登录 · 区域 CN" : "未登录（匿名只读）")
-            }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+            Text(account.loggedIn ? "已登录 · 区域 CN" : "未登录（匿名只读）").officialCard()
             if !account.loggedIn {
-                Section {
+                VStack(alignment: .leading, spacing: 14) {
                     Text("登录 Anker 账号（仅短信验证码，凭据只保存在本机）。登录后恢复真实身份、长连接与写入能力。")
                         .font(.subheadline).foregroundStyle(.secondary)
                     TextField("手机号（Anker 账号）", text: $account.phone)
                         .keyboardType(.phonePad).textContentType(.telephoneNumber)
+                        .padding(10).background(Color(.secondarySystemGroupedBackground).opacity(0.6),
+                                                in: RoundedRectangle(cornerRadius: 10))
                     HStack {
                         TextField("短信验证码", text: $account.code)
                             .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                            .padding(10).background(Color(.secondarySystemGroupedBackground).opacity(0.6),
+                                                    in: RoundedRectangle(cornerRadius: 10))
                         Button(account.countdown > 0 ? "重新发送验证码（\(account.countdown)s)" : "获取验证码") {
                             account.sendCode()
                         }.disabled(account.sendingCode || account.countdown > 0)
@@ -1193,19 +1244,20 @@ struct LoginView: View {
                     Button(account.busy ? "登录中…" : "登录") {
                         account.login { uid in ble.applyLogin(userId: uid) }
                     }.disabled(account.busy)
-                }
+                }.officialCard()
             } else {
-                Section {
+                VStack(alignment: .leading, spacing: 12) {
                     Button("退出登录", role: .destructive) {
                         account.logout(); ble.applyLogout()
                     }
-                }
+                }.officialCard()
             }
             if !account.message.isEmpty {
-                Section { Text(account.message).font(.subheadline) }
+                Text(account.message).font(.subheadline).officialCard()
             }
+            }.padding(16)
         }
-        .scrollContentBackground(.hidden)
+        .pageBackground()
         .navigationTitle("账号与连接")
     }
 }
