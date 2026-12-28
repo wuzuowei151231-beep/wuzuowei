@@ -628,18 +628,18 @@ final class BLEManager: NSObject, ObservableObject {
     }
     /// 选图 ACK=0x11：像素不在充电器内（只存 4 张）。下载云端原图、
     /// 裁 240 方图后用同一 id 重新推送像素，再选一次。
-    private func repushCloudScreensaver(id: Int, url: String) {
+    private func repushCloudScreensaver(id: Int, hash: UInt32, url: String) {
         screensaverStatus = "这张图不在充电器内，正在重新推送…"
         logLine("屏保选图 ACK 0x11，下载云端图重推 id=\(id)")
         Task { @MainActor in
             guard let u = URL(string: url),
-                  let (data, _) = try? await URLSession.shared.data(from: u),
-                  let img = UIImage(data: data),
-                  let jpeg = Self.screensaverJPEG(img) else {
+                  let (data, _) = try? await URLSession.shared.data(from: u) else {
                 self.screensaverStatus = "云端图片下载失败，无法重新推送"
                 return
             }
-            self.uploadScreensaver(jpeg: jpeg, pictureId: id, hash: AnkerProtocol.crc32(jpeg),
+            // 云端原图原样推送 + 云端 hash，不重压缩（重压缩后末片校验被拒 0x12）
+            self.logLine("云端原图 bytes=\(data.count) hash=\(String(format: "0x%08X", hash)) crc=\(String(format: "0x%08X", AnkerProtocol.crc32(data)))")
+            self.uploadScreensaver(jpeg: data, pictureId: id, hash: hash,
                                    selectFirst: false, reselectAfter: true)
         }
     }
@@ -758,7 +758,7 @@ final class BLEManager: NSObject, ObservableObject {
                 let st = payload.first ?? 0xFF
                 logLine(String(format: "屏保 ACK 0x021F 状态=0x%02X", Int(st)))
                 if st == 0x11, let pending = pendingSelect, !pending.retried, let url = pending.url {
-                    repushCloudScreensaver(id: pending.id, url: url)
+                    repushCloudScreensaver(id: pending.id, hash: pending.hash, url: url)
                 } else if st == 0 {
                     if screensaverStatus.hasPrefix("正在切换") {
                         screensaverStatus = "屏保图片已切换"
