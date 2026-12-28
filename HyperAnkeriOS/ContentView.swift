@@ -296,8 +296,6 @@ struct SingleSeriesChart: View {
     let unit: String
     var fixedMax: Double? = nil
     var height: CGFloat = 190
-    var volts: [Double]? = nil
-    var amps: [Double]? = nil
     @State private var selectedDate: Date?
 
     var maxValue: Double { fixedMax ?? max(20, (values.max() ?? 0) * 1.2) }
@@ -315,10 +313,8 @@ struct SingleSeriesChart: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(values[selectedIndex], specifier: "%.1f") \(unit)")
                         .font(.headline.bold().monospacedDigit())
-                    if let volts, let amps, selectedIndex < volts.count, selectedIndex < amps.count {
-                        Text("\(volts[selectedIndex], specifier: "%.1f")V · \(amps[selectedIndex], specifier: "%.2f")A")
-                            .font(.caption.bold().monospacedDigit())
-                    }
+                    Text(samples[selectedIndex].date, format: .dateTime.hour().minute())
+                        .font(.caption.monospacedDigit())
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -369,7 +365,6 @@ struct SingleSeriesChart: View {
 struct DeviceView: View {
     @ObservedObject var ble: BLEManager
     @State private var curvePort = 0   // 首页曲线显示的口
-    @State private var curveMetric = 0 // 0功率 1电压 2电流
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
 
     var body: some View {
@@ -442,27 +437,15 @@ struct DeviceView: View {
                                 }.buttonStyle(.plain)
                             }
                         }
-                        Picker("指标", selection: $curveMetric) {
-                            Text("功率").tag(0)
-                            Text("电压").tag(1)
-                            Text("电流").tag(2)
-                        }.pickerStyle(.segmented)
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
                         } else {
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
-                                values: ble.powerHistory.map {
-                                    switch curveMetric {
-                                    case 1: return curvePort < $0.volts.count ? $0.volts[curvePort] : 0
-                                    case 2: return curvePort < $0.amps.count ? $0.amps[curvePort] : 0
-                                    default: return curvePort < $0.ports.count ? $0.ports[curvePort] : 0
-                                    }
-                                },
-                                color: Theme.cyan,
-                                unit: curveMetric == 1 ? "V" : (curveMetric == 2 ? "A" : "W"),
-                                volts: ble.powerHistory.map { curvePort < $0.volts.count ? $0.volts[curvePort] : 0 },
-                                amps: ble.powerHistory.map { curvePort < $0.amps.count ? $0.amps[curvePort] : 0 })
+                                values: ble.powerHistory.map { curvePort < $0.ports.count ? $0.ports[curvePort] : 0 },
+                                color: Theme.cyan, unit: "W")
+                            Text("只显示 C\(curvePort + 1) · 拖动曲线查看历史点")
+                                .font(.caption2).foregroundStyle(.secondary)
                         }
                     }.officialCard()
                 }
@@ -625,19 +608,6 @@ struct DetailDataView: View {
 }
 
 struct PortDetailView: View {
-    func infoRow(_ title: String, _ value: String, shade: Bool, last: Bool = false) -> some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(value).foregroundStyle(.secondary).monospacedDigit()
-            }
-            .padding(.horizontal, 12).padding(.vertical, 11)
-            .background(shade ? Color(.secondarySystemGroupedBackground).opacity(0.55) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 10))
-            if !last { Divider().padding(.leading, 12) }
-        }
-    }
     @ObservedObject var ble: BLEManager
     let portId: Int
     var port: PortState { ble.ports[portId - 1] }
@@ -646,13 +616,14 @@ struct PortDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
             SectionTitle(text: "充电信息")
-            VStack(alignment: .leading, spacing: 0) {
-                infoRow("实时功率", "\(String(format: "%.1f", port.watts)) W", shade: true)
-                infoRow("电压 / 电流", "\(String(format: "%.1f", port.volts))V / \(String(format: "%.2f", port.amps))A", shade: false)
-                infoRow("充电协议", port.chargeText, shade: true)
-                infoRow("线缆信息", port.cableText, shade: false)
-                infoRow("线缆状态", port.plugged ? "已插入" : "未插入", shade: true)
-                infoRow("输出状态", port.enabled ? "已激活" : "未激活", shade: false, last: true)
+            VStack(alignment: .leading, spacing: 12) {
+                LabeledContent("实时功率", value: "\(String(format: "%.1f", port.watts)) W")
+                LabeledContent("电压 / 电流",
+                               value: "\(String(format: "%.1f", port.volts))V / \(String(format: "%.2f", port.amps))A")
+                LabeledContent("充电协议", value: port.chargeText)
+                LabeledContent("线缆信息", value: port.cableText)
+                LabeledContent("线缆状态", value: port.plugged ? "已插入" : "未插入")
+                LabeledContent("输出状态", value: port.enabled ? "已激活" : "未激活")
             }.officialCard()
             SectionTitle(text: "端口开关")
             VStack(alignment: .leading, spacing: 12) {
