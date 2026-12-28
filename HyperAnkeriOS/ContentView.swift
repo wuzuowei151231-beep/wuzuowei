@@ -790,8 +790,9 @@ struct ModeContentView: View {
                         }.buttonStyle(.plain)
                         .disabled(!ble.connected || ble.modePending)
                     }
-                    Text("C1：\(Int(customWatts[0]))W    C2：\(Int(customWatts[1]))W    C3：\(Int(customWatts[2]))W")
-                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    Text("三口合计：\(Int(customWatts.reduce(0, +)))W / 160W")
+                        .font(.subheadline.bold().monospacedDigit())
+                        .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .secondary)
                     Divider()
                     ForEach(0..<3, id: \.self) { i in
                         VStack(alignment: .leading, spacing: 4) {
