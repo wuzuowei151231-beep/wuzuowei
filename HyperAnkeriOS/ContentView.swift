@@ -1356,6 +1356,7 @@ struct ScreensaverStyleView: View {
         .pageBackground()
         .navigationTitle("屏保样式").navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            ble.reconcileConnection()
             if ble.connected, ble.screensaverStatus.hasPrefix("未连接") { ble.screensaverStatus = "" }
             if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) }
         }

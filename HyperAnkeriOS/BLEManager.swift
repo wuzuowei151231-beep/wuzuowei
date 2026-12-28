@@ -352,7 +352,17 @@ final class BLEManager: NSObject, ObservableObject {
         }
     }
 
-    func refresh() { if connected { send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data())) } }
+    func refresh() { reconcileConnection(); if connected { send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data())) } }
+
+    /// 蓝牙链路还活着但 connected 标记被误清时，按真实链路状态恢复，
+    /// 避免明明连着却显示未连接、不能上传/切换。
+    func reconcileConnection() {
+        guard !connected, let p = peripheral, p.state == .connected, writeChar != nil else { return }
+        connected = true; connecting = false
+        status = "已连接，实时数据正常。"
+        if pollTimer == nil { startPolling() }
+        logLine("连接状态已按蓝牙链路恢复")
+    }
 
     // MARK: controls (command IDs from APK)
     func setPort(_ index: Int, on: Bool) { // 0x0207
@@ -820,13 +830,17 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
         // 不自动扫描，避免一打开 App 就触发蓝牙权限/扫描；等用户点「扫描设备」
         Task { @MainActor in
             switch central.state {
-            case .poweredOn: if !self.connected && !self.scanning && !self.connecting { self.status = "未连接" }
+            case .poweredOn:
+                self.reconcileConnection()
+                if !self.connected && !self.scanning && !self.connecting { self.status = "未连接" }
             case .unauthorized:
                 self.resetConnectionState(); self.scanning = false
                 self.status = "缺少蓝牙权限，请在系统设置中开启"
-            case .poweredOff, .resetting:
+            case .poweredOff:
                 self.resetConnectionState(); self.scanning = false
                 self.status = "蓝牙已关闭"
+            case .resetting:
+                break // 系统蓝牙短暂重置不等于断开，不清连接状态
             default: break
             }
         }
@@ -850,6 +864,8 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         Task { @MainActor in
+            // 旧连接的迟到断开回调不能清掉新连接的状态
+            if let cur = self.peripheral, cur.identifier != peripheral.identifier { return }
             let wasConnecting = self.connecting && !self.connected
             self.resetConnectionState()
             if self.pendingReconnect {
