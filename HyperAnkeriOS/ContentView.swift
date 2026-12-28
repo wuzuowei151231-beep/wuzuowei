@@ -737,11 +737,16 @@ struct ModeContentView: View {
                     HStack(alignment: .center) {
                         Text("充电").font(.headline)
                         Spacer()
-                        Button(ble.modePending && ble.selectedMode == 3 ? "正在应用…" : "应用自定义模式") {
+                        Button {
                             ble.applyCustomSplit(profile: 1, autoExit: false,
                                                  watts: customWatts.map { Int($0) })
-                        }
-                        .font(.subheadline.bold()).tint(Theme.cyan)
+                        } label: {
+                            Text(ble.modePending && ble.selectedMode == 3 ? "正在应用…" : "应用更改")
+                                .font(.headline).foregroundStyle(.white)
+                                .padding(.horizontal, 20).padding(.vertical, 9)
+                                .background(Theme.cyan, in: Capsule())
+                                .shadow(color: Theme.cyan.opacity(0.35), radius: 6, y: 2)
+                        }.buttonStyle(.plain)
                         .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
                     }
                     Text("C1：\(Int(customWatts[0]))W    C2：\(Int(customWatts[1]))W    C3：\(Int(customWatts[2]))W")
