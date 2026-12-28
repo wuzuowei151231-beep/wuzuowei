@@ -367,12 +367,12 @@ struct DeviceView: View {
                         ForEach(ble.ports) { p in
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
-                                        .font(.subheadline.bold()).foregroundStyle(.white)
-                                        .padding(.horizontal, 14).padding(.vertical, 4)
+                                        .font(.headline.bold()).foregroundStyle(.white)
+                                        .padding(.horizontal, 18).padding(.vertical, 5)
                                         .background(p.plugged ? Color.green : Color.gray.opacity(0.55),
                                                     in: RoundedRectangle(cornerRadius: 6))
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
-                                        .font(.title2.bold().monospacedDigit()).foregroundStyle(.primary)
+                                        .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
                                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
