@@ -407,7 +407,7 @@ struct DeviceView: View {
                                         Text("C\(i + 1)").font(.headline)
                                     }
                                     .foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity).padding(.vertical, 11)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 7)
                                     .background(Color.gray.opacity(0.55),
                                                 in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 }.buttonStyle(.plain)
@@ -440,7 +440,7 @@ struct DeviceView: View {
                                         : $0.volts.reduce(0, +)
                                 },
                                 color: Theme.cyan, unit: homeMetric == 0 ? "W" : homeMetric == 1 ? "A" : "V",
-                                fixedMax: homeMetric == 1 ? 7 : homeMetric == 2 ? 28 : nil,
+                                fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28,
                                 volts: ble.powerHistory.map { $0.volts.reduce(0, +) },
                                 amps: ble.powerHistory.map { $0.amps.reduce(0, +) })
                         }
