@@ -1461,7 +1461,13 @@ struct ScreensaverStyleView: View {
             let w = img.size.width * scale, h = img.size.height * scale
             img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
         }
-        return out.jpegData(compressionQuality: 0.8)
+        var q: CGFloat = 0.6
+        var data = out.jpegData(compressionQuality: q)
+        while let d = data, d.count > 35000, q > 0.2 {
+            q -= 0.1
+            data = out.jpegData(compressionQuality: q)
+        }
+        return data
     }
 }
 
