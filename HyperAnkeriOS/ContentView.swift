@@ -697,6 +697,7 @@ struct ModeContentView: View {
     @ObservedObject var ble: BLEManager
     @State private var customWatts: [Double] = [65, 65, 30]
     @State private var customSynced = false
+    @State private var overLimitAlert = false
     @State private var editingSlider: Int? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -768,8 +769,10 @@ struct ModeContentView: View {
                     HStack(alignment: .center) {
                         Spacer()
                         Button {
-                            ble.applyCustomSplit(profile: 1, autoExit: false,
-                                                 watts: customWatts.map { Int($0) })
+                            if customWatts.reduce(0, +) > 160 { overLimitAlert = true } else {
+                                ble.applyCustomSplit(profile: 1, autoExit: false,
+                                                     watts: customWatts.map { Int($0) })
+                            }
                         } label: {
                             Text(ble.modePending && ble.selectedMode == 3 ? "正在应用…" : "应用更改")
                                 .font(.headline).foregroundStyle(.white)
@@ -777,7 +780,7 @@ struct ModeContentView: View {
                                 .background(Theme.cyan, in: Capsule())
                                 .shadow(color: Theme.cyan.opacity(0.35), radius: 6, y: 2)
                         }.buttonStyle(.plain)
-                        .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
+                        .disabled(!ble.connected || ble.modePending)
                     }
                     Text("C1：\(Int(customWatts[0]))W    C2：\(Int(customWatts[1]))W    C3：\(Int(customWatts[2]))W")
                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
@@ -836,6 +839,11 @@ struct ModeContentView: View {
             if let watts = ble.deviceCustomWatts, watts.count == 3 {
                 customWatts = watts.map { Double($0) }
             }
+        }
+        .alert("当前总功率已经超过 160W 了", isPresented: $overLimitAlert) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text("三口合计 \(Int(customWatts.reduce(0, +)))W，请把任意一口调低后再应用。")
         }
         .navigationTitle("充电模式")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
