@@ -17,8 +17,10 @@ enum Theme {
 
 extension View {
     // 液态玻璃：iOS 26+ 系统 glassEffect，低版本毛玻璃胶囊
-    @ViewBuilder func liquidGlass() -> some View {
-        if #available(iOS 26.0, *) {
+    @ViewBuilder func liquidGlass(active: Bool = true) -> some View {
+        if !active {
+            self.padding(.horizontal, 12).padding(.vertical, 8)
+        } else if #available(iOS 26.0, *) {
             self.padding(.horizontal, 12).padding(.vertical, 8)
                 .glassEffect(.regular.interactive(), in: Capsule())
         } else {
@@ -770,7 +772,7 @@ struct ModeContentView: View {
                                     editingSlider = editing ? i : nil
                                 }
                             }
-                            .tint(Theme.blue).liquidGlass()
+                            .tint(Theme.blue).liquidGlass(active: editingSlider == i)
                             .scaleEffect(editingSlider == i && !reduceMotion ? 0.98 : 1)
                             .offset(y: editingSlider == i && !reduceMotion ? 2 : 0)
                             Text("0W（关闭）或 1W–140W · 每次微调 1W")
