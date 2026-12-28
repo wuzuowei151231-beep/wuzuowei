@@ -296,6 +296,8 @@ struct SingleSeriesChart: View {
     let unit: String
     var fixedMax: Double? = nil
     var height: CGFloat = 190
+    var volts: [Double]? = nil
+    var amps: [Double]? = nil
     @State private var selectedDate: Date?
 
     var maxValue: Double { fixedMax ?? max(20, (values.max() ?? 0) * 1.2) }
@@ -313,8 +315,12 @@ struct SingleSeriesChart: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(values[selectedIndex], specifier: "%.1f") \(unit)")
                         .font(.headline.bold().monospacedDigit())
+                    if let volts, let amps, selectedIndex < volts.count, selectedIndex < amps.count {
+                        Text("\(volts[selectedIndex], specifier: "%.1f")V · \(amps[selectedIndex], specifier: "%.2f")A")
+                            .font(.caption.bold().monospacedDigit())
+                    }
                     Text(samples[selectedIndex].date, format: .dateTime.hour().minute())
-                        .font(.caption.monospacedDigit())
+                        .font(.caption2.monospacedDigit()).opacity(0.85)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -443,7 +449,9 @@ struct DeviceView: View {
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
                                 values: ble.powerHistory.map { curvePort < $0.ports.count ? $0.ports[curvePort] : 0 },
-                                color: Theme.cyan, unit: "W")
+                                color: Theme.cyan, unit: "W",
+                                volts: ble.powerHistory.map { curvePort < $0.volts.count ? $0.volts[curvePort] : 0 },
+                                amps: ble.powerHistory.map { curvePort < $0.amps.count ? $0.amps[curvePort] : 0 })
                             Text("只显示 C\(curvePort + 1) · 拖动曲线查看历史点")
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
