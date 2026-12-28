@@ -27,8 +27,8 @@
 				AA0000000000000000000001 /* ContentView.swift */,
 				AA0000000000000000000002 /* BLEManager.swift */,
 				AA0000000000000000000003 /* Protocol.swift */,
-				AA0000000000000000000005 /* AnkerAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkerAccount.swift; sourceTree = "<group>"; };
-		AA0000000000000000000004 /* Info.plist */,
+				AA0000000000000000000005 /* AnkerAccount.swift */,
+				AA0000000000000000000004 /* Info.plist */,
 			); path = HyperAnkeriOS; sourceTree = "<group>"; };
 		DD0000000000000000000003 /* Products */ = {isa = PBXGroup; children = (CC0000000000000000000001); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
