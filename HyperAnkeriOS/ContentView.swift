@@ -818,6 +818,22 @@ struct ModeContentView: View {
                                     .contentTransition(.numericText(value: customWatts[i]))
                                     .animation(reduceMotion || editingSlider == i ? nil : .easeInOut(duration: 0.4),
                                                value: customWatts[i])
+                                Spacer()
+                                // 微调：点一下加减 1W
+                                HStack(spacing: 8) {
+                                    Button { customWatts[i] = max(0, customWatts[i] - 1) } label: {
+                                        Image(systemName: "minus")
+                                            .font(.body.bold()).foregroundStyle(Theme.cyan)
+                                            .frame(width: 36, height: 36)
+                                            .background(Theme.cyan.opacity(0.12), in: Circle())
+                                    }.buttonStyle(.plain)
+                                    Button { customWatts[i] = min(140, customWatts[i] + 1) } label: {
+                                        Image(systemName: "plus")
+                                            .font(.body.bold()).foregroundStyle(.white)
+                                            .frame(width: 36, height: 36)
+                                            .background(Theme.cyan, in: Circle())
+                                    }.buttonStyle(.plain)
+                                }
                             }
                             Slider(value: $customWatts[i], in: 0...140, step: 1) { editing in
                                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
