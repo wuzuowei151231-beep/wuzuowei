@@ -54,6 +54,9 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var protocolStatus = ""
     @Published var screensaverStatus = ""
     @Published var screensaverEnabled = false
+    /// 充电器序列号（广播名 ASHDJW…），云端屏保图库按 sn 查询
+    @Published var currentScreensaverId: Int = 0
+    @Published var chargerSerial: String = UserDefaults.standard.string(forKey: "charger_serial") ?? ""
     private var screensaverPictureId: Int { UserDefaults.standard.integer(forKey: "screensaver_id") }
     private var screensaverHash: UInt32 { UInt32(UserDefaults.standard.integer(forKey: "screensaver_hash")) }
     static let protocolNames = ["UFCS", "SCP", "PD 12V", "5-11V PPS", "5-16V PPS", "4.5-21V PPS", "小米澎湃秒充"]
@@ -130,6 +133,7 @@ final class BLEManager: NSObject, ObservableObject {
         connecting = true
         peripheral = p; p.delegate = self; status = "正在连接充电器…"; logLine("开始连接 \(p.name ?? "充电器")")
         UserDefaults.standard.set(p.identifier.uuidString, forKey: "last_peripheral")
+        if let n = p.name, n.hasPrefix("ASHD") { chargerSerial = n; UserDefaults.standard.set(n, forKey: "charger_serial") }
         stopScan(); central.connect(p)
         startConnectTimeout()
     }
@@ -369,7 +373,7 @@ final class BLEManager: NSObject, ObservableObject {
         guard clean.count == 3, clean.reduce(0, +) <= 160 else {
             modeStatus = "自定义功率不合法：每口 0W 或 15–140W，合计不超过 160W"; return
         }
-        guard connected else { modeStatus = "未连接充电器，先在设备页连接"; return }
+        guard connected else { modeStatus = "未连接充电器，先在设置页连接"; return }
         selectedMode = 3; modePending = true
         pendingModeExpectAA = [2, 4] // 写 2，回读 AA 可能报 2 或 4
         modeStatus = "正在下发自定义模式 C1 \(clean[0])W / C2 \(clean[1])W / C3 \(clean[2])W…"
@@ -382,7 +386,7 @@ final class BLEManager: NSObject, ObservableObject {
     /// 模式页点选：智能直接 0x0206=0；双电脑/C1优先是标准模式下的
     /// 固定分配，必须先 0x0206=1 切标准，再 0x0205 下发（间隔 400ms）。
     func selectMode(_ selection: Int) {
-        guard connected else { modeStatus = "未连接充电器，先在设备页连接"; return }
+        guard connected else { modeStatus = "未连接充电器，先在设置页连接"; return }
         selectedMode = selection; modePending = true
         switch selection {
         case 0:
@@ -447,13 +451,13 @@ final class BLEManager: NSObject, ObservableObject {
     }
     /// 保存当前端口：真下发 0x021D，等 ACK 状态回 protocolStatus
     func saveProtocol(port: Int) {
-        guard connected else { protocolStatus = "未连接充电器，先在设备页连接"; return }
+        guard connected else { protocolStatus = "未连接充电器，先在设置页连接"; return }
         protocolStatus = "正在下发 C\(port + 1) 协议设置…"
         setProtocolMask(port: port, mask: draftProtocolMasks[port])
     }
     /// 保存并设置到所有端口：同一 mask 依次下发 C1/C2/C3（间隔 400ms）
     func saveProtocolToAllPorts(port: Int) {
-        guard connected else { protocolStatus = "未连接充电器，先在设备页连接"; return }
+        guard connected else { protocolStatus = "未连接充电器，先在设置页连接"; return }
         let mask = draftProtocolMasks[port]
         draftProtocolMasks = [mask, mask, mask]
         protocolStatus = "正在下发到所有端口…"
@@ -480,7 +484,7 @@ final class BLEManager: NSObject, ObservableObject {
     /// A4/A5 带上次上传的 pictureId/hash。ACK 状态记日志/状态文案。
     func setScreensaverEnabled(_ on: Bool) {
         guard connected else {
-            screensaverStatus = "未连接充电器，先在设备页连接"; return
+            screensaverStatus = "未连接充电器，先在设置页连接"; return
         }
         if on && screensaverPictureId == 0 {
             screensaverStatus = "还没有上传过屏保图片，先选图上传再开启"; return
@@ -650,6 +654,7 @@ final class BLEManager: NSObject, ObservableObject {
         // E1 屏保状态结构体：[flags, type, id LE16, …]，type=3 自定义屏保开启
         if let e1 = unwrapBytes(tlvs[0xE1]), e1.count >= 4 {
             screensaverEnabled = e1[1] != 0
+            currentScreensaverId = Int(e1[2]) | (Int(e1[3]) << 8)
         }
         totalWatts = ports.reduce(0) { $0 + $1.watts }
         if tlvs[0xA5] != nil {

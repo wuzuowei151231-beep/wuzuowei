@@ -90,6 +90,42 @@ final class AnkerAccount: ObservableObject {
         }
     }
 
+
+    // MARK: - 云端屏保图库（官方 App 的 8 张照片存在 Anker 云端，充电器只存 4 张像素）
+    struct CloudScreensaver: Identifiable {
+        let id: Int; let seq: Int; let name: String; let hash: UInt32; let imageURL: String
+    }
+    @Published var cloudGallery: [CloudScreensaver] = []
+    @Published var galleryMessage = ""
+    @Published var galleryLoading = false
+
+    func fetchGallery(serial: String) {
+        guard loggedIn else { galleryMessage = "登录后可查看云端屏保图库"; return }
+        guard !serial.isEmpty else { galleryMessage = "先连接一次充电器，拿到序列号再拉图库"; return }
+        galleryLoading = true; galleryMessage = ""
+        Task {
+            do {
+                let json = try await post(path: "/mini_power/v1/app/style/get_manual_clock_screensavers",
+                                          body: ["sn": serial], authenticated: true)
+                let list = ((json["data"] as? [String: Any])?["list"] as? [[String: Any]]) ?? []
+                cloudGallery = list.compactMap { item in
+                    guard let id = (item["id"] as? NSNumber)?.intValue else { return nil }
+                    let hashStr = (item["hash_code"] as? String) ?? "0"
+                    let hash = UInt32(hashStr.replacingOccurrences(of: "0x", with: ""), radix: 16) ?? 0
+                    return CloudScreensaver(id: id,
+                        seq: (item["seq"] as? NSNumber)?.intValue ?? 0,
+                        name: (item["name"] as? String) ?? "",
+                        hash: hash,
+                        imageURL: (item["img_url"] as? String) ?? "")
+                }.sorted { $0.seq < $1.seq }
+                galleryMessage = cloudGallery.isEmpty ? "云端图库为空" : "云端共 \(cloudGallery.count) 张，点一张切换（充电器内只存 4 张像素，不在机内的需在官方 App 重新推送）"
+            } catch {
+                galleryMessage = "图库拉取失败：\(error.localizedDescription)"
+            }
+            galleryLoading = false
+        }
+    }
+
     func logout() {
         userId = ""; authToken = ""; code = ""
         KeychainStore.delete("user_id"); KeychainStore.delete("auth_token")
@@ -110,7 +146,7 @@ final class AnkerAccount: ObservableObject {
     }
 
     // 请求头与 Lk8.p 一致
-    private func post(path: String, body: [String: Any]) async throws -> [String: Any] {
+    private func post(path: String, body: [String: Any], authenticated: Bool = false) async throws -> [String: Any] {
         guard let url = URL(string: base + path) else { throw AccountError.text("网络错误") }
         var req = URLRequest(url: url, timeoutInterval: 25)
         req.httpMethod = "POST"
@@ -122,6 +158,12 @@ final class AnkerAccount: ObservableObject {
         req.setValue("CN", forHTTPHeaderField: "country")
         req.setValue("zh", forHTTPHeaderField: "language")
         req.setValue("ktor-client", forHTTPHeaderField: "user-agent")
+        if authenticated {
+            req.setValue(authToken, forHTTPHeaderField: "x-auth-token")
+            req.setValue(userId, forHTTPHeaderField: "uid")
+            let md5 = Insecure.MD5.hash(data: Data(userId.utf8)).map { String(format: "%02x", $0) }.joined()
+            req.setValue(md5, forHTTPHeaderField: "gtoken")
+        }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response): (Data, URLResponse)
         do {
