@@ -41,6 +41,10 @@ final class BLEManager: NSObject, ObservableObject {
     private var crypto = SessionCrypto.initial
     private var privateKey: P256.KeyAgreement.PrivateKey?
     private var handshakeStep = 0
+    // 0x0003 能力响应里设备给的协商参数，0x0005 必须原样回填
+    private var negotiatedMTU: UInt16 = 0x0129
+    private var authMethod: UInt8 = 0x44
+    private var encryptionMethod: UInt8 = 0x02
     private var pollTimer: Timer?
     private var connectTimer: Timer?
 
@@ -177,28 +181,39 @@ final class BLEManager: NSObject, ObservableObject {
         guard !handshakeStarted else { return } // 多个 service 回调只握手一次
         handshakeStarted = true
         crypto = .initial; handshakeStep = 0; authenticated = false
+        negotiatedMTU = 0x0129; authMethod = 0x44; encryptionMethod = 0x02
         status = "加密会话握手中…"; logLine("握手开始 0x0001")
-        // 0x0001 connect, A1=timestamp, A2=user placeholder uuid text (anonymous)
-        let placeholder = AnkerProtocol.tlvTimestamp()
-            + AnkerProtocol.tlv(0xA2, Data(UUID().uuidString.lowercased().utf8))
-        send(command: 0x0001, tlvPayload: placeholder)
+        // 0x0001 只带 A1 时间戳（对照 Charker 真机抓包阶梯）
+        send(command: 0x0001, tlvPayload: AnkerProtocol.tlvTimestamp())
     }
-    private func handshakeNext(after command: UInt16, tlvs: [UInt8: Data]) {
+    private func handshakeNext(after command: UInt16, tlvs: [UInt8: Data], statusByte: UInt8?) {
+        // 响应首字节是状态码，0x00 才算成功。之前 0x0005 回 01（拒绝）
+        // 被当成功继续走，0x0021 就只回一个 00、没有设备公钥。
+        if let st = statusByte, st != 0, st < 0x80, command != 0x0027 {
+            failConnection(String(format: "设备拒绝握手 0x%04X，状态 0x%02X，请重试", command, st)); return
+        }
         switch command {
         case 0x0001:
             // 0x0003 capability: A1 ts, A3=0x20, A4=00 F0
             send(command: 0x0003, tlvPayload: AnkerProtocol.tlvTimestamp()
                  + AnkerProtocol.tlvU8(0xA3, 0x20) + AnkerProtocol.tlv(0xA4, Data([0x00, 0xF0])))
         case 0x0003:
+            // A2=MTU LE16, A3=authMethod, A5=encryptionMethod，记下供 0x0005 回填
+            if let a2 = tlvs[0xA2], a2.count >= 2 {
+                let b = [UInt8](a2); negotiatedMTU = UInt16(b[0]) | UInt16(b[1]) << 8
+            }
+            if let a3 = tlvs[0xA3]?.first { authMethod = a3 }
+            if let a5 = tlvs[0xA5]?.first { encryptionMethod = a5 }
+            logLine(String(format: "能力协商 MTU=%d auth=0x%02X enc=0x%02X", Int(negotiatedMTU), authMethod, encryptionMethod))
             send(command: 0x0029, tlvPayload: AnkerProtocol.tlvTimestamp())
         case 0x0029:
-            // 0x0005 set capability: A3=0x20 A4=MTU LE16 A5=auth A6=encrypt
-            let mtu = UInt16(peripheral?.maximumWriteValueLength(for: .withoutResponse) ?? 247)
-            var mtuData = Data([UInt8(mtu & 0xFF), UInt8(mtu >> 8)])
+            // 0x0005 set capability: A4/A5/A6 必须回填 0x0003 设备给的
+            // MTU/auth/enc（真机 auth=0x44 enc=0x02）；写死 01/01 会被
+            // 设备以状态 01 拒绝，后续 0x0021 不给公钥。
+            let mtuData = Data([UInt8(negotiatedMTU & 0xFF), UInt8(negotiatedMTU >> 8)])
             send(command: 0x0005, tlvPayload: AnkerProtocol.tlvTimestamp()
                  + AnkerProtocol.tlvU8(0xA3, 0x20) + AnkerProtocol.tlv(0xA4, mtuData)
-                 + AnkerProtocol.tlvU8(0xA5, 0x01) + AnkerProtocol.tlvU8(0xA6, 0x01))
-            _ = mtuData
+                 + AnkerProtocol.tlvU8(0xA5, authMethod) + AnkerProtocol.tlvU8(0xA6, encryptionMethod))
         case 0x0005:
             // 0x0021 ECDH public key X||Y (64B)
             let priv = P256.KeyAgreement.PrivateKey(); privateKey = priv
@@ -218,22 +233,40 @@ final class BLEManager: NSObject, ObservableObject {
             // 0x0022 get AES key: A1 ts, A3=80 8F FF FF, A5=timezone text
             send(command: 0x0022, tlvPayload: AnkerProtocol.tlvTimestamp()
                  + AnkerProtocol.tlv(0xA3, Data([0x80, 0x8F, 0xFF, 0xFF]))
-                 + AnkerProtocol.tlv(0xA5, Data(TimeZone.current.identifier.utf8)))
+                 + AnkerProtocol.tlv(0xA5, Data(Self.timeZoneRule.utf8)))
         case 0x0022:
-            // 0x0027 user auth: A1 ts, A2=user_id(40 hex), A3=password blob
-            let uid = userId.count == 40 ? userId : String(repeating: "0", count: 40)
+            // 0x0027 user auth: A1 ts, A2=账号 user_id（未登录用持久 client UUID）。
+            // 对照 Charker 真机实现不带 A3；硬化固件只认绑定账号的 user_id。
+            let uid = userId.count == 40 ? userId : Self.clientID
             send(command: 0x0027, tlvPayload: AnkerProtocol.tlvTimestamp()
-                 + AnkerProtocol.tlv(0xA2, Data(uid.utf8))
-                 + AnkerProtocol.tlv(0xA3, AnkerProtocol.authPassword))
+                 + AnkerProtocol.tlv(0xA2, Data(uid.utf8)))
         case 0x0027:
-            logLine("认证响应已收到，登录状态：\(userId.count == 40 ? "已登录" : "匿名只读")")
-            authenticated = userId.count == 40
+            logLine("认证响应已收到，状态=\(statusByte.map { String(format: "0x%02X", $0) } ?? "无")，登录状态：\(userId.count == 40 ? "已登录" : "匿名只读")")
+            authenticated = userId.count == 40 && (statusByte ?? 0) == 0
             status = authenticated ? "已连接，实时数据正常。" : "已连接但未通过账号身份认证：仅显示只读数据，充电器约 60 秒会断开。"
             connected = true; connecting = false
             connectTimer?.invalidate(); connectTimer = nil
+            // 会话开启三连（对照 Charker）：读全量、bindSuccess、实时流触发；
+            // 硬化固件不发触发就一直不报实时数据。
+            var probe = AnkerProtocol.tlv(0xA2, Data([0x04]) + Data("CN".utf8))
+            if userId.count == 40 { probe += AnkerProtocol.tlv(0xA3, Data([0x04]) + Data(userId.utf8)) }
+            probe += AnkerProtocol.tlv(0xA5, Data([0x01, 0x01]))
+            send(command: 0x020A, tlvPayload: AnkerProtocol.actionPayload(probe))
+            send(command: 0x020B, tlvPayload: AnkerProtocol.actionPayload(
+                AnkerProtocol.tlv(0xA2, Data([0x04, 0x01, 0x00, 0x03, 0x15, 0x01, 0x01, 0x00, 0x00, 0x00]))))
             startPolling()
         default: break
         }
+    }
+    private static var clientID: String {
+        if let id = UserDefaults.standard.string(forKey: "client_id") { return id }
+        let id = UUID().uuidString.lowercased()
+        UserDefaults.standard.set(id, forKey: "client_id"); return id
+    }
+    /// 0x0022 A5 要 POSIX 形式时区规则（如 CST-8），不是 Asia/Shanghai
+    private static var timeZoneRule: String {
+        let hours = TimeZone.current.secondsFromGMT() / 3600
+        return "CST\(hours >= 0 ? "-" : "+")\(abs(hours))"
     }
     private func startPolling() {
         pollTimer?.invalidate()
@@ -371,7 +404,7 @@ final class BLEManager: NSObject, ObservableObject {
             let tlvs = AnkerProtocol.parseTLVs(payload)
             logLine("← \(String(format: "0x%04X", cmd)) \(payload.hexString)")
             if [0x0001,0x0003,0x0029,0x0005,0x0021,0x0022,0x0027].contains(cmd) && !connected {
-                handshakeNext(after: cmd, tlvs: tlvs)
+                handshakeNext(after: cmd, tlvs: tlvs, statusByte: payload.first)
             }
             parseTelemetry(cmd: cmd, tlvs: tlvs)
         }

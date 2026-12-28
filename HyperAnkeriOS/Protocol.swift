@@ -69,15 +69,23 @@ enum AnkerProtocol {
     }
 
     static func parseTLVs(_ data: Data) -> [UInt8: Data] {
+        // 设备响应在 TLV 前带 1 字节状态码（0x00=成功，如 0x0021 回
+        // 00 A1 40 <64B公钥>）；不跳过它会把 00 当 tag、A1 当长度，
+        // 整个 TLV 列表解析失败。先按无状态码严格解析，失败再跳 1 字节。
         let b = [UInt8](data)
-        var out: [UInt8: Data] = [:]; var i = 0
-        while i + 2 <= b.count {
-            let tag = b[i]; let len = Int(b[i + 1])
-            guard i + 2 + len <= b.count else { break }
-            out[tag] = Data(b[(i + 2)..<(i + 2 + len)])
-            i += 2 + len
+        func strict(from offset: Int) -> [UInt8: Data]? {
+            var out: [UInt8: Data] = [:]; var i = offset
+            while i < b.count {
+                guard i + 2 <= b.count else { return nil }
+                let tag = b[i]; let len = Int(b[i + 1])
+                guard i + 2 + len <= b.count else { return nil }
+                out[tag] = Data(b[(i + 2)..<(i + 2 + len)])
+                i += 2 + len
+            }
+            return out
         }
-        return out
+        if let fields = strict(from: 0), !fields.isEmpty { return fields }
+        return strict(from: 1) ?? [:]
     }
 }
 

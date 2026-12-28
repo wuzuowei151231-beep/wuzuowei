@@ -223,9 +223,21 @@ struct SettingsView: View {
                     }
                     if let img = screensaverImage {
                         Image(uiImage: img).resizable().scaledToFit().frame(height: 120)
-                        Button("上传到充电器") {
-                            if let jpeg = Self.screensaverJPEG(img) { ble.uploadScreensaver(jpeg: jpeg) }
-                        }.disabled(!ble.connected)
+                    }
+                    Button("上传屏保到充电器") {
+                        guard let img = screensaverImage else {
+                            ble.screensaverStatus = "先选择一张图片，再上传"; return
+                        }
+                        guard ble.connected else {
+                            ble.screensaverStatus = "未连接充电器，先在设备页连接成功再上传"; return
+                        }
+                        if let jpeg = Self.screensaverJPEG(img) { ble.uploadScreensaver(jpeg: jpeg) }
+                        else { ble.screensaverStatus = "图片处理失败，换一张试试" }
+                    }
+                    if screensaverImage == nil {
+                        Text("先选图，上传按钮才会真正发送").font(.caption).foregroundStyle(.secondary)
+                    } else if !ble.connected {
+                        Text("已选图，连接充电器后点上传").font(.caption).foregroundStyle(.secondary)
                     }
                     if !ble.screensaverStatus.isEmpty {
                         Text(ble.screensaverStatus).font(.caption).foregroundStyle(.secondary)
