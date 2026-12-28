@@ -404,7 +404,7 @@ struct DeviceView: View {
                                     curveNavPort = i
                                 } label: {
                                     HStack(spacing: 6) {
-                                        Image(systemName: "chart.xyaxis.line")
+                                        Image(systemName: "waveform.path.ecg")
                                         Text("C\(i + 1)").font(.headline)
                                     }
                                     .foregroundStyle(.primary)
