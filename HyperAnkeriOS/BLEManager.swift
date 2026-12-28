@@ -677,8 +677,11 @@ final class BLEManager: NSObject, ObservableObject {
                   + AnkerProtocol.tlv(0xA6, Data([0x01, 10]))
                   + AnkerProtocol.tlv(0xA7, Data([0x02, UInt8(chunkSize & 0xFF), UInt8(chunkSize >> 8)]))
                   + AnkerProtocol.tlv(0xA8, Data([0x02, UInt8(chunks & 0xFF), UInt8(chunks >> 8)]))
+        clearAck(0x0220)
         send(command: 0x0220, tlvPayload: coverPayload(start))
         Task { @MainActor in
+            _ = await self.waitAck(0x0220, timeout: 2)
+            try? await Task.sleep(nanoseconds: 300_000_000)
             for i in 0..<chunks {
                 guard self.connected else {
                     self.screensaverUploading = false
@@ -691,7 +694,7 @@ final class BLEManager: NSObject, ObservableObject {
                 if slice.count < chunkSize { slice.append(Data(count: chunkSize - slice.count)) }
                 let extra = AnkerProtocol.tlv(0xA2, Data([0x02, UInt8(i & 0xFF), UInt8(i >> 8)]))
                           + AnkerProtocol.tlv(0xA3, Data([0x04]) + slice)
-                self.send(command: 0x0221, tlvPayload: AnkerProtocol.tlv(0xA1, Data([0x21])) + extra)
+                self.send(command: 0x0221, tlvPayload: self.coverPayload(extra))
                 if (i + 1) % 25 == 0 || i == chunks - 1 {
                     self.screensaverStatus = "上传中…\(i + 1)/\(chunks)"
                 }
