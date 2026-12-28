@@ -144,46 +144,13 @@ struct AppearanceToggle: View {
     }
 }
 
-// 自定义背景统一状态：图片存文件（旧版塞 AppStorage Data，大图同步不可靠，
-// 表现为开关关不掉、换图不生效），开关/透明度存 UserDefaults，
-// 全 App 共用一个 ObservableObject，改了立刻刷新所有页面。
-@MainActor
-final class BackgroundStore: ObservableObject {
-    @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled, forKey: "custom_background_enabled") } }
-    @Published var opacity: Double { didSet { UserDefaults.standard.set(opacity, forKey: "custom_background_opacity") } }
-    @Published var image: UIImage?
-    @Published var version = 0
-    private var fileURL: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("custom_background.jpg")
-    }
-    init() {
-        enabled = UserDefaults.standard.bool(forKey: "custom_background_enabled")
-        let o = UserDefaults.standard.double(forKey: "custom_background_opacity")
-        opacity = o == 0 ? 0.9 : o
-        if let data = try? Data(contentsOf: fileURL), let img = UIImage(data: data) {
-            image = img
-        } else if let old = UserDefaults.standard.data(forKey: "custom_background_image"),
-                  let img = UIImage(data: old) {
-            image = img
-            try? old.write(to: fileURL)
-        }
-    }
-    func setImage(jpeg: Data) {
-        try? jpeg.write(to: fileURL, options: .atomic)
-        image = UIImage(data: jpeg)
-        enabled = true
-        version += 1
-    }
-    var active: Bool { enabled && image != nil }
-}
-
 struct OfficialCardModifier: ViewModifier {
-    @EnvironmentObject var bg: BackgroundStore
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_image") private var backgroundImageData = Data()
     func body(content: Content) -> some View {
         content.padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemBackground).opacity(bg.active ? 0.55 : 0.92),
+            .background(Color(.systemBackground).opacity(backgroundEnabled && !backgroundImageData.isEmpty ? 0.55 : 0.92),
                         in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.04), radius: 10, y: 3)
     }
@@ -191,7 +158,9 @@ struct OfficialCardModifier: ViewModifier {
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
 struct AppBackgroundView: View {
-    @EnvironmentObject var bg: BackgroundStore
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
+    @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @Environment(\.colorScheme) var scheme
     var body: some View {
         GeometryReader { geo in
@@ -203,12 +172,11 @@ struct AppBackgroundView: View {
                 } else {
                     Theme.bg
                 }
-                if bg.active, let ui = bg.image {
+                if backgroundEnabled, let ui = UIImage(data: backgroundImageData) {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(min(max(bg.opacity, 0), 1))
-                        .id(bg.version)
+                        .opacity(min(max(backgroundOpacity, 0), 1))
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -254,7 +222,6 @@ struct SectionTitle: View {
 struct ContentView: View {
     @StateObject var ble = BLEManager()
     @StateObject var account = AnkerAccount()
-    @StateObject var background = BackgroundStore()
     @StateObject var appearance = AppearanceStore()
     @State private var tab = 0
     var body: some View {
@@ -273,7 +240,6 @@ struct ContentView: View {
             }
             .tint(Theme.cyan)
         }
-        .environmentObject(background)
         .environmentObject(appearance)
         .preferredColorScheme(appearance.scheme)
     }
@@ -1401,39 +1367,40 @@ struct LabView: View {
     @ObservedObject var ble: BLEManager
     @State private var showLog = false
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
-    @EnvironmentObject var bg: BackgroundStore
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
+    @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @State private var backgroundMessage = ""
-    @State private var showBackgroundPicker = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
             SectionTitle(text: "外观")
             VStack(alignment: .leading, spacing: 14) {
-                GlassToggleRow(title: "自定义背景图片", isOn: $bg.enabled)
-                Button { showBackgroundPicker = true } label: {
-                    Label(bg.image == nil ? "选择背景" : "更换背景", systemImage: "photo")
+                GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
+                PhotosPicker(selection: $backgroundPhotoItem, matching: .images) {
+                    Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .background(Theme.cyan, in: Capsule())
-                }.buttonStyle(.plain)
+                }
                 if !backgroundMessage.isEmpty {
                     Text(backgroundMessage).font(.caption).foregroundStyle(Theme.cyan)
                 }
-                if let ui = bg.image {
+                if let ui = UIImage(data: backgroundImageData) {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
                         
                 }
                 VStack(alignment: .leading) {
-                    Text("背景透明度 \(Int((1 - bg.opacity) * 100))%")
+                    Text("背景透明度 \(Int((1 - backgroundOpacity) * 100))%")
                     Slider(value: Binding(
-                        get: { 1 - bg.opacity },
-                        set: { bg.opacity = 1 - $0 }), in: 0...1, step: 0.01)
+                        get: { 1 - backgroundOpacity },
+                        set: { backgroundOpacity = 1 - $0 }), in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
                     Text("开启后整页全屏背景，数值越大背景越淡").font(.caption).foregroundStyle(.secondary)
-                }.disabled(!bg.enabled)
+                }.disabled(!backgroundEnabled)
             }.officialCard()
             VStack(alignment: .leading, spacing: 12) {
                 Button(showLog ? "隐藏日志" : "显示协议日志") { showLog.toggle() }
@@ -1454,14 +1421,14 @@ struct LabView: View {
         }
         .pageBackground()
         .navigationTitle("实验室功能").navigationBarTitleDisplayMode(.inline)
-        .photosPicker(isPresented: $showBackgroundPicker, selection: $backgroundPhotoItem, matching: .images)
         .onChange(of: backgroundPhotoItem) { _, item in
             guard let item else { return }
             Task { @MainActor in
                 if let data = try? await item.loadTransferable(type: Data.self),
                    let img = UIImage(data: data),
                    let jpeg = Self.backgroundJPEG(img) {
-                    bg.setImage(jpeg: jpeg)
+                    backgroundImageData = jpeg
+                    backgroundEnabled = true
                     backgroundMessage = "背景已更换"
                 } else {
                     backgroundMessage = "图片读取失败，换一张试试"
