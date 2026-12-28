@@ -1368,6 +1368,7 @@ struct LabView: View {
     @ObservedObject var ble: BLEManager
     @State private var showLog = false
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
+    @State private var showBackgroundPicker = false
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
     @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
@@ -1381,13 +1382,13 @@ struct LabView: View {
                 GlassToggleRow(title: "自定义背景图片", isOn: Binding(
                     get: { backgroundEnabled },
                     set: { backgroundEnabled = $0
-                           if $0 && backgroundOpacity <= 0.01 { backgroundOpacity = 0.9 } }))
-                PhotosPicker(selection: $backgroundPhotoItem, matching: .images) {
+                           if $0 && backgroundOpacity <= 0.01 { backgroundOpacity = 1 } }))
+                Button { showBackgroundPicker = true } label: {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .background(Theme.cyan, in: Capsule())
-                }
+                }.buttonStyle(.plain)
                 if !backgroundMessage.isEmpty {
                     Text(backgroundMessage).font(.caption).foregroundStyle(Theme.cyan)
                 }
@@ -1398,12 +1399,10 @@ struct LabView: View {
                         
                 }
                 VStack(alignment: .leading) {
-                    Text("背景透明度 \(Int((1 - backgroundOpacity) * 100))%")
-                    Slider(value: Binding(
-                        get: { 1 - backgroundOpacity },
-                        set: { backgroundOpacity = 1 - $0 }), in: 0...1, step: 0.01)
+                    Text("背景透明度 \(Int(backgroundOpacity * 100))%")
+                    Slider(value: $backgroundOpacity, in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
-                    Text("开启后整页全屏背景，数值越大背景越淡").font(.caption).foregroundStyle(.secondary)
+                    Text("开启后整页全屏背景，100% 背景完全显示，关掉开关完全不显示").font(.caption).foregroundStyle(.secondary)
                 }.disabled(!backgroundEnabled)
             }.officialCard()
             VStack(alignment: .leading, spacing: 12) {
@@ -1426,12 +1425,14 @@ struct LabView: View {
         .pageBackground()
         .navigationTitle("实验室功能").navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            if backgroundOpacity <= 0.01 { backgroundOpacity = 1 }
             if backgroundImageData.isEmpty {
                 let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("custom_background.jpg")
                 if let d = try? Data(contentsOf: f) { backgroundImageData = d }
             }
         }
+        .photosPicker(isPresented: $showBackgroundPicker, selection: $backgroundPhotoItem, matching: .images)
         .onChange(of: backgroundPhotoItem) { _, item in
             guard let item else { return }
             Task { @MainActor in
@@ -1440,7 +1441,7 @@ struct LabView: View {
                    let jpeg = Self.backgroundJPEG(img) {
                     backgroundImageData = jpeg
                     backgroundEnabled = true
-                    if backgroundOpacity <= 0.01 { backgroundOpacity = 0.9 }
+                    if backgroundOpacity <= 0.01 { backgroundOpacity = 1 }
                     backgroundMessage = "背景已更换"
                 } else {
                     backgroundMessage = "图片读取失败，换一张试试"
