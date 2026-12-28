@@ -402,13 +402,14 @@ struct DeviceView: View {
                                         Text("C\(i + 1)").font(.headline)
                                     }
                                     .foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity).padding(.vertical, 7)
+                                    .padding(.horizontal, 16).padding(.vertical, 7)
                                     .background(Color.gray.opacity(0.55),
                                                 in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .frame(maxWidth: .infinity)
                                 }.buttonStyle(.plain)
                             }
                         }
-                        HStack(spacing: 10) {
+                        HStack(spacing: 0) {
                             ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
                                 Button { homeMetric = i } label: {
                                     Text(name)
@@ -419,9 +420,9 @@ struct DeviceView: View {
                                                     in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                                             .strokeBorder(homeMetric == i ? Color.secondary.opacity(0.5) : .clear, lineWidth: 1.2))
+                                        .frame(maxWidth: .infinity)
                                 }.buttonStyle(.plain)
                             }
-                            Spacer()
                         }
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
