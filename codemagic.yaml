@@ -20,3 +20,40 @@ workflows:
           ls -lh HyperAnkeriOS-unsigned.ipa
     artifacts:
       - HyperAnkeriOS-unsigned.ipa
+    publishing:
+      email:
+        recipients:
+          - wuzuowei151231@gmail.com
+        notify:
+          success: true
+          failure: true
+      scripts:
+        - name: Publish IPA to GitHub
+          script: |
+            #!/usr/bin/env bash
+            set -x
+            IPA="$CM_BUILD_DIR/HyperAnkeriOS-unsigned.ipa"
+            ls -lh "$IPA" || exit 0
+            if [ -n "$GITHUB_TOKEN" ]; then
+              TAG="hyperanker-ipa-$BUILD_NUMBER"
+              gh release create "$TAG" "$IPA" --repo wuzuowei151231-beep/wuzuowei --title "HyperAnker IPA $BUILD_NUMBER" --notes "Unsigned IPA, sign with your own certificate." && exit 0
+              echo "gh release failed, falling back to git push"
+            else
+              echo "No GITHUB_TOKEN, trying git push to hyperanker-ipa branch"
+            fi
+            ORIGIN=$(git -C "$CM_BUILD_DIR" remote get-url origin)
+            echo "origin host: $(echo "$ORIGIN" | sed -E 's#(https://)[^@/]*@#\1***@#')"
+            rm -rf /tmp/ipa-publish && mkdir -p /tmp/ipa-publish
+            cp "$IPA" /tmp/ipa-publish/
+            cd /tmp/ipa-publish
+            git init -q
+            git config user.email "codemagic@local"
+            git config user.name "Codemagic"
+            git add HyperAnkeriOS-unsigned.ipa
+            git commit -qm "HyperAnker IPA build $BUILD_NUMBER [skip ci]"
+            if git push --force "$ORIGIN" HEAD:hyperanker-ipa; then
+              echo "Pushed IPA to hyperanker-ipa branch"
+            else
+              echo "git push failed (Codemagic clone is read-only); IPA still in artifacts/email"
+            fi
+            exit 0
