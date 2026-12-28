@@ -59,6 +59,7 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var protocolStatus = ""
     @Published var screensaverStatus = ""
     @Published var screensaverUploading = false
+    private var lastSelectAt = Date.distantPast
     @Published var screensaverEnabled = false
     /// 屏保开关下发后的期望状态与保护截止时间：轮询 E1 在此期间不刷回开关
     private var screensaverExpect: Bool? = nil
@@ -589,6 +590,12 @@ final class BLEManager: NSObject, ObservableObject {
             screensaverStatus = "正在推送壁纸，等传完再切换"
             return
         }
+        // 选图防连点：两次切换至少间隔 1.5 秒
+        if !retried && Date().timeIntervalSince(lastSelectAt) < 1.5 {
+            screensaverStatus = "切换太快，稍等一下再点"
+            return
+        }
+        lastSelectAt = Date()
         screensaverEnabled = true
         screensaverExpect = true
         screensaverGuardUntil = Date().addingTimeInterval(12)
@@ -689,15 +696,15 @@ final class BLEManager: NSObject, ObservableObject {
                     self.screensaverStatus = "上传中…\(i + 1)/\(chunks)"
                 }
                 // 降速发送：6ms 连续轰会冲垮充电器导致蓝牙监督超时掉线（日志实证）
-                try? await Task.sleep(nanoseconds: 25_000_000)
-                if (i + 1) % 10 == 0 { try? await Task.sleep(nanoseconds: 300_000_000) }
+                try? await Task.sleep(nanoseconds: 40_000_000)
+                if (i + 1) % 10 == 0 { try? await Task.sleep(nanoseconds: 400_000_000) }
             }
             self.screensaverUploading = false
             self.pollSuspendedUntil = .distantPast
             self.screensaverEnabled = true
             self.logLine("屏保上传发送完毕")
             _ = reselectAfter
-            try? await Task.sleep(nanoseconds: 500_000_000)
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
             self.screensaverStatus = "上传完成，正在切换到这张图…"
             self.selectScreensaver(pictureId: pictureId, hash: hash, retried: true)
         }
