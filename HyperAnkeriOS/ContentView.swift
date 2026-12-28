@@ -296,6 +296,8 @@ struct SingleSeriesChart: View {
     let unit: String
     var fixedMax: Double? = nil
     var height: CGFloat = 190
+    var volts: [Double]? = nil
+    var amps: [Double]? = nil
     @State private var selectedDate: Date?
 
     var maxValue: Double { fixedMax ?? max(20, (values.max() ?? 0) * 1.2) }
@@ -313,8 +315,13 @@ struct SingleSeriesChart: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(values[selectedIndex], specifier: "%.1f") \(unit)")
                         .font(.headline.bold().monospacedDigit())
-                    Text(samples[selectedIndex].date, format: .dateTime.hour().minute())
-                        .font(.caption.monospacedDigit())
+                    if let volts, selectedIndex < volts.count {
+                        Text("\(volts[selectedIndex], specifier: "%.1f") V")
+                            .font(.caption.bold().monospacedDigit())
+                    } else {
+                        Text(samples[selectedIndex].date, format: .dateTime.hour().minute())
+                            .font(.caption.monospacedDigit())
+                    }
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -349,7 +356,11 @@ struct SingleSeriesChart: View {
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
-                            Text("\(Int(v)) \(unit)").font(.caption2)
+                            if let amps, let maxA = amps.max(), maxA > 0 {
+                                Text("\(v / maxValue * maxA, specifier: "%.1f") A").font(.caption2)
+                            } else {
+                                Text("\(Int(v)) \(unit)").font(.caption2)
+                            }
                         }
                     }
                 }
@@ -443,9 +454,9 @@ struct DeviceView: View {
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
                                 values: ble.powerHistory.map { curvePort < $0.ports.count ? $0.ports[curvePort] : 0 },
-                                color: Theme.cyan, unit: "W")
-                            Text("只显示 C\(curvePort + 1) · 拖动曲线查看历史点")
-                                .font(.caption2).foregroundStyle(.secondary)
+                                color: Theme.cyan, unit: "W",
+                                volts: ble.powerHistory.map { curvePort < $0.volts.count ? $0.volts[curvePort] : 0 },
+                                amps: ble.powerHistory.map { curvePort < $0.amps.count ? $0.amps[curvePort] : 0 })
                         }
                     }.officialCard()
                 }
@@ -455,6 +466,12 @@ struct DeviceView: View {
                 PortCurveView(ble: ble, portId: i + 1)
             }
             .pageBackground()
+            .onAppear {
+                if curvePort >= ble.ports.count || !ble.ports[curvePort].plugged,
+                   let plugged = ble.ports.first(where: \.plugged) {
+                    curvePort = plugged.id - 1
+                }
+            }
             .navigationTitle("160W Prime Charger")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
