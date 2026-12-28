@@ -8,6 +8,8 @@ struct PowerSample: Identifiable {
     let date: Date
     let total: Double
     let ports: [Double]
+    var volts: [Double] = [0, 0, 0]
+    var amps: [Double] = [0, 0, 0]
 }
 
 struct PortState: Identifiable {
@@ -15,6 +17,8 @@ struct PortState: Identifiable {
     var watts: Double = 0; var volts: Double = 0; var amps: Double = 0
     var enabled: Bool = true; var cableCode: UInt8 = 3; var chargeCode: UInt8 = 0
     var countdownSec: Int = 0
+    /// 是否插了线缆：线缆码非「无线缆」，或已有电压/功率输出
+    var plugged: Bool { cableCode != 3 || volts > 0.5 || watts > 0.05 }
     var cableText: String { ["3A·60W Max","5A·100W Max","EPR·240W Max","无线缆"][min(Int(cableCode),3)] }
     /// AC/AD/AE byte11 充电协议码（对照 Charker ChargingProfile）：6=小米澎湃秒充
     var chargeText: String {
@@ -54,6 +58,9 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var protocolStatus = ""
     @Published var screensaverStatus = ""
     @Published var screensaverEnabled = false
+    /// 屏保开关下发后的期望状态与保护截止时间：轮询 E1 在此期间不刷回开关
+    private var screensaverExpect: Bool? = nil
+    private var screensaverGuardUntil: Date = .distantPast
     /// 充电器序列号（广播名 ASHDJW…），云端屏保图库按 sn 查询
     @Published var currentScreensaverId: Int = 0
     @Published var chargerSerial: String = UserDefaults.standard.string(forKey: "charger_serial") ?? ""
@@ -486,19 +493,33 @@ final class BLEManager: NSObject, ObservableObject {
         guard connected else {
             screensaverStatus = "未连接充电器，先在设置页连接"; return
         }
-        if on && screensaverPictureId == 0 {
-            screensaverStatus = "还没有上传过屏保图片，先选图上传再开启"; return
-        }
+        // 期望状态先落本地，12 秒内轮询 E1 不刷回（设备回读有延迟，
+        // 且 E1 type 是样式、关了也仍是 3，不能拿它判开关）
         screensaverEnabled = on
-        logLine("屏保开关 \(on ? "开启" : "关闭") 0x021F type=\(on ? 3 : 0) id=\(screensaverPictureId)")
+        screensaverExpect = on
+        screensaverGuardUntil = Date().addingTimeInterval(12)
         screensaverStatus = on ? "正在开启屏保…" : "正在关闭屏保…"
-        let extra = AnkerProtocol.tlv(0xA3, Data([0x01, on ? 0x03 : 0x00]))
-                  + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(UInt32(screensaverPictureId)))
-                  + AnkerProtocol.tlv(0xA5, Data([0x04]) + u32LE(screensaverHash))
-                  + AnkerProtocol.tlv(0xFD, Data([0x00]) + Data("SmallChargingUrl".utf8))
-        send(command: 0x021F, tlvPayload: coverPayload(extra))
+        logLine("屏保开关 \(on ? "开启" : "关闭") 0x021E=\(on ? 1 : 0)")
+        // 0x021E 屏保显示开关（typed u8）；0x021F 只选样式
+        send(command: 0x021E, tlvPayload: AnkerProtocol.actionPayload(
+            AnkerProtocol.tlv(0xA2, Data([0x01, on ? 1 : 0]))))
+        if on {
+            // 开启时再选当前图：本地存的 id 优先，没有就用 E1 回读的当前 id，
+            // 避免官方上传的图在本 App 没记录时开关弹回
+            let pid = screensaverPictureId != 0 ? screensaverPictureId : currentScreensaverId
+            if pid != 0 {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    guard self.connected, self.screensaverExpect == true else { return }
+                    self.selectScreensaver(pictureId: pid, hash: self.screensaverHash)
+                }
+            }
+        }
     }
     func selectScreensaver(pictureId: Int, hash: UInt32) {
+        screensaverEnabled = true
+        screensaverExpect = true
+        screensaverGuardUntil = Date().addingTimeInterval(12)
         UserDefaults.standard.set(pictureId, forKey: "screensaver_id")
         UserDefaults.standard.set(Int(hash), forKey: "screensaver_hash")
         let extra = AnkerProtocol.tlv(0xA3, Data([0x01, 0x03]))
@@ -585,8 +606,17 @@ final class BLEManager: NSObject, ObservableObject {
             if cmd == 0x021D {
                 let st = payload.first ?? 0xFF
                 logLine(String(format: "协议 ACK 0x021D 状态=0x%02X", Int(st)))
-                protocolStatus = st == 0 ? "已保存，设备已接受（ACK 0x00）"
+                protocolStatus = st == 0 ? "已保存，协议设置已生效"
                     : String(format: "设备拒绝协议写入（状态 0x%02X）", Int(st))
+            }
+            if cmd == 0x021E {
+                let st = payload.first ?? 0xFF
+                logLine(String(format: "屏保开关 ACK 0x021E 状态=0x%02X", Int(st)))
+                if st == 0 {
+                    screensaverStatus = screensaverEnabled ? "屏保已开启" : "屏保已关闭"
+                } else {
+                    screensaverStatus = String(format: "设备拒绝屏保开关（状态 0x%02X）", Int(st))
+                }
             }
             if cmd == 0x021F {
                 let st = payload.first ?? 0xFF
@@ -651,14 +681,28 @@ final class BLEManager: NSObject, ObservableObject {
         if cmd == 0x021D {
             logLine("protocolSwitch ACK: \(tlvs.map { String(format: "%02X", $0.key) + "=" + $0.value.hexString }.sorted().joined(separator: " "))")
         }
-        // E1 屏保状态结构体：[flags, type, id LE16, …]，type=3 自定义屏保开启
+        // E1 屏保状态结构体：[flags, type, id LE16, …]
+        // flags bit7(0x80)=屏保显示开关；type=样式（3=自定义），关闭后仍为 3，
+        // 之前拿 type!=0 判开关，导致关了被轮询刷回开启。
         if let e1 = unwrapBytes(tlvs[0xE1]), e1.count >= 4 {
-            screensaverEnabled = e1[1] != 0
+            let deviceOn = e1[0] & 0x80 != 0
             currentScreensaverId = Int(e1[2]) | (Int(e1[3]) << 8)
+            if let expect = screensaverExpect, Date() < screensaverGuardUntil {
+                if deviceOn == expect {
+                    screensaverExpect = nil // 设备已跟上，解除保护
+                }
+                // 保护期内不刷回本地开关，只记日志
+                logLine(String(format: "E1 flags=0x%02X type=%d id=%d 设备开关=%@ 期望=%@",
+                               Int(e1[0]), Int(e1[1]), currentScreensaverId,
+                               deviceOn ? "开" : "关", expect ? "开" : "关"))
+            } else {
+                screensaverExpect = nil
+                screensaverEnabled = deviceOn
+            }
         }
         totalWatts = ports.reduce(0) { $0 + $1.watts }
         if tlvs[0xA5] != nil {
-            powerHistory.append(PowerSample(date: Date(), total: totalWatts, ports: ports.map(\.watts)))
+            powerHistory.append(PowerSample(date: Date(), total: totalWatts, ports: ports.map(\.watts), volts: ports.map(\.volts), amps: ports.map(\.amps)))
             if powerHistory.count > 90 { powerHistory.removeFirst(powerHistory.count - 90) }
         }
     }
