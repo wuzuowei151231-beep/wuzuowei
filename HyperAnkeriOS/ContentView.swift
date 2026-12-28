@@ -1378,7 +1378,10 @@ struct LabView: View {
             VStack(alignment: .leading, spacing: 14) {
             SectionTitle(text: "外观")
             VStack(alignment: .leading, spacing: 14) {
-                GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
+                GlassToggleRow(title: "自定义背景图片", isOn: Binding(
+                    get: { backgroundEnabled },
+                    set: { backgroundEnabled = $0
+                           if $0 && backgroundOpacity <= 0.01 { backgroundOpacity = 0.9 } }))
                 PhotosPicker(selection: $backgroundPhotoItem, matching: .images) {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
@@ -1437,6 +1440,7 @@ struct LabView: View {
                    let jpeg = Self.backgroundJPEG(img) {
                     backgroundImageData = jpeg
                     backgroundEnabled = true
+                    if backgroundOpacity <= 0.01 { backgroundOpacity = 0.9 }
                     backgroundMessage = "背景已更换"
                 } else {
                     backgroundMessage = "图片读取失败，换一张试试"
