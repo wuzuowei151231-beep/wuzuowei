@@ -82,6 +82,7 @@ final class BLEManager: NSObject, ObservableObject {
     private var notifyReady = false
     private var pendingServices = 0
     private var suppressDisconnectStatus = false
+    private var manualDisconnect = false
     private var crypto = SessionCrypto.initial
     private var privateKey: P256.KeyAgreement.PrivateKey?
     private var handshakeStep = 0
@@ -144,6 +145,7 @@ final class BLEManager: NSObject, ObservableObject {
         guard !connecting, p.state == .disconnected else { return }
         resetConnectionState()
         suppressDisconnectStatus = false
+        manualDisconnect = false
         connecting = true
         peripheral = p; p.delegate = self; status = "正在连接充电器…"; logLine("开始连接 \(p.name ?? "充电器")")
         UserDefaults.standard.set(p.identifier.uuidString, forKey: "last_peripheral")
@@ -161,6 +163,7 @@ final class BLEManager: NSObject, ObservableObject {
         connect(p)
     }
     func disconnect() {
+        manualDisconnect = true
         if let p = peripheral { central?.cancelPeripheralConnection(p) }
         else { resetConnectionState() }
     }
@@ -855,12 +858,18 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
                 self.connect(peripheral)
             } else if self.suppressDisconnectStatus {
                 self.suppressDisconnectStatus = false // 保留 failConnection 的失败提示
-            } else if let error {
-                self.status = wasConnecting
-                    ? "连接失败：\(error.localizedDescription)"
-                    : "已断开：\(error.localizedDescription)"
-            } else {
+            } else if wasConnecting {
+                self.status = "连接失败：\(error?.localizedDescription ?? "未知错误")"
+            } else if self.manualDisconnect {
                 self.status = "已断开"
+            } else {
+                // 充电器重新插拔/重启后自动重连：iOS 会在设备重新广播时连上，不设超时
+                self.status = "已断开，正在自动重连…"
+                self.connecting = true
+                self.peripheral = peripheral
+                peripheral.delegate = self
+                self.central?.connect(peripheral)
+                self.logLine("自动重连已挂起，等充电器广播")
             }
             self.logLine("断开连接\(error.map { "：\($0.localizedDescription)" } ?? "")")
         }
