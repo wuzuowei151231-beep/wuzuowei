@@ -1069,15 +1069,17 @@ struct SettingsView: View {
 
 struct BrightnessView: View {
     @ObservedObject var ble: BLEManager
+    @State private var editing = false
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("屏幕亮度").font(.title2.bold())
             VStack(alignment: .leading, spacing: 10) {
                 Text("\(Int(ble.brightness))%").font(.title3.bold()).foregroundStyle(Theme.cyan)
                     .frame(maxWidth: .infinity, alignment: .center)
-                Slider(value: $ble.brightness, in: 25...100, step: 1) { editing in
-                    if !editing { ble.setBrightness(Int(ble.brightness)) }
-                }.tint(Theme.cyan).liquidGlass()
+                Slider(value: $ble.brightness, in: 25...100, step: 1) { isEditing in
+                    editing = isEditing
+                    if !isEditing { ble.setBrightness(Int(ble.brightness)) }
+                }.tint(Theme.cyan).liquidGlass(active: editing)
                 HStack {
                     Image(systemName: "sun.min")
                     Spacer()
