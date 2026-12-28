@@ -268,9 +268,12 @@ struct ChargerHeadView: View {
             }
             HStack(spacing: 14) {
                 ForEach(ble.ports) { p in
-                    Text("C\(p.id) \(p.plugged ? "已连接" : "未连接")")
-                        .font(.subheadline.bold()).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 11)
+                    VStack(spacing: 2) {
+                        Text("C\(p.id)").font(.title3.bold())
+                        Text(p.plugged ? "已连接" : "未连接").font(.caption)
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(p.plugged ? Color.green : Color.gray.opacity(0.55),
                                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
@@ -299,6 +302,7 @@ struct SingleSeriesChart: View {
     @State private var selectedDate: Date?
 
     var maxValue: Double { fixedMax ?? max(20, (values.max() ?? 0) * 1.2) }
+    var clampedValues: [Double] { values.map { min(max($0, 0), maxValue) } }
     var selectedIndex: Int {
         guard let selectedDate, !samples.isEmpty else { return max(samples.count - 1, 0) }
         return samples.enumerated().min {
@@ -320,11 +324,11 @@ struct SingleSeriesChart: View {
             Chart {
                 ForEach(Array(samples.enumerated()), id: \.offset) { i, s in
                     if i < values.count {
-                        AreaMark(x: .value("时间", s.date), y: .value(unit, values[i]))
+                        AreaMark(x: .value("时间", s.date), y: .value(unit, clampedValues[i]))
                             .foregroundStyle(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.03)],
                                                             startPoint: .top, endPoint: .bottom))
                             .interpolationMethod(.catmullRom)
-                        LineMark(x: .value("时间", s.date), y: .value(unit, values[i]))
+                        LineMark(x: .value("时间", s.date), y: .value(unit, clampedValues[i]))
                             .foregroundStyle(color)
                             .lineStyle(StrokeStyle(lineWidth: 2.2))
                             .interpolationMethod(.catmullRom)
@@ -1538,16 +1542,12 @@ struct LabView: View {
                     Spacer()
                     Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan)
                 }
-                Text("打开后连接充电器即上岛，显示总功率；断开自动下岛。")
-                    .font(.caption).foregroundStyle(.secondary)
                 Divider()
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
                     Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan)
                 }
-                Text("打开后打开 App 自动连接、意外断开自动重连；关闭后只手动连接。")
-                    .font(.caption).foregroundStyle(.secondary)
                 Divider()
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
                 if backgroundEnabled {

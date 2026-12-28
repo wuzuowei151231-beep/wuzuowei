@@ -828,6 +828,7 @@ final class BLEManager: NSObject, ObservableObject {
             let volts = Double(UInt16(b[1]) | UInt16(b[2]) << 8) / 1000
             let amps = Double(UInt16(b[3]) | UInt16(b[4]) << 8) / 1000
             let centiW = Double(UInt16(b[5]) | UInt16(b[6]) << 8) / 100
+            guard volts <= 60, amps <= 12 else { continue }
             ports[i].enabled = b[0] != 0
             ports[i].volts = volts; ports[i].amps = amps
             ports[i].watts = (volts > 0 && amps > 0) ? volts * amps : centiW
