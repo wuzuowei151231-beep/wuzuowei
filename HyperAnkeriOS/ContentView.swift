@@ -404,6 +404,62 @@ struct DeviceView: View {
                             }.buttonStyle(.plain)
                         }
                     }.officialCard()
+                    // 实时曲线：单选一个口
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionTitle(text: "实时曲线")
+                        VStack(alignment: .leading, spacing: 12) {
+                        // C1/C2/C3 三个单独按钮，点哪个进哪个口的二级曲线图
+                        HStack(spacing: 14) {
+                            ForEach(0..<3, id: \.self) { i in
+                                Button {
+                                    curvePort = i
+                                    curveNavPort = i
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "chart.xyaxis.line")
+                                        Text("C\(i + 1)").font(.headline)
+                                    }
+                                    .foregroundStyle(.primary)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 11)
+                                    .background(Color(.systemBackground).opacity(0.55),
+                                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1.2))
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                        HStack(spacing: 10) {
+                            ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
+                                Button { homeMetric = i } label: {
+                                    Text(name)
+                                        .font(homeMetric == i ? .subheadline.bold() : .subheadline)
+                                        .foregroundStyle(homeMetric == i ? .primary : .secondary)
+                                        .padding(.horizontal, 22).padding(.vertical, 9)
+                                        .background(Color(.systemBackground).opacity(0.55),
+                                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .strokeBorder(homeMetric == i ? Color.secondary.opacity(0.5) : .clear, lineWidth: 1.2))
+                                }.buttonStyle(.plain)
+                            }
+                            Spacer()
+                        }
+                        if ble.powerHistory.count < 2 {
+                            Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
+                        } else {
+                            // 首页是三口合计：总功率 / 总电流 / 总电压；单口点 C1C2C3 进二级页看各自的
+                            SingleSeriesChart(
+                                samples: ble.powerHistory,
+                                values: ble.powerHistory.map {
+                                    homeMetric == 0 ? $0.ports.reduce(0, +)
+                                        : homeMetric == 1 ? $0.amps.reduce(0, +)
+                                        : $0.volts.reduce(0, +)
+                                },
+                                color: Theme.cyan, unit: homeMetric == 0 ? "W" : homeMetric == 1 ? "A" : "V",
+                                volts: ble.powerHistory.map { $0.volts.reduce(0, +) },
+                                amps: ble.powerHistory.map { $0.amps.reduce(0, +) })
+                        }
+                        }.officialCard()
+                    }
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
                         SectionTitle(text: "端口控制")
@@ -459,60 +515,6 @@ struct DeviceView: View {
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         }.officialCard()
                     }
-                    // 实时曲线：单选一个口
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("实时曲线").font(.headline)
-                        // C1/C2/C3 三个单独按钮，点哪个进哪个口的二级曲线图
-                        HStack(spacing: 14) {
-                            ForEach(0..<3, id: \.self) { i in
-                                Button {
-                                    curvePort = i
-                                    curveNavPort = i
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "chart.xyaxis.line")
-                                        Text("C\(i + 1)").font(.headline)
-                                    }
-                                    .foregroundStyle(.primary)
-                                    .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(Color(.systemBackground).opacity(0.55),
-                                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1.2))
-                                }.buttonStyle(.plain)
-                            }
-                        }
-                        HStack(spacing: 10) {
-                            ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
-                                Button { homeMetric = i } label: {
-                                    Text(name)
-                                        .font(homeMetric == i ? .subheadline.bold() : .subheadline)
-                                        .foregroundStyle(homeMetric == i ? .primary : .secondary)
-                                        .padding(.horizontal, 22).padding(.vertical, 9)
-                                        .background(Color(.systemBackground).opacity(0.55),
-                                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .strokeBorder(homeMetric == i ? Color.secondary.opacity(0.5) : .clear, lineWidth: 1.2))
-                                }.buttonStyle(.plain)
-                            }
-                            Spacer()
-                        }
-                        if ble.powerHistory.count < 2 {
-                            Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
-                        } else {
-                            // 首页是三口合计：总功率 / 总电流 / 总电压；单口点 C1C2C3 进二级页看各自的
-                            SingleSeriesChart(
-                                samples: ble.powerHistory,
-                                values: ble.powerHistory.map {
-                                    homeMetric == 0 ? $0.ports.reduce(0, +)
-                                        : homeMetric == 1 ? $0.amps.reduce(0, +)
-                                        : $0.volts.reduce(0, +)
-                                },
-                                color: Theme.cyan, unit: homeMetric == 0 ? "W" : homeMetric == 1 ? "A" : "V",
-                                volts: ble.powerHistory.map { $0.volts.reduce(0, +) },
-                                amps: ble.powerHistory.map { $0.amps.reduce(0, +) })
-                        }
-                    }.officialCard()
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
