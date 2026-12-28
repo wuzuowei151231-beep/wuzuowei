@@ -394,12 +394,10 @@ struct DeviceView: View {
                                         Image(systemName: "waveform.path.ecg")
                                         Text("C\(i + 1)").font(.headline)
                                     }
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(.white)
                                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(Color(.systemBackground).opacity(0.55),
+                                    .background(curvePort == i ? Theme.cyan : Color.gray.opacity(0.45),
                                                 in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(curvePort == i ? Color.primary : Color.clear, lineWidth: 1.5))
                                 }.buttonStyle(.plain)
                             }
                         }
