@@ -162,7 +162,9 @@ final class BLEManager: NSObject, ObservableObject {
         }
         connect(p)
     }
+    var userDisconnected = false
     func disconnect() {
+        userDisconnected = true
         if let p = peripheral { central?.cancelPeripheralConnection(p) }
         else { resetConnectionState() }
     }
@@ -893,12 +895,16 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
                 self.connect(peripheral)
             } else if self.suppressDisconnectStatus {
                 self.suppressDisconnectStatus = false // 保留 failConnection 的失败提示
-            } else if let error {
-                self.status = wasConnecting
-                    ? "连接失败：\(error.localizedDescription)"
-                    : "已断开：\(error.localizedDescription)"
-            } else {
+            } else if wasConnecting {
+                self.status = "连接失败\(error.map { "：\($0.localizedDescription)" } ?? "")"
+            } else if self.userDisconnected {
+                self.userDisconnected = false
                 self.status = "已断开"
+            } else {
+                // 意外断开：自动重连同一台
+                self.status = "连接断开，正在自动重连…"
+                self.logLine("意外断开，自动重连")
+                self.connect(peripheral)
             }
             self.logLine("断开连接\(error.map { "：\($0.localizedDescription)" } ?? "")")
         }
