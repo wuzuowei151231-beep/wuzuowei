@@ -319,8 +319,6 @@ struct SingleSeriesChart: View {
                         Text("\(volts[selectedIndex], specifier: "%.1f")V · \(amps[selectedIndex], specifier: "%.2f")A")
                             .font(.caption.bold().monospacedDigit())
                     }
-                    Text(samples[selectedIndex].date, format: .dateTime.hour().minute())
-                        .font(.caption2.monospacedDigit()).opacity(0.85)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -371,6 +369,7 @@ struct SingleSeriesChart: View {
 struct DeviceView: View {
     @ObservedObject var ble: BLEManager
     @State private var curvePort = 0   // 首页曲线显示的口
+    @State private var curveMetric = 0 // 0功率 1电压 2电流
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
 
     var body: some View {
@@ -443,17 +442,27 @@ struct DeviceView: View {
                                 }.buttonStyle(.plain)
                             }
                         }
+                        Picker("指标", selection: $curveMetric) {
+                            Text("功率").tag(0)
+                            Text("电压").tag(1)
+                            Text("电流").tag(2)
+                        }.pickerStyle(.segmented)
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
                         } else {
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
-                                values: ble.powerHistory.map { curvePort < $0.ports.count ? $0.ports[curvePort] : 0 },
-                                color: Theme.cyan, unit: "W",
+                                values: ble.powerHistory.map {
+                                    switch curveMetric {
+                                    case 1: return curvePort < $0.volts.count ? $0.volts[curvePort] : 0
+                                    case 2: return curvePort < $0.amps.count ? $0.amps[curvePort] : 0
+                                    default: return curvePort < $0.ports.count ? $0.ports[curvePort] : 0
+                                    }
+                                },
+                                color: Theme.cyan,
+                                unit: curveMetric == 1 ? "V" : (curveMetric == 2 ? "A" : "W"),
                                 volts: ble.powerHistory.map { curvePort < $0.volts.count ? $0.volts[curvePort] : 0 },
                                 amps: ble.powerHistory.map { curvePort < $0.amps.count ? $0.amps[curvePort] : 0 })
-                            Text("只显示 C\(curvePort + 1) · 拖动曲线查看历史点")
-                                .font(.caption2).foregroundStyle(.secondary)
                         }
                     }.officialCard()
                 }
