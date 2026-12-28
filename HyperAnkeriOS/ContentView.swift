@@ -971,15 +971,14 @@ struct SettingsView: View {
                                 } label: {
                                     Text(ble.scanning ? "停止扫描" : "扫描设备")
                                         .frame(maxWidth: .infinity).padding(.vertical, 8)
-                                        .background(Theme.cyan.opacity(0.15), in: Capsule())
+                                        .background(Theme.cyan, in: Capsule())
                                 }
                                 Button { ble.connectLast() } label: {
                                     Text("恢复连接")
                                         .frame(maxWidth: .infinity).padding(.vertical, 8)
-                                        .background(Theme.cyan.opacity(0.15), in: Capsule())
+                                        .background(Theme.cyan, in: Capsule())
                                 }
-                            }.buttonStyle(.plain).foregroundStyle(Theme.cyan)
-                            .padding(.horizontal, 28)
+                            }.buttonStyle(.plain).foregroundStyle(.white)
                             if !ble.devices.isEmpty {
                                 Menu("选择设备") {
                                     ForEach(ble.devices, id: \.identifier) { d in
@@ -992,9 +991,8 @@ struct SettingsView: View {
                                 Button { ble.disconnect() } label: {
                                     Text("断开连接")
                                         .padding(.horizontal, 18).padding(.vertical, 8)
-                                        .background(Theme.cyan.opacity(0.15), in: Capsule())
-                                }.buttonStyle(.plain).foregroundStyle(Theme.cyan)
-                            .padding(.horizontal, 28)
+                                        .background(Theme.cyan, in: Capsule())
+                                }.buttonStyle(.plain).foregroundStyle(.white)
                                 Spacer()
                             }
                         }
