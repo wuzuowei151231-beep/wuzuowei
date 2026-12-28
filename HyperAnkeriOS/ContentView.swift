@@ -266,18 +266,6 @@ struct ChargerHeadView: View {
                     .font(.caption.bold())
                     .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
             }
-            HStack(spacing: 10) {
-                ForEach(ble.ports) { p in
-                    VStack(spacing: 2) {
-                        Text("C\(p.id)").font(.headline.bold())
-                        Text(p.plugged ? "已连接" : "未连接").font(.caption2)
-                    }
-                    .foregroundStyle(.white)
-                    .frame(width: 88).padding(.vertical, 6)
-                        .background(p.plugged ? Color.green : Color.gray.opacity(0.55),
-                                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-            }.padding(.horizontal, 16)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
