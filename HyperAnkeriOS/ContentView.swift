@@ -1001,6 +1001,7 @@ struct BrightnessView: View {
         .padding(16)
         .pageBackground()
         .navigationTitle("屏幕亮度").navigationBarTitleDisplayMode(.inline)
+        .onAppear { ble.reconcileConnection() }
     }
 }
 

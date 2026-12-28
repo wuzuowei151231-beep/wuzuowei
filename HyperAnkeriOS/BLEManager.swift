@@ -357,7 +357,15 @@ final class BLEManager: NSObject, ObservableObject {
     /// 蓝牙链路还活着但 connected 标记被误清时，按真实链路状态恢复，
     /// 避免明明连着却显示未连接、不能上传/切换。
     func reconcileConnection() {
-        guard !connected, let p = peripheral, p.state == .connected, writeChar != nil else { return }
+        guard let p = peripheral, p.state == .connected else { return }
+        if writeChar == nil {
+            // 链路活着但特征被误清：重新发现服务，把写入通道找回来（亮度/上传都靠它）
+            p.delegate = self
+            p.discoverServices([CBUUID(string: AnkerProtocol.serviceUUID)])
+            logLine("链路仍在，重新发现服务恢复写入通道")
+            return
+        }
+        guard !connected else { return }
         connected = true; connecting = false
         status = "已连接，实时数据正常。"
         if pollTimer == nil { startPolling() }
