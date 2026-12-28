@@ -380,6 +380,7 @@ struct SingleSeriesChart: View {
 struct DeviceView: View {
     @ObservedObject var ble: BLEManager
     @State private var curvePort = 0   // 首页曲线显示的口
+    @State private var portControlTab = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
 
     var body: some View {
@@ -407,6 +408,61 @@ struct DeviceView: View {
                             }.buttonStyle(.plain)
                         }
                     }.officialCard()
+                    // 端口控制（官方样式，不含充电模式行）
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionTitle(text: "端口控制")
+                        VStack(spacing: 14) {
+                            HStack(spacing: 0) {
+                                ForEach(0..<3, id: \.self) { i in
+                                    Button { portControlTab = i } label: {
+                                        Text("C\(i + 1)")
+                                            .font(.title3.bold())
+                                            .foregroundStyle(portControlTab == i ? .primary : .secondary)
+                                            .frame(maxWidth: .infinity).padding(.vertical, 10)
+                                            .background(portControlTab == i ? Color(.systemBackground) : Color.clear,
+                                                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                    }.buttonStyle(.plain)
+                                }
+                            }
+                            .padding(4)
+                            .background(Color.secondary.opacity(0.08),
+                                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            HStack {
+                                Text("端口设置").font(.title3)
+                                Spacer()
+                                Menu {
+                                    Button("关闭定时") { ble.setCountdown(portControlTab, seconds: 0) }
+                                    Button("1 小时") { ble.setCountdown(portControlTab, seconds: 3600) }
+                                    Button("2 小时") { ble.setCountdown(portControlTab, seconds: 7200) }
+                                    Button("3 小时") { ble.setCountdown(portControlTab, seconds: 10800) }
+                                } label: {
+                                    Image(systemName: "timer")
+                                        .font(.title3).foregroundStyle(Theme.cyan)
+                                        .frame(width: 72, height: 40)
+                                        .background(Theme.cyan.opacity(0.12), in: Capsule())
+                                        .overlay(Capsule().strokeBorder(Theme.cyan, lineWidth: 1.5))
+                                }
+                                Button {
+                                    let p = ble.ports[portControlTab]
+                                    ble.setPort(portControlTab, on: !p.enabled)
+                                } label: {
+                                    Image(systemName: "power")
+                                        .font(.title3.bold()).foregroundStyle(.white)
+                                        .frame(width: 44, height: 44)
+                                        .background(ble.ports[portControlTab].enabled ? Theme.cyan : Color.gray.opacity(0.5),
+                                                    in: Circle())
+                                }.buttonStyle(.plain)
+                            }
+                            HStack {
+                                Text("线缆信息")
+                                Spacer()
+                                Text(ble.ports[portControlTab].cableText).foregroundStyle(.secondary)
+                            }
+                            .padding(.horizontal, 18).padding(.vertical, 16)
+                            .background(Color.secondary.opacity(0.08),
+                                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        }.officialCard()
+                    }
                     // 实时曲线：单选一个口
                     VStack(alignment: .leading, spacing: 12) {
                         Text("实时功率曲线").font(.headline)
