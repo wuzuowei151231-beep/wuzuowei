@@ -359,12 +359,7 @@ struct SingleSeriesChart: View {
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
-                            if let amps, let rawMaxA = amps.max(), rawMaxA > 0 {
-                                let maxA = min(rawMaxA, 6)
-                                Text("\(v / maxValue * maxA, specifier: "%.1f") A").font(.caption2)
-                            } else {
-                                Text("\(Int(v)) \(unit)").font(.caption2)
-                            }
+                            Text(unit == "W" ? "\(Int(v)) W" : "\(v, specifier: "%.1f") \(unit)").font(.caption2)
                         }
                     }
                 }
