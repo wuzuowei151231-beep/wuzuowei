@@ -47,6 +47,7 @@ final class BLEManager: NSObject, ObservableObject {
     /// 实时功率曲线采样（约 2 秒一帧，保留最近 90 点）
     @Published var powerHistory: [PowerSample] = []
     @Published var modeAA: Int? = nil
+    @Published var deviceCustomWatts: [Int]? = nil
     /// 模式页选中项：0 智能 / 1 双笔电 / 2 C1端口优先 / 3 自定义；nil 未知
     @Published var selectedMode: Int? = nil
     @Published var modePending = false
@@ -97,6 +98,7 @@ final class BLEManager: NSObject, ObservableObject {
     private var ackStatus: [UInt16: UInt8] = [:]
     private var ackTime: [UInt16: Date] = [:]
     private var modeGeneration = 0
+    private var loggedStateTags = false
     private var selectGeneration = 0
     private var pendingSelect: (id: Int, hash: UInt32, url: String?, retried: Bool)? = nil
     private var connectTimer: Timer?
@@ -849,6 +851,18 @@ final class BLEManager: NSObject, ObservableObject {
             }
         }
         if let a9 = settingByte(tlvs[0xA9]), a9 <= 100 { brightness = Double(a9) }
+        // 自定义功率回读候选结构体 [profile, autoExit, C1, C2, C3]
+        for tag in [UInt8(0xAB), 0xB0, 0xB1, 0xB2, 0xA3] {
+            if let b = unwrapBytes(tlvs[tag]), b.count >= 5,
+               b[2] <= 140, b[3] <= 140, b[4] <= 140, Int(b[2]) + Int(b[3]) + Int(b[4]) <= 160 {
+                deviceCustomWatts = [Int(b[2]), Int(b[3]), Int(b[4])]
+                break
+            }
+        }
+        if !loggedStateTags, tlvs[0xAA] != nil {
+            loggedStateTags = true
+            logLine("状态帧标签: " + tlvs.map { String(format: "%02X=%@", Int($0.key), $0.value.hexString) }.sorted().joined(separator: " "))
+        }
         if cmd == 0x021D {
             logLine("protocolSwitch ACK: \(tlvs.map { String(format: "%02X", $0.key) + "=" + $0.value.hexString }.sorted().joined(separator: " "))")
         }

@@ -695,6 +695,7 @@ struct PortDetailView: View {
 struct ModeContentView: View {
     @ObservedObject var ble: BLEManager
     @State private var customWatts: [Double] = [65, 65, 30]
+    @State private var customSynced = false
     @State private var editingSlider: Int? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -865,6 +866,17 @@ struct ModeContentView: View {
         default: return "未知模式"
         }
     }
+        .onChange(of: ble.deviceCustomWatts) { _, watts in
+            if let watts, watts.count == 3, editingSlider == nil {
+                customWatts = watts.map { Double($0) }
+                customSynced = true
+            }
+        }
+        .onAppear {
+            if let watts = ble.deviceCustomWatts, watts.count == 3 {
+                customWatts = watts.map { Double($0) }
+            }
+        }
 }
 
 // MARK: - 标准模式二级页（照官方两卡）
