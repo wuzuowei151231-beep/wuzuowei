@@ -324,7 +324,8 @@ struct SingleSeriesChart: View {
 // MARK: - 设备首页
 struct DeviceView: View {
     @ObservedObject var ble: BLEManager
-    @State private var curvePort = 0   // 曲线单选 C1/C2/C3
+    @State private var curvePort = 0   // 首页曲线显示的口
+    @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
 
     var body: some View {
         NavigationStack {
@@ -370,25 +371,23 @@ struct DeviceView: View {
                     // 实时曲线：单选一个口
                     VStack(alignment: .leading, spacing: 12) {
                         Text("实时功率曲线").font(.headline)
-                        // C1/C2/C3 三个单独开关按钮，三种颜色，点哪个只显示哪个口的曲线
+                        // C1/C2/C3 三个单独按钮，点哪个进哪个口的二级曲线图
                         HStack(spacing: 14) {
                             ForEach(0..<3, id: \.self) { i in
                                 Button {
-                                    withAnimation(.easeInOut(duration: 0.4)) { curvePort = i }
+                                    curvePort = i
+                                    curveNavPort = i
                                 } label: {
                                     HStack(spacing: 6) {
-                                        Circle().fill(curvePort == i ? Color.white : Theme.portColors[i])
-                                            .frame(width: 9, height: 9)
+                                        Image(systemName: "chart.xyaxis.line")
                                         Text("C\(i + 1)").font(.headline)
                                     }
-                                    .foregroundStyle(curvePort == i ? Color.white : Theme.portColors[i])
+                                    .foregroundStyle(.primary)
                                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(curvePort == i ? Theme.portColors[i]
-                                                                : Theme.portColors[i].opacity(0.14),
+                                    .background(Color(.systemBackground).opacity(0.55),
                                                 in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(Theme.portColors[i].opacity(curvePort == i ? 0 : 0.45),
-                                                      lineWidth: 1.2))
+                                        .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1.2))
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -398,7 +397,7 @@ struct DeviceView: View {
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
                                 values: ble.powerHistory.map { curvePort < $0.ports.count ? $0.ports[curvePort] : 0 },
-                                color: Theme.portColors[curvePort], unit: "W")
+                                color: Theme.cyan, unit: "W")
                             Text("只显示 C\(curvePort + 1) · 拖动曲线查看历史点")
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
@@ -406,10 +405,72 @@ struct DeviceView: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
+            .navigationDestination(item: $curveNavPort) { i in
+                PortCurveView(ble: ble, portId: i + 1)
+            }
             .pageBackground()
             .navigationTitle("160W Prime Charger")
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+}
+
+// MARK: - 单口二级曲线图（点 C1/C2/C3 按钮进入）
+struct PortCurveView: View {
+    @ObservedObject var ble: BLEManager
+    let portId: Int
+    @State private var metric = 0   // 0功率 1电流 2电压
+    var port: PortState { ble.ports[portId - 1] }
+    var values: [Double] {
+        ble.powerHistory.map { s in
+            switch metric {
+            case 1: return portId - 1 < s.amps.count ? s.amps[portId - 1] : 0
+            case 2: return portId - 1 < s.volts.count ? s.volts[portId - 1] : 0
+            default: return portId - 1 < s.ports.count ? s.ports[portId - 1] : 0
+            }
+        }
+    }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                SectionTitle(text: "C\(portId) 接口输出")
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 10) {
+                        ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.4)) { metric = i }
+                            } label: {
+                                Text(name)
+                                    .font(.subheadline.weight(metric == i ? .bold : .regular))
+                                    .foregroundStyle(metric == i ? .primary : .secondary)
+                                    .padding(.horizontal, 18).padding(.vertical, 9)
+                                    .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
+                                                in: RoundedRectangle(cornerRadius: 10))
+                                    .overlay(RoundedRectangle(cornerRadius: 10)
+                                        .stroke(metric == i ? Color.secondary.opacity(0.6) : .clear, lineWidth: 1))
+                            }.buttonStyle(.plain)
+                        }
+                        Spacer()
+                    }
+                    if ble.powerHistory.count < 2 {
+                        Text("连接后开始采样").foregroundStyle(.secondary)
+                    } else {
+                        SingleSeriesChart(samples: ble.powerHistory, values: values,
+                                          color: Theme.cyan, unit: ["W", "A", "V"][metric],
+                                          fixedMax: metric == 0 ? 160 : nil, height: 240)
+                    }
+                    LabeledContent("实时功率", value: "\(String(format: "%.1f", port.watts)) W")
+                    LabeledContent("电压 / 电流",
+                                   value: "\(String(format: "%.1f", port.volts))V / \(String(format: "%.2f", port.amps))A")
+                    LabeledContent("充电协议", value: port.chargeText)
+                    LabeledContent("线缆信息", value: port.cableText)
+                }.officialCard()
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        }
+        .pageBackground()
+        .navigationTitle("C\(portId) 曲线")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
