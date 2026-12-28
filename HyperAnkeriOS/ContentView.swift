@@ -78,18 +78,66 @@ struct AppearanceToggle: View {
     var isDark: Bool { appearance.dark ?? (scheme == .dark) }
     var body: some View {
         Button { appearance.toggle(current: scheme) } label: {
-            HStack(spacing: 5) {
-                Image(systemName: isDark ? "sun.max.fill" : "moon.stars.fill")
-                    .symbolEffect(.bounce, value: isDark)
-                Text(isDark ? "浅夜" : "深夜").font(.caption.bold())
+            ZStack {
+                // 轨道
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: isDark
+                            ? [Color(red: 0.02, green: 0.03, blue: 0.07), Color(red: 0.08, green: 0.10, blue: 0.18)]
+                            : [Color(red: 0.93, green: 0.94, blue: 0.96), Color(red: 0.85, green: 0.89, blue: 0.94)],
+                        startPoint: .leading, endPoint: .trailing))
+                    .overlay(Capsule().strokeBorder(.white.opacity(isDark ? 0.25 : 0.7), lineWidth: 0.8))
+                    .shadow(color: isDark ? Theme.cyan.opacity(0.45) : .black.opacity(0.12),
+                            radius: isDark ? 10 : 5, y: 3)
+                // 星点（深夜）
+                if isDark {
+                    ForEach(0..<14, id: \.self) { i in
+                        Circle().fill(.white.opacity(0.85))
+                            .frame(width: i % 3 == 0 ? 2.2 : 1.3, height: i % 3 == 0 ? 2.2 : 1.3)
+                            .offset(x: CGFloat((i * 37) % 62) - 31,
+                                    y: CGFloat((i * 23) % 24) - 12)
+                    }
+                }
+                // 太阳（右侧）+ 放射光芒
+                ZStack {
+                    ForEach(0..<12, id: \.self) { i in
+                        Capsule().fill(Color.orange.opacity(isDark ? 0 : 0.9))
+                            .frame(width: 2.4, height: 7)
+                            .offset(y: -16)
+                            .rotationEffect(.degrees(Double(i) * 30))
+                    }
+                    Circle()
+                        .fill(RadialGradient(colors: [.white, Color(red: 1, green: 0.85, blue: 0.35),
+                                                      Color.orange],
+                                             center: .center, startRadius: 1, endRadius: 14))
+                        .frame(width: 26, height: 26)
+                        .shadow(color: .orange.opacity(isDark ? 0.95 : 0.65),
+                                radius: isDark ? 12 : 7)
+                    // 日冕光环（被月球遮住时露出）
+                    Circle().stroke(Color(red: 1, green: 0.9, blue: 0.55).opacity(isDark ? 0.95 : 0),
+                                    lineWidth: 2)
+                        .frame(width: 30, height: 30)
+                        .blur(radius: 1.2)
+                }
+                .offset(x: 19)
+                // 月球：浅夜在左，深夜滑到右遮住太阳 = 日全食
+                ZStack {
+                    Circle()
+                        .fill(RadialGradient(colors: [Color(white: 0.92), Color(white: 0.62),
+                                                      Color(white: 0.42)],
+                                             center: UnitPoint(x: 0.35, y: 0.35),
+                                             startRadius: 1, endRadius: 15))
+                        .frame(width: 27, height: 27)
+                        .shadow(color: .black.opacity(0.35), radius: 4, x: 2, y: 2)
+                    Circle().fill(Color(white: 0.55).opacity(0.7)).frame(width: 6, height: 6).offset(x: -5, y: -4)
+                    Circle().fill(Color(white: 0.5).opacity(0.65)).frame(width: 4.5, height: 4.5).offset(x: 5, y: 3)
+                    Circle().fill(Color(white: 0.58).opacity(0.6)).frame(width: 3.4, height: 3.4).offset(x: -2, y: 7)
+                    Circle().fill(Color(white: 0.52).opacity(0.55)).frame(width: 2.6, height: 2.6).offset(x: 7, y: -6)
+                }
+                .offset(x: isDark ? 19 : -19)
             }
-            .foregroundStyle(isDark ? Color.yellow : Theme.blue)
-            .padding(.horizontal, 11).padding(.vertical, 7)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(
-                LinearGradient(colors: [Theme.cyan.opacity(0.7), Theme.blue.opacity(0.7)],
-                               startPoint: .leading, endPoint: .trailing), lineWidth: 1))
-            .shadow(color: Theme.cyan.opacity(0.35), radius: 8, y: 3)
+            .frame(width: 78, height: 38)
+            .animation(.spring(response: 0.55, dampingFraction: 0.78), value: isDark)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isDark ? "切换到浅夜模式" : "切换到深夜模式")
