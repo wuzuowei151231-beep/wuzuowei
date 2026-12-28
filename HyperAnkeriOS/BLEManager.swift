@@ -45,7 +45,7 @@ final class BLEManager: NSObject, ObservableObject {
     /// 实时功率曲线采样（约 2 秒一帧，保留最近 90 点）
     @Published var powerHistory: [PowerSample] = []
     @Published var modeAA: Int? = nil
-    /// 模式页选中项：0 智能 / 1 双电脑 / 2 C1 优先 / 3 自定义；nil 未知
+    /// 模式页选中项：0 智能 / 1 双笔电 / 2 C1端口优先 / 3 自定义；nil 未知
     @Published var selectedMode: Int? = nil
     @Published var modePending = false
     @Published var modeStatus = ""
@@ -372,7 +372,7 @@ final class BLEManager: NSObject, ObservableObject {
     func setMode(_ mode: Int) { // 0x0206 A2 typed u8: 0智能(AI) 1标准 2自定义
         send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(mode)]))))
     }
-    func setFixedAllocation(_ v: Int) { // 0x0205 A2 typed u8: 0=C1优先 1=双电脑（对照 Charker/官方3.24，与旧注释相反）
+    func setFixedAllocation(_ v: Int) { // 0x0205 A2 typed u8: 0=C1端口优先 1=双笔电（对照 Charker/官方3.24，与旧注释相反）
         send(command: 0x0205, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(v)]))))
     }
     func applyCustomSplit(profile: Int, autoExit: Bool, watts: [Int]) { // 0x0206 A2=2 A3=typed bytes[profile,autoExit,C1,C2,C3]
@@ -390,7 +390,7 @@ final class BLEManager: NSObject, ObservableObject {
         send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
         scheduleModeReadback()
     }
-    /// 模式页点选：智能直接 0x0206=0；双电脑/C1优先是标准模式下的
+    /// 模式页点选：智能直接 0x0206=0；双笔电/C1端口优先是标准模式下的
     /// 固定分配，必须先 0x0206=1 切标准，再 0x0205 下发（间隔 400ms）。
     func selectMode(_ selection: Int) {
         guard connected else { modeStatus = "未连接充电器，先在设置页连接"; return }
@@ -402,10 +402,10 @@ final class BLEManager: NSObject, ObservableObject {
             setMode(0)
             scheduleModeReadback()
         case 1, 2:
-            let fixed = selection == 1 ? 1 : 0 // 1双电脑 0=C1优先
+            let fixed = selection == 1 ? 1 : 0 // 1双笔电 0=C1端口优先
             pendingModeExpectAA = [1]
-            modeStatus = "正在下发\(selection == 1 ? "双电脑" : "C1 优先")（先切标准模式）…"
-            logLine("模式下发 \(selection == 1 ? "双电脑" : "C1优先") 0x0206=1 → 0x0205=\(fixed)")
+            modeStatus = "正在下发\(selection == 1 ? "双笔电" : "C1端口优先")（先切标准模式）…"
+            logLine("模式下发 \(selection == 1 ? "双笔电" : "C1端口优先") 0x0206=1 → 0x0205=\(fixed)")
             setMode(1)
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 400_000_000)
@@ -667,7 +667,7 @@ final class BLEManager: NSObject, ObservableObject {
         if let m = settingByte(tlvs[0xAA]) {
             modeAA = Int(m)
             // 非下发期间选中项跟随设备：0智能 2/4自定义；1标准时保留
-            // 双电脑/C1优先的本地选择（固定分配无回读字段）
+            // 双笔电/C1端口优先的本地选择（固定分配无回读字段）
             if !modePending {
                 switch Int(m) {
                 case 0: selectedMode = 0

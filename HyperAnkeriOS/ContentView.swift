@@ -639,10 +639,19 @@ struct ModeContentView: View {
                         CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
                     }
                     Text("固定分配模式").foregroundStyle(.secondary)
-                    HStack(spacing: 10) {
-                        standardChip(selection: 1, title: "双笔电模式")
-                        standardChip(selection: 2, title: "C1 优先模式")
+                    NavigationLink { StandardModeView(ble: ble) } label: {
+                        HStack {
+                            Text(ble.selectedMode == 2 ? "C1端口优先" : "双笔电模式")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 13)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
+                                    in: RoundedRectangle(cornerRadius: 16))
                     }
+                    .buttonStyle(.plain)
                 }.officialCard()
                 // 自定义模式
                 VStack(alignment: .leading, spacing: 12) {
@@ -725,32 +734,69 @@ struct ModeContentView: View {
         .buttonStyle(.plain)
         .disabled(!ble.connected || ble.modePending)
     }
-    func standardChip(selection: Int, title: String) -> some View {
-        Button { ble.selectMode(selection) } label: {
-            HStack {
-                Text(title).foregroundStyle(.primary)
-                Spacer()
-                if ble.selectedMode == selection {
-                    Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(Theme.cyan)
-                } else {
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 14).padding(.vertical, 13)
-            .frame(maxWidth: .infinity)
-            .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
-                        in: RoundedRectangle(cornerRadius: 16))
-        }
-        .buttonStyle(.plain)
-        .disabled(!ble.connected || ble.modePending)
-    }
     static func modeName(aa: Int, selected: Int?) -> String {
         switch aa {
         case 0: return "AI模式2.0"
-        case 1: return selected == 1 ? "双笔电模式" : (selected == 2 ? "C1 优先模式" : "标准模式")
+        case 1: return selected == 1 ? "双笔电模式" : (selected == 2 ? "C1端口优先" : "标准模式")
         case 2, 4: return "自定义模式"
         default: return "未知模式"
         }
+    }
+}
+
+// MARK: - 标准模式二级页（照官方两卡）
+struct StandardModeView: View {
+    @ObservedObject var ble: BLEManager
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                if !ble.connected {
+                    Text("未连接充电器，连接后才能切换模式")
+                        .foregroundStyle(.orange).officialCard()
+                }
+                if ble.modePending {
+                    HStack { ProgressView(); Text(ble.modeStatus).foregroundStyle(.secondary) }
+                        .officialCard()
+                } else if !ble.modeStatus.isEmpty {
+                    Text(ble.modeStatus).font(.subheadline).foregroundStyle(.secondary).officialCard()
+                }
+                standardCard(selection: 2, icon: "rectangle.3.group", iconColor: Theme.blue,
+                             title: "C1端口优先",
+                             desc: "C1端口将拥有最高的充电优先级。",
+                             allocation: "单口 140W · 双口 100W + 60W（C1 100W）\n三口 C1 100W + C2 30W + C3 30W")
+                standardCard(selection: 1, icon: "laptopcomputer", iconColor: .green,
+                             title: "双笔电模式",
+                             desc: "此模式将优先为两台笔记本电脑充电。",
+                             allocation: "单口 140W · 双口 70W + 70W\n三口 70W + 70W + 20W")
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        }
+        .pageBackground()
+        .navigationTitle("标准模式")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    func standardCard(selection: Int, icon: String, iconColor: Color, title: String,
+                      desc: String, allocation: String) -> some View {
+        Button { ble.selectMode(selection) } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    Image(systemName: icon).font(.headline).foregroundStyle(iconColor)
+                        .frame(width: 38, height: 38)
+                        .background(iconColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                    Text(title).font(.title3.bold()).foregroundStyle(.primary)
+                    Spacer()
+                    CheckCircle(checked: ble.selectedMode == selection)
+                }
+                Text(desc).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(allocation).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }.officialCard()
+        }
+        .buttonStyle(.plain)
+        .disabled(!ble.connected || ble.modePending)
     }
 }
 
