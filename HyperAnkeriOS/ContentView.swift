@@ -820,12 +820,22 @@ struct ModeContentView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                        .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .primary)
                 }.officialCard()
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
         .pageBackground()
+        .onChange(of: ble.deviceCustomWatts) { _, watts in
+            if let watts, watts.count == 3, editingSlider == nil {
+                customWatts = watts.map { Double($0) }
+                customSynced = true
+            }
+        }
+        .onAppear {
+            if let watts = ble.deviceCustomWatts, watts.count == 3 {
+                customWatts = watts.map { Double($0) }
+            }
+        }
         .navigationTitle("充电模式")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
@@ -860,17 +870,6 @@ struct ModeContentView: View {
         default: return "未知模式"
         }
     }
-        .onChange(of: ble.deviceCustomWatts) { _, watts in
-            if let watts, watts.count == 3, editingSlider == nil {
-                customWatts = watts.map { Double($0) }
-                customSynced = true
-            }
-        }
-        .onAppear {
-            if let watts = ble.deviceCustomWatts, watts.count == 3 {
-                customWatts = watts.map { Double($0) }
-            }
-        }
 }
 
 // MARK: - 标准模式二级页（照官方两卡）
