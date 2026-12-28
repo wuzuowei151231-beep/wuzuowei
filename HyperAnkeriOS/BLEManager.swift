@@ -215,7 +215,9 @@ final class BLEManager: NSObject, ObservableObject {
             payload = ct; cmd |= 0x4000
         }
         let frame = AnkerProtocol.frame(command: cmd, payload: payload)
-        logLine(command == 0x0027 ? "→ 0x0027 账号认证（内容已隐藏）" : "→ \(String(format: "0x%04X", cmd)) \(frame.hexString)")
+        if command != 0x0221 { // 上传分片不记日志，避免刷掉关键记录
+            logLine(command == 0x0027 ? "→ 0x0027 账号认证（内容已隐藏）" : "→ \(String(format: "0x%04X", cmd)) \(frame.hexString)")
+        }
         let type: CBCharacteristicWriteType = ch.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
         // Split by MTU if needed
         let mtu = max(p.maximumWriteValueLength(for: type), 20)
@@ -657,6 +659,11 @@ final class BLEManager: NSObject, ObservableObject {
         send(command: 0x0220, tlvPayload: coverPayload(start))
         Task { @MainActor in
             for i in 0..<chunks {
+                guard self.connected else {
+                    self.screensaverStatus = "上传中断：蓝牙已断开，重新连接后再试"
+                    self.logLine("屏保上传中断：蓝牙断开于第 \(i)/\(chunks) 片")
+                    return
+                }
                 var slice = jpeg.subdata(in: (i * chunkSize)..<min((i + 1) * chunkSize, jpeg.count))
                 if slice.count < chunkSize { slice.append(Data(count: chunkSize - slice.count)) }
                 let extra = AnkerProtocol.tlv(0xA2, Data([0x02, UInt8(i & 0xFF), UInt8(i >> 8)]))
@@ -665,7 +672,9 @@ final class BLEManager: NSObject, ObservableObject {
                 if (i + 1) % 25 == 0 || i == chunks - 1 {
                     self.screensaverStatus = "上传中…\(i + 1)/\(chunks)"
                 }
-                try? await Task.sleep(nanoseconds: 6_000_000)
+                // 降速发送：6ms 连续轰会冲垮充电器导致蓝牙监督超时掉线（日志实证）
+                try? await Task.sleep(nanoseconds: 25_000_000)
+                if (i + 1) % 10 == 0 { try? await Task.sleep(nanoseconds: 300_000_000) }
             }
             self.screensaverEnabled = true
             self.logLine("屏保上传发送完毕")
