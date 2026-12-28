@@ -23,21 +23,73 @@ extension View {
     }
 }
 
+
+extension View {
+    // 玻璃只贴开关本身，不拉长整行
+    @ViewBuilder
+    func liquidGlassCompact() -> some View {
+        if #available(iOS 26.0, *) {
+            self.padding(.horizontal, 4).padding(.vertical, 2)
+                .glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            self.padding(.horizontal, 4).padding(.vertical, 2)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
+        }
+    }
+    @ViewBuilder
+    func liquidGlassCircle() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.interactive(), in: Circle())
+        } else {
+            self.background(.ultraThinMaterial, in: Circle())
+                .overlay(Circle().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
+        }
+    }
+}
+
+// 开关行：文字在左，液态玻璃只包住开关
+struct GlassToggleRow: View {
+    let title: String
+    @Binding var isOn: Bool
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Toggle("", isOn: $isOn)
+                .labelsHidden()
+                .liquidGlassCompact()
+        }
+    }
+}
+
 // 界面结构/文案按原版 HyperAnker 复刻：底部页签 设备 / 模式 / 设置，
 // 登录在 设置 → 账号与连接（Lyf.a），模式页文案来自 Lyf.p，设备页来自 Lyf.f/g/w。
 struct ContentView: View {
     @StateObject var ble = BLEManager()
     @StateObject var account = AnkerAccount()
     @State private var tab = 0
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.35
+    @AppStorage("custom_background_image") private var backgroundImageData = Data()
 
     var body: some View {
-        TabView(selection: $tab) {
+        ZStack {
+            if backgroundEnabled, let ui = UIImage(data: backgroundImageData) {
+                Image(uiImage: ui)
+                    .resizable()
+                    .scaledToFill()
+                    .opacity(backgroundOpacity)
+                    .ignoresSafeArea()
+            }
+            TabView(selection: $tab) {
             DeviceView(ble: ble)
                 .tabItem { Label("设备", systemImage: "bolt.fill") }.tag(0)
             ModeView(ble: ble)
                 .tabItem { Label("模式", systemImage: "slider.horizontal.3") }.tag(1)
             SettingsView(ble: ble, account: account)
                 .tabItem { Label("设置", systemImage: "gearshape.fill") }.tag(2)
+            }
         }
     }
 }
@@ -71,11 +123,12 @@ struct DeviceView: View {
                                         .foregroundStyle(p.enabled ? .green : .secondary)
                                 }
                                 .frame(maxWidth: .infinity)
+                                .padding(.horizontal, 6)
                                 .padding(.vertical, 10)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .liquidGlass()
+                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
                         }
                     }
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
@@ -89,6 +142,7 @@ struct DeviceView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("HyperAnker")
         }
     }
@@ -209,10 +263,9 @@ struct PortDetailView: View {
                 LabeledContent("输出状态", value: port.enabled ? "已开启" : "已关闭")
             }
             Section("端口开关") {
-                Toggle("C\(portId) 输出", isOn: Binding(
+                GlassToggleRow(title: "C\(portId) 输出", isOn: Binding(
                     get: { port.enabled },
                     set: { ble.setPort(portId - 1, on: $0) }))
-                    .liquidGlass()
             }
             Section("定时关闭") {
                 Button("关闭定时") { ble.setCountdown(portId - 1, seconds: 0) }
@@ -221,6 +274,7 @@ struct PortDetailView: View {
                 Button("3 小时") { ble.setCountdown(portId - 1, seconds: 10800) }
             }
         }
+        .scrollContentBackground(.hidden)
         .navigationTitle("C\(portId) 端口详情")
     }
 }
@@ -238,16 +292,20 @@ struct ModeView: View {
         NavigationStack {
             List {
                 Section("充电模式") {
-                    Text("选择设备的功率分配策略").foregroundStyle(.secondary)
                     if !ble.connected {
                         Text("未连接充电器，连接后才能切换模式").foregroundStyle(.orange)
                     }
                     if let m = ble.modeAA {
                         Text("当前设备模式：\(Self.modeName(aa: m, selected: ble.selectedMode))")
                     }
-                    modeRow(selection: 0, title: "智能", desc: "按设备需求动态分配，优先保证笔记本功率")
-                    modeRow(selection: 1, title: "双电脑", desc: "C1/C2 各保留高功率档，C3 降为辅助输出")
-                    modeRow(selection: 2, title: "C1 优先", desc: "优先满足 C1，余量再分配给 C2/C3")
+                    HStack(spacing: 10) {
+                        modeCircle(selection: 0, title: "智能")
+                        modeCircle(selection: 1, title: "双电脑")
+                        modeCircle(selection: 2, title: "C1 优先")
+                        modeCircle(selection: 3, title: "自定义")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                     if ble.modePending {
                         HStack { ProgressView(); Text(ble.modeStatus).foregroundStyle(.secondary) }
                     } else if !ble.modeStatus.isEmpty {
@@ -255,7 +313,16 @@ struct ModeView: View {
                     }
                 }
                 Section("自定义功率分配") {
-                    Text("手动指定每口功率上限（需设备支持自定义分配）").foregroundStyle(.secondary)
+                    HStack(alignment: .center) {
+                        Text("手动指定每口功率上限").foregroundStyle(.secondary)
+                        Spacer()
+                        Button(ble.modePending && ble.selectedMode == 3 ? "正在应用…" : "应用自定义模式") {
+                            ble.applyCustomSplit(profile: 1, autoExit: false,
+                                                 watts: customWatts.map { Int($0) })
+                        }
+                        .font(.subheadline.bold())
+                        .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
+                    }
                     ForEach(0..<3, id: \.self) { i in
                         VStack(alignment: .leading) {
                             HStack {
@@ -277,18 +344,13 @@ struct ModeView: View {
                                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
                                     editingSlider = editing ? i : nil
                                 }
-                                if !editing, customWatts[i] > 0, customWatts[i] < 15 {
-                                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
-                                        customWatts[i] = 15 // 每口只能 0W 或 15–140W
-                                    }
-                                }
                             }
                             .tint(Self.fontLabBlue)
                             .liquidGlass()
                             .scaleEffect(editingSlider == i && !reduceMotion ? 0.98 : 1)
                             .offset(y: editingSlider == i && !reduceMotion ? 2 : 0)
                             .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: editingSlider)
-                            Text("0W（关闭）或 15W–140W · 每次微调 1W")
+                            Text("0W（关闭）或 1W–140W · 每次微调 1W")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -298,13 +360,9 @@ struct ModeView: View {
                         .animation(reduceMotion || editingSlider != nil ? nil : .easeInOut(duration: 0.4),
                                    value: customWatts.reduce(0, +))
                         .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .primary)
-                    Button(ble.modePending && ble.selectedMode == 3 ? "正在应用…" : "应用自定义模式") {
-                        ble.applyCustomSplit(profile: 1, autoExit: false,
-                                             watts: customWatts.map { Int($0) })
-                    }
-                    .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
                 }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("模式")
         }
     }
@@ -317,25 +375,42 @@ struct ModeView: View {
         default: return "未知"
         }
     }
-    func modeRow(selection: Int, title: String, desc: String) -> some View {
-        Button { ble.selectMode(selection) } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(.primary)
-                    Text(desc).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                if ble.selectedMode == selection {
-                    if ble.modePending {
-                        ProgressView()
-                    } else {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    }
-                }
+    func modeCircle(selection: Int, title: String) -> some View {
+        let selected = ble.selectedMode == selection
+        return Button {
+            if selection == 3 {
+                ble.applyCustomSplit(profile: 1, autoExit: false,
+                                     watts: customWatts.map { Int($0) })
+            } else {
+                ble.selectMode(selection)
             }
-            .contentShape(Rectangle())
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(selected ? Self.fontLabBlue.opacity(0.22) : Color.clear)
+                VStack(spacing: 3) {
+                    if selected && ble.modePending {
+                        ProgressView()
+                    } else if selected {
+                        Image(systemName: "checkmark")
+                            .font(.caption.bold())
+                    }
+                    Text(title)
+                        .font(.subheadline.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(selected ? Self.fontLabBlue : .primary)
+            }
+            .frame(width: 68, height: 68)
+            .liquidGlassCircle()
+            .overlay(Circle().stroke(selected ? Self.fontLabBlue : Color.secondary.opacity(0.25),
+                                     lineWidth: selected ? 2 : 0.5))
+            .contentShape(Circle())
         }
-        .disabled(!ble.connected || ble.modePending)
+        .buttonStyle(.plain)
+        .disabled(!ble.connected || ble.modePending || (selection == 3 && customWatts.reduce(0, +) > 160))
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -350,6 +425,10 @@ struct SettingsView: View {
     @State private var photoItem: PhotosPickerItem? = nil
     @State private var screensaverImage: UIImage? = nil
     @State private var selectedCloudId: Int? = nil
+    @State private var backgroundPhotoItem: PhotosPickerItem? = nil
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.35
+    @AppStorage("custom_background_image") private var backgroundImageData = Data()
 
     var identityText: String {
         if ble.authenticated { return "身份已认证 · 已解锁长连接" }
@@ -360,28 +439,44 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("连接") {
-                    Text("连接状态：\(ble.status)")
-                    Text(identityText).font(.subheadline).foregroundStyle(.secondary)
-                    if !ble.connected {
-                        if ble.scanning {
-                            Button("停止扫描") { ble.stopScan() }
-                        } else {
-                            Button("扫描设备") { ble.scan() }
-                        }
-                        Button("连接上次设备") { ble.connectLast() }
-                        ForEach(ble.devices, id: \.identifier) { d in
-                            Button(d.name ?? "A2687") { ble.connect(d) }
-                        }
-                    } else {
-                        Button("刷新实时") { ble.refresh() }
-                        Button("断开", role: .destructive) { ble.disconnect() }
-                    }
-                }
                 Section {
-                    Text("设备设置").font(.headline)
-                    Text("屏幕 · 功率 · 协议 · 屏保 · 账号与连接")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    // 第一排：连接/登录状态 + 登录入口
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("连接状态：\(ble.status)")
+                            Text(identityText).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        NavigationLink {
+                            LoginView(ble: ble, account: account)
+                        } label: {
+                            Text(account.loggedIn ? "已登录" : "登录")
+                                .font(.subheadline.bold())
+                        }
+                    }
+                    // 第二排：连接操作
+                    HStack(spacing: 12) {
+                        if !ble.connected {
+                            if ble.scanning {
+                                Button("停止扫描") { ble.stopScan() }
+                            } else {
+                                Button("扫描设备") { ble.scan() }
+                            }
+                            Button("连接上次设备") { ble.connectLast() }
+                            if !ble.devices.isEmpty {
+                                Menu("选择设备") {
+                                    ForEach(ble.devices, id: \.identifier) { d in
+                                        Button(d.name ?? "A2687") { ble.connect(d) }
+                                    }
+                                }
+                            }
+                        } else {
+                            Button("刷新实时") { ble.refresh() }
+                            Spacer()
+                            Button("断开", role: .destructive) { ble.disconnect() }
+                        }
+                    }
+                    .buttonStyle(.bordered)
                 }
                 Section("屏幕") {
                     VStack(alignment: .leading) {
@@ -406,8 +501,7 @@ struct SettingsView: View {
                         Button("下") { ble.setDirection(2) }
                         Button("右") { ble.setDirection(3) }
                     }.buttonStyle(.bordered)
-                    Toggle("自动旋转", isOn: $gyro)
-                        .liquidGlass()
+                    GlassToggleRow(title: "自动旋转", isOn: $gyro)
                         .onChange(of: gyro) { _, v in ble.setGyro(v) }
                 }
                 Section("协议管理") {
@@ -415,10 +509,9 @@ struct SettingsView: View {
                         Text("C1").tag(0); Text("C2").tag(1); Text("C3").tag(2)
                     }.pickerStyle(.segmented)
                     ForEach(Array(BLEManager.protocolNames.enumerated()), id: \.offset) { bit, name in
-                        Toggle(name, isOn: Binding(
+                        GlassToggleRow(title: name, isOn: Binding(
                             get: { ble.draftProtocolMasks[protocolPort] & (1 << bit) != 0 },
                             set: { ble.toggleProtocol(port: protocolPort, bit: bit, on: $0) }))
-                            .liquidGlass()
                     }
                     Button("保存当前端口") { ble.saveProtocol(port: protocolPort) }
                     Button("保存并设置到所有端口") { ble.saveProtocolToAllPorts(port: protocolPort) }
@@ -429,10 +522,9 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("屏保") {
-                    Toggle("屏保显示", isOn: Binding(
+                    GlassToggleRow(title: "屏保显示", isOn: Binding(
                         get: { ble.screensaverEnabled },
                         set: { ble.setScreensaverEnabled($0) }))
-                        .liquidGlass()
                     PhotosPicker(selection: $photoItem, matching: .images) {
                         Text(screensaverImage == nil ? "选择图片" : "重新选择图片")
                     }
@@ -512,18 +604,26 @@ struct SettingsView: View {
                     Text("图片会裁成 240×240 上传并写入充电器，无法通过蓝牙删除。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Section("账号与连接") {
-                    NavigationLink {
-                        LoginView(ble: ble, account: account)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("账号与连接")
-                            Text(account.loggedIn ? "已登录" : "未登录")
-                                .font(.caption).foregroundStyle(.secondary)
-                            Text("Anker 账号与 BLE 链路")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                Section("外观") {
+                    GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
+                    PhotosPicker(selection: $backgroundPhotoItem, matching: .images) {
+                        Text(backgroundImageData.isEmpty ? "选择背景图片" : "更换背景图片")
                     }
+                    if !backgroundImageData.isEmpty, let ui = UIImage(data: backgroundImageData) {
+                        Image(uiImage: ui).resizable().scaledToFill()
+                            .frame(maxWidth: .infinity).frame(height: 120)
+                            .clipped().cornerRadius(12)
+                            .opacity(backgroundEnabled ? backgroundOpacity : 1)
+                    }
+                    VStack(alignment: .leading) {
+                        Text("背景透明度 \(Int((1 - backgroundOpacity) * 100))%")
+                        Slider(value: Binding(
+                            get: { 1 - backgroundOpacity },
+                            set: { backgroundOpacity = 1 - $0 }), in: 0...1, step: 0.01)
+                        Text("数值越大背景越淡")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .disabled(!backgroundEnabled)
                 }
                 Section {
                     Button(showLog ? "隐藏日志" : "显示协议日志") { showLog.toggle() }
@@ -541,12 +641,23 @@ struct SettingsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("设置")
             .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
             .onChange(of: photoItem) { _, item in
                 Task {
                     if let data = try? await item?.loadTransferable(type: Data.self),
                        let img = UIImage(data: data) { screensaverImage = img }
+                }
+            }
+            .onChange(of: backgroundPhotoItem) { _, item in
+                Task {
+                    if let data = try? await item?.loadTransferable(type: Data.self),
+                       let img = UIImage(data: data),
+                       let jpeg = Self.backgroundJPEG(img) {
+                        backgroundImageData = jpeg
+                        backgroundEnabled = true
+                    }
                 }
             }
         }
@@ -560,6 +671,14 @@ struct SettingsView: View {
             img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
         }
         return out.jpegData(compressionQuality: 0.8)
+    }
+    static func backgroundJPEG(_ img: UIImage) -> Data? {
+        let maxSide: CGFloat = 1600
+        let scale = min(1, maxSide / max(img.size.width, img.size.height))
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let out = renderer.image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        return out.jpegData(compressionQuality: 0.75)
     }
 }
 
@@ -612,6 +731,7 @@ struct LoginView: View {
                 Section { Text(account.message).font(.subheadline) }
             }
         }
+        .scrollContentBackground(.hidden)
         .navigationTitle("账号与连接")
     }
 }

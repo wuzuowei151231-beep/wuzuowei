@@ -369,9 +369,9 @@ final class BLEManager: NSObject, ObservableObject {
         send(command: 0x0205, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(v)]))))
     }
     func applyCustomSplit(profile: Int, autoExit: Bool, watts: [Int]) { // 0x0206 A2=2 A3=typed bytes[profile,autoExit,C1,C2,C3]
-        let clean = watts.map { $0 <= 0 ? 0 : min(max($0, 15), 140) }
+        let clean = watts.map { min(max($0, 0), 140) }
         guard clean.count == 3, clean.reduce(0, +) <= 160 else {
-            modeStatus = "自定义功率不合法：每口 0W 或 15–140W，合计不超过 160W"; return
+            modeStatus = "自定义功率不合法：每口 0–140W，合计不超过 160W"; return
         }
         guard connected else { modeStatus = "未连接充电器，先在设置页连接"; return }
         selectedMode = 3; modePending = true
