@@ -381,6 +381,7 @@ struct DeviceView: View {
     @ObservedObject var ble: BLEManager
     @State private var curvePort = 0   // 首页曲线显示的口
     @State private var portControlTab = 0
+    @State private var homeMetric = 0   // 0功率 1电流 2电压（首页总曲线）
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
 
     var body: some View {
@@ -465,7 +466,7 @@ struct DeviceView: View {
                     }
                     // 实时曲线：单选一个口
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("实时功率曲线").font(.headline)
+                        Text("实时曲线").font(.headline)
                         // C1/C2/C3 三个单独按钮，点哪个进哪个口的二级曲线图
                         HStack(spacing: 14) {
                             ForEach(0..<3, id: \.self) { i in
@@ -486,15 +487,35 @@ struct DeviceView: View {
                                 }.buttonStyle(.plain)
                             }
                         }
+                        HStack(spacing: 10) {
+                            ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
+                                Button { homeMetric = i } label: {
+                                    Text(name)
+                                        .font(.subheadline.bold(homeMetric == i))
+                                        .foregroundStyle(homeMetric == i ? .primary : .secondary)
+                                        .padding(.horizontal, 22).padding(.vertical, 9)
+                                        .background(Color(.systemBackground).opacity(0.55),
+                                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .strokeBorder(homeMetric == i ? Color.secondary.opacity(0.5) : .clear, lineWidth: 1.2))
+                                }.buttonStyle(.plain)
+                            }
+                            Spacer()
+                        }
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
                         } else {
+                            // 首页是三口合计：总功率 / 总电流 / 总电压；单口点 C1C2C3 进二级页看各自的
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
-                                values: ble.powerHistory.map { curvePort < $0.ports.count ? $0.ports[curvePort] : 0 },
-                                color: Theme.cyan, unit: "W",
-                                volts: ble.powerHistory.map { curvePort < $0.volts.count ? $0.volts[curvePort] : 0 },
-                                amps: ble.powerHistory.map { curvePort < $0.amps.count ? $0.amps[curvePort] : 0 })
+                                values: ble.powerHistory.map {
+                                    homeMetric == 0 ? $0.ports.reduce(0, +)
+                                        : homeMetric == 1 ? $0.amps.reduce(0, +)
+                                        : $0.volts.reduce(0, +)
+                                },
+                                color: Theme.cyan, unit: homeMetric == 0 ? "W" : homeMetric == 1 ? "A" : "V",
+                                volts: ble.powerHistory.map { $0.volts.reduce(0, +) },
+                                amps: ble.powerHistory.map { $0.amps.reduce(0, +) })
                         }
                     }.officialCard()
                 }
