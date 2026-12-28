@@ -273,9 +273,9 @@ struct ChargerHeadView: View {
                     }
                 }
             }
-            HStack(spacing: 10) {
-                Label(ble.connected ? "已连接" : "未连接",
-                      systemImage: ble.connected ? "antenna.radiowaves.left.and.right" : "wifi.slash")
+            HStack(spacing: 6) {
+                BluetoothIcon(size: 15)
+                Text(ble.connected ? "已连接" : "未连接")
                     .font(.caption.bold())
                     .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
             }
@@ -954,7 +954,7 @@ struct SettingsView: View {
                     SectionTitle(text: "连接与账号")
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 10) {
-                            Image(systemName: ble.connected ? "antenna.radiowaves.left.and.right" : "wifi.slash")
+                            BluetoothIcon(size: 16)
                                 .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
                             Text(ble.status).font(.subheadline)
                             Spacer()
@@ -1454,6 +1454,26 @@ struct ScreensaverStyleView: View {
             img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
         }
         return out.jpegData(compressionQuality: 0.8)
+    }
+}
+
+
+// 蓝牙图标（SF Symbols 没有，手绘符文形）
+struct BluetoothIcon: View {
+    var size: CGFloat = 14
+    var body: some View {
+        Canvas { ctx, sz in
+            var path = Path()
+            let w = sz.width, h = sz.height
+            path.move(to: CGPoint(x: w * 0.30, y: h * 0.25))
+            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.62))
+            path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.82))
+            path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.18))
+            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.38))
+            path.addLine(to: CGPoint(x: w * 0.30, y: h * 0.75))
+            ctx.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: size * 0.72, height: size)
     }
 }
 
