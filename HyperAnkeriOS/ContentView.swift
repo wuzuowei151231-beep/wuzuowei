@@ -387,29 +387,26 @@ struct DeviceView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     ChargerHeadView(ble: ble)
-                    // 端口横排（无液态玻璃）
-                    HStack(spacing: 12) {
+                    // 端口横排：一整块白卡拉通，三列
+                    HStack(spacing: 0) {
                         ForEach(ble.ports) { p in
                             NavigationLink { PortDetailView(ble: ble, portId: p.id) } label: {
-                                VStack(spacing: 6) {
+                                VStack(spacing: 10) {
                                     Text("C\(p.id)")
-                                        .font(.caption.bold()).foregroundStyle(.white)
-                                        .padding(.horizontal, 10).padding(.vertical, 3)
+                                        .font(.subheadline.bold()).foregroundStyle(.white)
+                                        .padding(.horizontal, 14).padding(.vertical, 4)
                                         .background(p.plugged ? Theme.cyan : Color.gray.opacity(0.55),
                                                     in: RoundedRectangle(cornerRadius: 6))
-                                    Text(p.plugged ? "\(p.watts, specifier: "%.1f")W" : "-- W")
-                                        .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
-                                    Text(p.enabled ? "已激活" : "未激活")
-                                        .font(.caption)
-                                        .foregroundStyle(p.enabled ? .green : .secondary)
+                                    Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
+                                        .font(.title2.bold().monospacedDigit()).foregroundStyle(.primary)
+                                    Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
+                                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
-                                .frame(maxWidth: .infinity).padding(.vertical, 14)
-                                .background(Color(.systemBackground).opacity(0.55),
-                                            in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                                .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
+                                .frame(maxWidth: .infinity).padding(.vertical, 18)
+                                .contentShape(Rectangle())
                             }.buttonStyle(.plain)
                         }
-                    }
+                    }.officialCard()
                     // 实时曲线：单选一个口
                     VStack(alignment: .leading, spacing: 12) {
                         Text("实时功率曲线").font(.headline)
