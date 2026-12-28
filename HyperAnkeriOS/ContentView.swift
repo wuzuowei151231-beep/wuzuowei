@@ -266,7 +266,15 @@ struct ChargerHeadView: View {
                     .font(.caption.bold())
                     .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
             }
-            Text(pluggedText).font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                ForEach(ble.ports) { p in
+                    Text("C\(p.id) \(p.plugged ? "已连接" : "未连接")")
+                        .font(.subheadline.bold()).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 11)
+                        .background(p.plugged ? Color.green : Color.gray.opacity(0.55),
+                                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+            }.padding(.horizontal, 16)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
@@ -369,7 +377,7 @@ struct DeviceView: View {
                                     Text("C\(p.id)")
                                         .font(.subheadline.bold()).foregroundStyle(.white)
                                         .padding(.horizontal, 14).padding(.vertical, 4)
-                                        .background(p.plugged ? Theme.cyan : Color.gray.opacity(0.55),
+                                        .background(p.plugged ? Color.green : Color.gray.opacity(0.55),
                                                     in: RoundedRectangle(cornerRadius: 6))
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title2.bold().monospacedDigit()).foregroundStyle(.primary)
