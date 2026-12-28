@@ -340,9 +340,15 @@ struct DeviceView: View {
                                 Text("实时数据").font(.subheadline).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text("\(ble.totalWatts, specifier: "%.1f") W")
-                                .font(.title2.bold().monospacedDigit()).foregroundStyle(.primary)
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                            VStack(alignment: .trailing, spacing: 4) {
+                                Text(ble.modeAA.map { "当前模式：\(ModeContentView.modeName(aa: $0, selected: ble.selectedMode))" } ?? "当前模式：--")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                HStack(spacing: 6) {
+                                    Text("\(ble.totalWatts, specifier: "%.1f") W")
+                                        .font(.title2.bold().monospacedDigit()).foregroundStyle(.primary)
+                                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                                }
+                            }
                         }.officialCard()
                     }.buttonStyle(.plain)
                     // 端口横排（无液态玻璃）
@@ -357,7 +363,7 @@ struct DeviceView: View {
                                                     in: RoundedRectangle(cornerRadius: 6))
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f")W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
-                                    Text(p.enabled ? "已开启" : "已关闭")
+                                    Text(p.enabled ? "已激活" : "未激活")
                                         .font(.caption)
                                         .foregroundStyle(p.enabled ? .green : .secondary)
                                 }
@@ -576,7 +582,7 @@ struct PortDetailView: View {
                 LabeledContent("充电协议", value: port.chargeText)
                 LabeledContent("线缆信息", value: port.cableText)
                 LabeledContent("线缆状态", value: port.plugged ? "已插入" : "未插入")
-                LabeledContent("输出状态", value: port.enabled ? "已开启" : "已关闭")
+                LabeledContent("输出状态", value: port.enabled ? "已激活" : "未激活")
             }.officialCard()
             SectionTitle(text: "端口开关")
             VStack(alignment: .leading, spacing: 12) {
