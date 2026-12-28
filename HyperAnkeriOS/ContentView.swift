@@ -124,40 +124,81 @@ struct ModeView: View {
             List {
                 Section("充电模式") {
                     Text("选择设备的功率分配策略").foregroundStyle(.secondary)
-                    if let m = ble.modeAA { Text("当前设备模式 AA=\(m)") }
-                    modeRow(title: "智能", desc: "按设备需求动态分配，优先保证笔记本功率") { ble.setMode(0) }
-                    modeRow(title: "双电脑", desc: "C1/C2 各保留高功率档，C3 降为辅助输出") { ble.setFixedAllocation(0) }
-                    modeRow(title: "C1 优先", desc: "优先满足 C1，余量再分配给 C2/C3") { ble.setFixedAllocation(1) }
+                    if !ble.connected {
+                        Text("未连接充电器，连接后才能切换模式").foregroundStyle(.orange)
+                    }
+                    if let m = ble.modeAA {
+                        Text("当前设备模式：\(Self.modeName(aa: m, selected: ble.selectedMode))（AA=\(m)）")
+                    }
+                    modeRow(selection: 0, title: "智能", desc: "按设备需求动态分配，优先保证笔记本功率")
+                    modeRow(selection: 1, title: "双电脑", desc: "C1/C2 各保留高功率档，C3 降为辅助输出")
+                    modeRow(selection: 2, title: "C1 优先", desc: "优先满足 C1，余量再分配给 C2/C3")
+                    if ble.modePending {
+                        HStack { ProgressView(); Text(ble.modeStatus).foregroundStyle(.secondary) }
+                    } else if !ble.modeStatus.isEmpty {
+                        Text(ble.modeStatus).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
                 Section("自定义功率分配") {
                     Text("手动指定每口功率上限（需设备支持自定义分配）").foregroundStyle(.secondary)
                     ForEach(0..<3, id: \.self) { i in
                         VStack(alignment: .leading) {
-                            Text("C\(i + 1) 上限 \(Int(customWatts[i]))W")
-                            Slider(value: $customWatts[i], in: 0...140, step: 1)
+                            HStack {
+                                Text("C\(i + 1) 上限 \(Int(customWatts[i]))W")
+                                if ble.selectedMode == 3 {
+                                    Spacer()
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                }
+                            }
+                            Slider(value: $customWatts[i], in: 0...140, step: 1) { editing in
+                                if !editing, customWatts[i] > 0, customWatts[i] < 15 {
+                                    customWatts[i] = 15 // 每口只能 0W 或 15–140W
+                                }
+                            }
                             Text("0W（关闭）或 15W–140W · 每次微调 1W")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Text("三口合计：\(Int(customWatts.reduce(0, +)))W / 160W")
-                    Button("应用自定义模式") {
+                        .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .primary)
+                    Button(ble.modePending && ble.selectedMode == 3 ? "正在应用…" : "应用自定义模式") {
                         ble.applyCustomSplit(profile: 1, autoExit: false,
                                              watts: customWatts.map { Int($0) })
                     }
-                    .disabled(customWatts.reduce(0, +) > 160)
+                    .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
                 }
             }
             .navigationTitle("模式")
         }
     }
 
-    func modeRow(title: String, desc: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).foregroundStyle(.primary)
-                Text(desc).font(.caption).foregroundStyle(.secondary)
-            }
+    static func modeName(aa: Int, selected: Int?) -> String {
+        switch aa {
+        case 0: return "智能"
+        case 1: return selected == 1 ? "双电脑" : (selected == 2 ? "C1 优先" : "标准")
+        case 2, 4: return "自定义"
+        default: return "未知"
         }
+    }
+    func modeRow(selection: Int, title: String, desc: String) -> some View {
+        Button { ble.selectMode(selection) } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(.primary)
+                    Text(desc).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if ble.selectedMode == selection {
+                    if ble.modePending {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .disabled(!ble.connected || ble.modePending)
     }
 }
 

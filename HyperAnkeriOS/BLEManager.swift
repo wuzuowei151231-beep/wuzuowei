@@ -20,6 +20,12 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var ports: [PortState] = (1...3).map { PortState(id: $0) }
     @Published var totalWatts: Double = 0
     @Published var modeAA: Int? = nil
+    /// 模式页选中项：0 智能 / 1 双电脑 / 2 C1 优先 / 3 自定义；nil 未知
+    @Published var selectedMode: Int? = nil
+    @Published var modePending = false
+    @Published var modeStatus = ""
+    private var pendingModeExpectAA: [Int] = []
+    private var pollTick = 0
     @Published var brightness: Double = 100
     @Published var protocolMasks: [UInt16] = [0x7F, 0x7F, 0x7F]
     @Published var screensaverStatus = ""
@@ -246,15 +252,22 @@ final class BLEManager: NSObject, ObservableObject {
             status = authenticated ? "已连接，实时数据正常。" : "已连接但未通过账号身份认证：仅显示只读数据，充电器约 60 秒会断开。"
             connected = true; connecting = false
             connectTimer?.invalidate(); connectTimer = nil
-            // 会话开启三连（对照 Charker）：读全量、bindSuccess、实时流触发；
-            // 硬化固件不发触发就一直不报实时数据。
-            var probe = AnkerProtocol.tlv(0xA2, Data([0x04]) + Data("CN".utf8))
-            if userId.count == 40 { probe += AnkerProtocol.tlv(0xA3, Data([0x04]) + Data(userId.utf8)) }
-            probe += AnkerProtocol.tlv(0xA5, Data([0x01, 0x01]))
-            send(command: 0x020A, tlvPayload: AnkerProtocol.actionPayload(probe))
-            send(command: 0x020B, tlvPayload: AnkerProtocol.actionPayload(
-                AnkerProtocol.tlv(0xA2, Data([0x04, 0x01, 0x00, 0x03, 0x15, 0x01, 0x01, 0x00, 0x00, 0x00]))))
-            startPolling()
+            // 会话开启三连（对照 Charker HandshakeEngine/ChargerSession）：
+            // 顺序必须是 readAll(0x0200) → bindSuccess(0x020A) →
+            // realtimeTrigger(0x020B)，且每帧间隔 400ms，连发会冲垮设备。
+            // 之前顺序反了又无间隔，0x020A 无响应、0x020B 回状态 04，
+            // 充电头屏幕因此显示连接失败（但轮询功率照常）。
+            Task { @MainActor in
+                self.send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data()))
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard self.connected else { return }
+                self.sendBindProbe()
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard self.connected else { return }
+                self.send(command: 0x020B, tlvPayload: AnkerProtocol.actionPayload(
+                    AnkerProtocol.tlv(0xA2, Data([0x04, 0x01, 0x00, 0x03, 0x15, 0x01, 0x01, 0x00, 0x00, 0x00]))))
+                self.startPolling()
+            }
         default: break
         }
     }
@@ -268,11 +281,26 @@ final class BLEManager: NSObject, ObservableObject {
         let hours = TimeZone.current.secondsFromGMT() / 3600
         return "CST\(hours >= 0 ? "-" : "+")\(abs(hours))"
     }
+    /// 0x020A bindSuccess：A2=typed bytes 国家码，A3=typed bytes 账号 id
+    /// （仅登录时带，身份不对比不带更糟），A5=typed u8 1。对照 Charker
+    /// CommandEncoder.realtimeProbe；官方 App 轮询期也周期重发它保活绑定。
+    private func sendBindProbe() {
+        var probe = AnkerProtocol.tlv(0xA2, Data([0x04]) + Data("CN".utf8))
+        if userId.count == 40 { probe += AnkerProtocol.tlv(0xA3, Data([0x04]) + Data(userId.utf8)) }
+        probe += AnkerProtocol.tlv(0xA5, Data([0x01, 0x01]))
+        send(command: 0x020A, tlvPayload: AnkerProtocol.actionPayload(probe))
+    }
     private func startPolling() {
         pollTimer?.invalidate()
-        send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data()))
+        pollTick = 0
         pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data())) }
+            Task { @MainActor in
+                guard let self, self.connected else { return }
+                self.pollTick += 1
+                self.send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data()))
+                // 每 6 秒重发 bindSuccess，维持充电头屏幕的已连接状态
+                if self.pollTick % 3 == 0 { self.sendBindProbe() }
+            }
         }
     }
 
@@ -303,16 +331,69 @@ final class BLEManager: NSObject, ObservableObject {
     func setGyro(_ on: Bool) { // 0x020D
         send(command: 0x020D, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, Data([0x01, on ? 1 : 0]))))
     }
-    func setMode(_ mode: Int) { // 0x0206 A2: 0智能 1标准 2自定义(APK) / 4自定义(官方UI)
+    func setMode(_ mode: Int) { // 0x0206 A2 typed u8: 0智能(AI) 1标准 2自定义
         send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(mode)]))))
     }
-    func setFixedAllocation(_ v: Int) { // 0x0205: 0双电脑 1 C1优先
+    func setFixedAllocation(_ v: Int) { // 0x0205 A2 typed u8: 0=C1优先 1=双电脑（对照 Charker/官方3.24，与旧注释相反）
         send(command: 0x0205, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(v)]))))
     }
-    func applyCustomSplit(profile: Int, autoExit: Bool, watts: [Int]) { // 0x0206 envelope A2=2 A3=[profile,autoExit,C1,C2,C3]
-        let a3 = Data([UInt8(profile), autoExit ? 1 : 0] + watts.map { UInt8(min(max($0, 0), 140)) })
+    func applyCustomSplit(profile: Int, autoExit: Bool, watts: [Int]) { // 0x0206 A2=2 A3=typed bytes[profile,autoExit,C1,C2,C3]
+        let clean = watts.map { $0 <= 0 ? 0 : min(max($0, 15), 140) }
+        guard clean.count == 3, clean.reduce(0, +) <= 160 else {
+            modeStatus = "自定义功率不合法：每口 0W 或 15–140W，合计不超过 160W"; return
+        }
+        guard connected else { modeStatus = "未连接充电器，先在设备页连接"; return }
+        selectedMode = 3; modePending = true
+        pendingModeExpectAA = [2, 4] // 写 2，回读 AA 可能报 2 或 4
+        modeStatus = "正在下发自定义模式 C1 \(clean[0])W / C2 \(clean[1])W / C3 \(clean[2])W…"
+        logLine("模式下发 自定义 \(clean)")
+        let a3 = Data([UInt8(profile), autoExit ? 1 : 0] + clean.map { UInt8($0) })
         let extra = AnkerProtocol.tlv(0xA2, Data([0x01, 0x02])) + AnkerProtocol.tlv(0xA3, Data([0x04]) + a3)
         send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
+        scheduleModeReadback()
+    }
+    /// 模式页点选：智能直接 0x0206=0；双电脑/C1优先是标准模式下的
+    /// 固定分配，必须先 0x0206=1 切标准，再 0x0205 下发（间隔 400ms）。
+    func selectMode(_ selection: Int) {
+        guard connected else { modeStatus = "未连接充电器，先在设备页连接"; return }
+        selectedMode = selection; modePending = true
+        switch selection {
+        case 0:
+            pendingModeExpectAA = [0]
+            modeStatus = "正在下发智能模式…"; logLine("模式下发 智能 0x0206=0")
+            setMode(0)
+            scheduleModeReadback()
+        case 1, 2:
+            let fixed = selection == 1 ? 1 : 0 // 1双电脑 0=C1优先
+            pendingModeExpectAA = [1]
+            modeStatus = "正在下发\(selection == 1 ? "双电脑" : "C1 优先")（先切标准模式）…"
+            logLine("模式下发 \(selection == 1 ? "双电脑" : "C1优先") 0x0206=1 → 0x0205=\(fixed)")
+            setMode(1)
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard self.connected else { return }
+                self.setFixedAllocation(fixed)
+                self.scheduleModeReadback()
+            }
+        default: break
+        }
+    }
+    /// 下发后回读 0x0200 确认 AA；设置字段是握手快照、可能不刷新，
+    /// AA 没变只报「未确认」不报失败（对照 Charker setChargingMode 契约）。
+    private func scheduleModeReadback() {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard self.connected else { self.modePending = false; return }
+            self.refresh()
+            try? await Task.sleep(nanoseconds: 1_700_000_000)
+            self.modePending = false
+            if let aa = self.modeAA, self.pendingModeExpectAA.contains(aa) {
+                self.modeStatus = "已生效（设备回读 AA=\(aa)）"
+            } else if self.modeStatus.hasPrefix("正在下发") || self.modeStatus.hasPrefix("设备已接受") {
+                self.modeStatus = "已下发，设备回读 AA=\(self.modeAA.map(String.init) ?? "无") 未确认（重连后看选中项）"
+            }
+            self.pendingModeExpectAA = []
+        }
     }
     // MARK: 协议开关 0x021D（每口一个 mask，bit 顺序同 protocolNames；ACK 回 masks 记日志）
     func setProtocolMask(port: Int, mask: UInt16) {
@@ -406,6 +487,20 @@ final class BLEManager: NSObject, ObservableObject {
             if [0x0001,0x0003,0x0029,0x0005,0x0021,0x0022,0x0027].contains(cmd) && !connected {
                 handshakeNext(after: cmd, tlvs: tlvs, statusByte: payload.first)
             }
+            if cmd == 0x0205 || cmd == 0x0206 {
+                // 写命令 ACK 首字节是状态码，0=接受
+                let st = payload.first ?? 0xFF
+                logLine(String(format: "模式 ACK 0x%04X 状态=0x%02X", Int(cmd), Int(st)))
+                if st == 0 {
+                    if modePending { modeStatus = "设备已接受，正在回读确认…" }
+                } else {
+                    modePending = false
+                    modeStatus = String(format: "设备拒绝模式写入（0x%04X 状态 0x%02X）", Int(cmd), Int(st))
+                }
+            }
+            if cmd == 0x020A || cmd == 0x020B {
+                logLine(String(format: "会话 ACK 0x%04X 状态=0x%02X", Int(cmd), Int(payload.first ?? 0xFF)))
+            }
             parseTelemetry(cmd: cmd, tlvs: tlvs)
         }
     }
@@ -440,7 +535,19 @@ final class BLEManager: NSObject, ObservableObject {
             guard let b = unwrapBytes(tlvs[tag]), b.count >= 12 else { continue }
             ports[i].cableCode = b[10]; ports[i].chargeCode = b[11]
         }
-        if let m = settingByte(tlvs[0xAA]) { modeAA = Int(m) }
+        if let m = settingByte(tlvs[0xAA]) {
+            modeAA = Int(m)
+            // 非下发期间选中项跟随设备：0智能 2/4自定义；1标准时保留
+            // 双电脑/C1优先的本地选择（固定分配无回读字段）
+            if !modePending {
+                switch Int(m) {
+                case 0: selectedMode = 0
+                case 2, 4: selectedMode = 3
+                case 1: if selectedMode != 1 && selectedMode != 2 { selectedMode = nil }
+                default: break
+                }
+            }
+        }
         if let a9 = settingByte(tlvs[0xA9]), a9 <= 100 { brightness = Double(a9) }
         if cmd == 0x021D {
             logLine("protocolSwitch ACK: \(tlvs.map { String(format: "%02X", $0.key) + "=" + $0.value.hexString }.sorted().joined(separator: " "))")

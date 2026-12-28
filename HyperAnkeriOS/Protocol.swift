@@ -2,7 +2,10 @@ import Foundation
 import CryptoKit
 
 // FF09 framing recovered from HyperAnker 0.2.1 APK (classes.dex strings/bytecode)
-// Frame: FF 09 | totalLen LE16 | pattern(03 00 01) | command BE16 | payload | XOR checksum
+// Frame: FF 09 | totalLen LE16 | pattern(03 00 group) | command BE16 | payload | XOR checksum
+// group: 0x01 = negotiation（握手）, 0x0F = session（0x02xx 业务命令）。
+// 之前所有帧都发 group=0x01：0x0200 读还能回，但 0x020A bind 无响应、
+// 0x020B trigger 回状态 04、模式写命令不生效，充电头屏幕显示连接失败。
 // Encrypted: command |= 0x4000, payload = AES-128-GCM(TLVs) ciphertext||tag(16)
 // AAD = 3322110077665544bbaa9988ffeeddcc
 enum AnkerProtocol {
@@ -10,7 +13,12 @@ enum AnkerProtocol {
     static let writeUUID   = "8C850002-0302-41C5-B46E-CF057C562025"
     static let notifyUUID  = "8C850003-0302-41C5-B46E-CF057C562025"
     static let advUUID     = "0000FF09-0000-1000-8000-00805F9B34FB"
-    static let pattern: [UInt8] = [0x03, 0x00, 0x01]
+    static let negotiationGroup: UInt8 = 0x01
+    static let sessionGroup: UInt8 = 0x0F
+    /// 0x02xx 起是 session 组，其余（握手 0x0001…0x0029）是 negotiation 组
+    static func group(for command: UInt16) -> UInt8 {
+        command >= 0x0200 ? sessionGroup : negotiationGroup
+    }
     static let aad = Data(hex: "3322110077665544bbaa9988ffeeddcc")
     // Initial (pre-ECDH) session constants embedded in APK Lvf1.<clinit>
     static let initialKey   = Data(hex: "b8ff7422955d4eb6d554a2c470280559")
@@ -41,7 +49,8 @@ enum AnkerProtocol {
         var body = Data([0xFF, 0x09])
         let total = 2 + 2 + 3 + 2 + payload.count + 1
         body.append(UInt8(total & 0xFF)); body.append(UInt8(total >> 8))
-        body.append(contentsOf: pattern)
+        // command 已带 0x4000 加密位，按逻辑 opcode 判组别
+        body.append(contentsOf: [0x03, 0x00, group(for: command & ~0x4000)])
         body.append(UInt8(command >> 8)); body.append(UInt8(command & 0xFF))
         body.append(payload)
         body.append(body.reduce(0) { $0 ^ $1 })
