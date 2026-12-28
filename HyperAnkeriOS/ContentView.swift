@@ -678,13 +678,18 @@ struct ModeContentView: View {
                 }
                 // 标准模式
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        modeIcon("rectangle.3.group", .purple)
-                        Text("标准模式").font(.title3.bold())
-                        Spacer()
-                        CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
-                    }
-                    Text("固定分配模式").foregroundStyle(.secondary)
+                    Button { ble.selectMode(ble.selectedMode == 2 ? 2 : 1) } label: {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 12) {
+                                modeIcon("rectangle.3.group", .purple)
+                                Text("标准模式").font(.title3.bold()).foregroundStyle(.primary)
+                                Spacer()
+                                CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
+                            }
+                            Text("固定分配模式").foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).disabled(!ble.connected || ble.modePending)
                     NavigationLink { StandardModeView(ble: ble) } label: {
                         HStack {
                             Text(ble.selectedMode == 2 ? "C1端口优先" : "双笔电模式")
@@ -701,13 +706,22 @@ struct ModeContentView: View {
                 }.officialCard()
                 // 自定义模式
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        modeIcon("slider.horizontal.3", .orange)
-                        Text("自定义模式").font(.title3.bold())
-                        Spacer()
-                        CheckCircle(checked: ble.selectedMode == 3)
-                    }
-                    Text("此模式允许为每个端口设置个性化输出功率。").foregroundStyle(.secondary)
+                    Button {
+                        ble.applyCustomSplit(profile: 1, autoExit: false,
+                                             watts: customWatts.map { Int($0) })
+                    } label: {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 12) {
+                                modeIcon("slider.horizontal.3", .orange)
+                                Text("自定义模式").font(.title3.bold()).foregroundStyle(.primary)
+                                Spacer()
+                                CheckCircle(checked: ble.selectedMode == 3)
+                            }
+                            Text("此模式允许为每个端口设置个性化输出功率。").foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                    .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
                     HStack(alignment: .center) {
                         Text("充电").font(.headline)
                         Spacer()
