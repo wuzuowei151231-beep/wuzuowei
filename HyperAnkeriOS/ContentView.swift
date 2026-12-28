@@ -1564,9 +1564,9 @@ struct LabView: View {
                 }
                 VStack(alignment: .leading) {
                     Text("背景透明度 \(backgroundEnabled ? Int(backgroundTransparency * 100) : 0)%")
-                    Slider(value: $backgroundTransparency, in: 0.01...1, step: 0.01)
+                    Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
-                    Text("总开关打开可调透明度 1%–100%，关掉完全不透明").font(.caption).foregroundStyle(.secondary)
+                    Text("0% 不透明（背景最浓），100% 纯透明（背景消失）").font(.caption).foregroundStyle(.secondary)
                 }
                 }
             }.officialCard()
