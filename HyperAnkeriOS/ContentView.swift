@@ -315,17 +315,8 @@ struct SingleSeriesChart: View {
         VStack(alignment: .leading, spacing: 8) {
             if samples.count >= 2, selectedIndex < values.count {
                 // 官方样式青色读数牌
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("\(values[selectedIndex], specifier: "%.1f") \(unit)")
-                        .font(.headline.bold().monospacedDigit())
-                    if let volts, selectedIndex < volts.count {
-                        Text("\(volts[selectedIndex], specifier: "%.1f") V")
-                            .font(.caption.bold().monospacedDigit())
-                    } else {
-                        Text(samples[selectedIndex].date, format: .dateTime.hour().minute())
-                            .font(.caption.monospacedDigit())
-                    }
-                }
+                Text("\(values[selectedIndex], specifier: "%.1f") \(unit)")
+                    .font(.headline.bold().monospacedDigit())
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 8))
@@ -421,7 +412,7 @@ struct DeviceView: View {
                                     .background(Color(.systemBackground).opacity(0.55),
                                                 in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1.2))
+                                        .strokeBorder(curvePort == i ? Color.primary : Color.clear, lineWidth: 1.5))
                                 }.buttonStyle(.plain)
                             }
                         }
