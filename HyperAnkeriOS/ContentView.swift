@@ -387,7 +387,6 @@ struct DeviceView: View {
                     // 端口横排：一整块白卡拉通，三列
                     HStack(spacing: 0) {
                         ForEach(ble.ports) { p in
-                            NavigationLink { PortDetailView(ble: ble, portId: p.id) } label: {
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
                                         .font(.subheadline.bold()).foregroundStyle(.white)
@@ -400,8 +399,6 @@ struct DeviceView: View {
                                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity).padding(.vertical, 18)
-                                .contentShape(Rectangle())
-                            }.buttonStyle(.plain)
                         }
                     }.officialCard()
                     // 实时曲线：单选一个口
