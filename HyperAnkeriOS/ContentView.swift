@@ -1524,7 +1524,6 @@ struct LabView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-            SectionTitle(text: "灵动岛")
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("灵动岛功率显示")
@@ -1543,9 +1542,10 @@ struct LabView: View {
                 Text("打开后打开 App 自动连接、意外断开自动重连；关闭后只手动连接。")
                     .font(.caption).foregroundStyle(.secondary)
             }.officialCard()
-            SectionTitle(text: "外观")
+            Rectangle().fill(Color.primary.opacity(0.85)).frame(height: 1)
             VStack(alignment: .leading, spacing: 14) {
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
+                if backgroundEnabled {
                 Button { showBackgroundPicker = true } label: {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
@@ -1567,8 +1567,10 @@ struct LabView: View {
                     Slider(value: $backgroundTransparency, in: 0.01...1, step: 0.01)
                         .tint(Theme.cyan)
                     Text("总开关打开可调透明度 1%–100%，关掉完全不透明").font(.caption).foregroundStyle(.secondary)
-                }.disabled(!backgroundEnabled)
+                }
+                }
             }.officialCard()
+            .animation(.easeInOut(duration: 0.25), value: backgroundEnabled)
             VStack(alignment: .leading, spacing: 12) {
                 Button(showLog ? "隐藏日志" : "显示协议日志") { showLog.toggle() }
                 if showLog {
