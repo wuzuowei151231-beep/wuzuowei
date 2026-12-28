@@ -249,7 +249,7 @@ struct ContentView: View {
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
     // 三个接口在充电头图中的位置（相对图中心偏移，图高 258）
-    let portOffsets: [(CGFloat, CGFloat)] = [(-35, 75), (-14, 93), (7, 111)]
+    let portOffsets: [(CGFloat, CGFloat)] = [(-17, 78), (-14, 93), (7, 111)]
 
     var body: some View {
         VStack(spacing: 10) {
