@@ -207,7 +207,7 @@ struct AppBackgroundView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(min(max(bg.opacity, 0.05), 1))
+                        .opacity(min(max(bg.opacity, 0), 1))
                         .id(bg.version)
                 }
             }
@@ -224,7 +224,7 @@ struct GlassToggleRow: View {
         HStack {
             Text(title)
             Spacer()
-            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan).liquidGlassCompact()
+            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan)
         }
     }
 }
@@ -282,26 +282,28 @@ struct ContentView: View {
 // MARK: - 充电头造型（用户提供的官方图抠图，charger.png）
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
+    // 三个接口在充电头图中的位置（相对图中心偏移，图高 258）
+    let portOffsets: [(CGFloat, CGFloat)] = [(-48, 74), (-28, 91), (-9, 109)]
 
     var body: some View {
         VStack(spacing: 10) {
-            ZStack(alignment: .bottomTrailing) {
+            ZStack {
                 if let ui = ChargerImage.uiImage {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
                         .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
                 }
-                // 总功率小牌
-                VStack(spacing: 0) {
-                    Text("\(ble.totalWatts, specifier: "%.1f")")
-                        .font(.title3.bold().monospacedDigit())
-                    Text("W 总功率").font(.caption2).foregroundStyle(.secondary)
+                ForEach(Array(ble.ports.enumerated()), id: \.offset) { i, p in
+                    if i < portOffsets.count {
+                        Circle()
+                            .fill(p.plugged ? Theme.cyan : Color.clear)
+                            .frame(width: 13, height: 13)
+                            .shadow(color: p.plugged ? Theme.cyan : .clear, radius: 9)
+                            .overlay(Circle().stroke(Color.white.opacity(p.plugged ? 0.9 : 0), lineWidth: 1))
+                            .offset(x: portOffsets[i].0, y: portOffsets[i].1)
+                            .animation(.easeInOut(duration: 0.3), value: p.plugged)
+                    }
                 }
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(.white.opacity(0.6), lineWidth: 0.8))
-                .offset(x: 6, y: 4)
             }
             HStack(spacing: 10) {
                 Label(ble.connected ? "已连接" : "未连接",
@@ -311,14 +313,6 @@ struct ChargerHeadView: View {
                 if let m = ble.modeAA {
                     Text(ModeContentView.modeName(aa: m, selected: ble.selectedMode))
                         .font(.caption).foregroundStyle(.secondary)
-                }
-                ForEach(ble.ports) { p in
-                    Text("C\(p.id)")
-                        .font(.caption.bold())
-                        .foregroundStyle(p.plugged ? .white : .secondary)
-                        .padding(.horizontal, 9).padding(.vertical, 3)
-                        .background(p.plugged ? Theme.cyan : Color.gray.opacity(0.18),
-                                    in: Capsule())
                 }
             }
             Text(pluggedText).font(.subheadline).foregroundStyle(.secondary)
@@ -1171,6 +1165,9 @@ struct ProtocolView: View {
                     .foregroundStyle(.secondary)
                 Text("注意事项：\n1. 成功保存协议设置后，对应端口会断充，请谨慎开启。")
                     .foregroundStyle(.secondary)
+                if !ble.connected {
+                    Text("未连接充电器，连接后可保存").font(.caption).foregroundStyle(.orange)
+                }
                 if !ble.protocolStatus.isEmpty {
                     Text(ble.protocolStatus).font(.subheadline).foregroundStyle(Theme.cyan)
                 }
@@ -1355,8 +1352,10 @@ struct ScreensaverStyleView: View {
                         }.buttonStyle(.plain)
                     }
                     if let pickedImage {
-                        Image(uiImage: pickedImage).resizable().scaledToFit()
-                            .frame(height: 120).clipShape(RoundedRectangle(cornerRadius: 16))
+                        Image(uiImage: pickedImage).resizable().scaledToFill()
+                            .frame(width: 150, height: 150).clipped()
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
+                            .frame(maxWidth: .infinity)
                     }
                     Text("上传的图片会裁剪为方形并写入充电器，作为屏保显示。")
                         .font(.caption).foregroundStyle(.secondary)
@@ -1396,6 +1395,7 @@ struct LabView: View {
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
     @EnvironmentObject var bg: BackgroundStore
     @State private var backgroundMessage = ""
+    @State private var showBackgroundPicker = false
 
     var body: some View {
         ScrollView {
@@ -1403,12 +1403,12 @@ struct LabView: View {
             SectionTitle(text: "外观")
             VStack(alignment: .leading, spacing: 14) {
                 GlassToggleRow(title: "自定义背景图片", isOn: $bg.enabled)
-                PhotosPicker(selection: $backgroundPhotoItem, matching: .images) {
+                Button { showBackgroundPicker = true } label: {
                     Label(bg.image == nil ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .background(Theme.cyan, in: Capsule())
-                }
+                }.buttonStyle(.plain)
                 if !backgroundMessage.isEmpty {
                     Text(backgroundMessage).font(.caption).foregroundStyle(Theme.cyan)
                 }
@@ -1446,9 +1446,10 @@ struct LabView: View {
         }
         .pageBackground()
         .navigationTitle("实验室功能").navigationBarTitleDisplayMode(.inline)
+        .photosPicker(isPresented: $showBackgroundPicker, selection: $backgroundPhotoItem, matching: .images)
         .onChange(of: backgroundPhotoItem) { _, item in
             guard let item else { return }
-            Task {
+            Task { @MainActor in
                 if let data = try? await item.loadTransferable(type: Data.self),
                    let img = UIImage(data: data),
                    let jpeg = Self.backgroundJPEG(img) {

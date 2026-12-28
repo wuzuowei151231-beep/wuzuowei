@@ -118,7 +118,7 @@ final class AnkerAccount: ObservableObject {
                         hash: hash,
                         imageURL: (item["img_url"] as? String) ?? "")
                 }.sorted { $0.seq < $1.seq }
-                galleryMessage = cloudGallery.isEmpty ? "云端图库为空" : "云端共 \(cloudGallery.count) 张，点一张切换（充电器内只存 4 张像素，不在机内的需在官方 App 重新推送）"
+                galleryMessage = cloudGallery.isEmpty ? "云端图库为空" : "云端共 \(cloudGallery.count) 张，点一张切换到充电器屏保"
             } catch {
                 galleryMessage = "图库拉取失败：\(error.localizedDescription)"
             }

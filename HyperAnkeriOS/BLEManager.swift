@@ -94,6 +94,7 @@ final class BLEManager: NSObject, ObservableObject {
     private var ackStatus: [UInt16: UInt8] = [:]
     private var ackTime: [UInt16: Date] = [:]
     private var modeGeneration = 0
+    private var selectGeneration = 0
     private var pendingSelect: (id: Int, hash: UInt32, url: String?, retried: Bool)? = nil
     private var connectTimer: Timer?
 
@@ -215,7 +216,7 @@ final class BLEManager: NSObject, ObservableObject {
         }
         let frame = AnkerProtocol.frame(command: cmd, payload: payload)
         logLine(command == 0x0027 ? "→ 0x0027 账号认证（内容已隐藏）" : "→ \(String(format: "0x%04X", cmd)) \(frame.hexString)")
-        let type: CBCharacteristicWriteType = ch.properties.contains(.write) ? .withResponse : .withoutResponse
+        let type: CBCharacteristicWriteType = ch.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
         // Split by MTU if needed
         let mtu = max(p.maximumWriteValueLength(for: type), 20)
         var offset = 0
@@ -383,7 +384,8 @@ final class BLEManager: NSObject, ObservableObject {
     }
     /// 等某命令 ACK（首字节状态），超时返回 nil。写命令期间暂停轮询，
     /// 避免 0x0200/保活帧和写帧抢通道导致 ACK 丢失、模式切不动。
-    private func waitAck(_ cmd: UInt16, timeout: TimeInterval = 4) async -> UInt8? {
+    func clearAck(_ cmd: UInt16) { ackTime[cmd] = nil; ackStatus[cmd] = nil }
+    private func waitAck(_ cmd: UInt16, timeout: TimeInterval = 2.5) async -> UInt8? {
         let start = Date()
         pollSuspendedUntil = Date().addingTimeInterval(timeout + 1)
         while Date().timeIntervalSince(start) < timeout {
@@ -413,7 +415,7 @@ final class BLEManager: NSObject, ObservableObject {
             for attempt in 0..<2 {
                 let a3 = Data([UInt8(profile), autoExit ? 1 : 0] + clean.map { UInt8($0) })
                 let extra = AnkerProtocol.tlv(0xA2, Data([0x01, 0x02])) + AnkerProtocol.tlv(0xA3, Data([0x04]) + a3)
-                self.send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
+                self.clearAck(0x0206); self.send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
                 ack = await self.waitAck(0x0206)
                 if ack != nil { break }
                 if attempt == 0 { self.logLine("模式 ACK 超时，重发一次") }
@@ -445,7 +447,7 @@ final class BLEManager: NSObject, ObservableObject {
             let modeValue = selection == 0 ? 0 : 1
             var ack: UInt8? = nil
             for attempt in 0..<2 {
-                self.setMode(modeValue)
+                self.clearAck(0x0206); self.setMode(modeValue)
                 ack = await self.waitAck(0x0206)
                 if ack != nil { break }
                 if attempt == 0 { self.logLine("0x0206 ACK 超时，重发一次") }
@@ -464,7 +466,7 @@ final class BLEManager: NSObject, ObservableObject {
                 let fixed = selection == 1 ? 1 : 0
                 var ack2: UInt8? = nil
                 for attempt in 0..<2 {
-                    self.setFixedAllocation(fixed)
+                    self.clearAck(0x0205); self.setFixedAllocation(fixed)
                     ack2 = await self.waitAck(0x0205)
                     if ack2 != nil { break }
                     if attempt == 0 { self.logLine("0x0205 ACK 超时，重发一次") }
@@ -517,7 +519,7 @@ final class BLEManager: NSObject, ObservableObject {
         Task { @MainActor in
             var ack: UInt8? = nil
             for attempt in 0..<2 {
-                self.setProtocolMasks(masks)
+                self.clearAck(0x021D); self.setProtocolMasks(masks)
                 ack = await self.waitAck(0x021D)
                 if ack != nil { break }
                 if attempt == 0 { self.logLine("0x021D ACK 超时，重发一次") }
@@ -557,7 +559,7 @@ final class BLEManager: NSObject, ObservableObject {
         Task { @MainActor in
             var ack: UInt8? = nil
             for attempt in 0..<2 {
-                self.send(command: 0x021F, tlvPayload: self.coverPayload(
+                self.clearAck(0x021F); self.send(command: 0x021F, tlvPayload: self.coverPayload(
                     AnkerProtocol.tlv(0xA2, Data([0x01, on ? 1 : 0]))))
                 ack = await self.waitAck(0x021F)
                 if ack != nil { break }
@@ -592,7 +594,21 @@ final class BLEManager: NSObject, ObservableObject {
                   + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(UInt32(pictureId)))
                   + AnkerProtocol.tlv(0xA5, Data([0x04]) + u32LE(hash))
                   + AnkerProtocol.tlv(0xFD, Data([0x00]) + Data("SmallChargingUrl".utf8))
+        clearAck(0x021F)
         send(command: 0x021F, tlvPayload: coverPayload(extra))
+        selectGeneration += 1
+        let gen = selectGeneration
+        Task { @MainActor in
+            if await self.waitAck(0x021F, timeout: 3) == nil, gen == self.selectGeneration {
+                self.logLine("屏保选图 ACK 超时，重发一次")
+                self.clearAck(0x021F)
+                self.send(command: 0x021F, tlvPayload: self.coverPayload(extra))
+                if await self.waitAck(0x021F, timeout: 3) == nil, gen == self.selectGeneration {
+                    self.screensaverStatus = "切换未收到设备确认，请确认充电头屏幕显示已连接后重试"
+                    self.pendingSelect = nil
+                }
+            }
+        }
     }
     /// 选图 ACK=0x11：像素不在充电器内（只存 4 张）。下载云端原图、
     /// 裁 240 方图后用同一 id 重新推送像素，再选一次。
@@ -630,7 +646,7 @@ final class BLEManager: NSObject, ObservableObject {
         let chunks = (jpeg.count + chunkSize - 1) / chunkSize
         screensaverStatus = "上传中…共 \(chunks) 片"
         logLine("屏保上传 id=\(pictureId) bytes=\(jpeg.count) chunks=\(chunks)")
-        if selectFirst { selectScreensaver(pictureId: pictureId, hash: hash) }
+        _ = selectFirst
         let start = AnkerProtocol.tlv(0xA2, Data([0x01, 0x01]))
                   + AnkerProtocol.tlv(0xA3, Data([0x04]) + u32LE(UInt32(pictureId)))
                   + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(hash))
@@ -646,21 +662,17 @@ final class BLEManager: NSObject, ObservableObject {
                 let extra = AnkerProtocol.tlv(0xA2, Data([0x02, UInt8(i & 0xFF), UInt8(i >> 8)]))
                           + AnkerProtocol.tlv(0xA3, Data([0x04]) + slice)
                 self.send(command: 0x0221, tlvPayload: AnkerProtocol.tlv(0xA1, Data([0x21])) + extra)
-                if (i + 1) % 10 == 0 || i == chunks - 1 {
+                if (i + 1) % 25 == 0 || i == chunks - 1 {
                     self.screensaverStatus = "上传中…\(i + 1)/\(chunks)"
-                    try? await Task.sleep(nanoseconds: 400_000_000)
-                } else {
-                    try? await Task.sleep(nanoseconds: 30_000_000)
                 }
+                try? await Task.sleep(nanoseconds: 6_000_000)
             }
             self.screensaverEnabled = true
             self.logLine("屏保上传发送完毕")
-            if reselectAfter {
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                self.selectScreensaver(pictureId: pictureId, hash: hash, retried: true)
-            } else {
-                self.screensaverStatus = "上传完成，屏保已开启，充电器屏幕应切换为该图（看屏幕为准）"
-            }
+            _ = reselectAfter
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            self.screensaverStatus = "上传完成，正在切换到这张图…"
+            self.selectScreensaver(pictureId: pictureId, hash: hash, retried: true)
         }
     }
 
