@@ -126,6 +126,80 @@ final class AnkerAccount: ObservableObject {
         }
     }
 
+    // MARK: - 协议管理云端（对照原版 HyperAnker：get/set_port_protocol_status）
+    static let cloudProtocolNames = ["UFCS", "SCP", "PD 12V", "5-11V PPS", "5-16V PPS", "4.5-21V PPS", "支持小米澎湃秒充"]
+    @Published var protocolCloudMessage = ""
+
+    func fetchProtocolMasks(serial: String, completion: @escaping ([UInt16]?) -> Void) {
+        guard loggedIn, !serial.isEmpty else { completion(nil); return }
+        Task {
+            do {
+                let json = try await post(path: "/mini_power/v1/app/setting/get_port_protocol_status",
+                                          body: ["device_sn": serial, "version": "v1.1.1"], authenticated: true)
+                completion(Self.parseProtocolMasks(json))
+            } catch {
+                protocolCloudMessage = "云端协议状态拉取失败：\(error.localizedDescription)"
+                completion(nil)
+            }
+        }
+    }
+    static func parseProtocolMasks(_ json: [String: Any]) -> [UInt16]? {
+        func masks(from list: [[String: Any]]) -> [UInt16]? {
+            var out: [UInt16] = []
+            for item in list {
+                if let tlv = item["tlv"] as? [Any], let first = tlv.first as? NSNumber {
+                    out.append(UInt16(clamping: first.intValue)); continue
+                }
+                if let mask = item["mask"] as? NSNumber {
+                    out.append(UInt16(clamping: mask.intValue)); continue
+                }
+                // protocols:[{list:[{name,status}]}] 按位拼
+                var m: UInt16 = 0; var found = false
+                if let protos = item["protocols"] as? [[String: Any]] {
+                    for group in protos {
+                        if let entries = group["list"] as? [[String: Any]] {
+                            for (i, e) in entries.enumerated() where i < 7 {
+                                found = true
+                                if ((e["status"] as? NSNumber)?.intValue ?? 0) != 0 { m |= (1 << i) }
+                            }
+                        }
+                    }
+                }
+                if found { out.append(m) }
+            }
+            return out.count >= 3 ? Array(out.prefix(3)) : nil
+        }
+        if let data = json["data"] as? [String: Any] {
+            if let list = data["port_list"] as? [[String: Any]], let m = masks(from: list) { return m }
+            if let list = data["list"] as? [[String: Any]], let m = masks(from: list) { return m }
+        }
+        if let list = json["data"] as? [[String: Any]], let m = masks(from: list) { return m }
+        return nil
+    }
+    func saveProtocolMasks(serial: String, masks: [UInt16]) {
+        guard loggedIn, !serial.isEmpty else {
+            protocolCloudMessage = "未登录，协议只写充电器、未同步云端"; return
+        }
+        let portList: [[String: Any]] = (0..<3).map { i in
+            let entries: [[String: Any]] = Self.cloudProtocolNames.enumerated().map { bit, name in
+                ["name": name, "status": (masks[i] >> bit) & 1]
+            }
+            return ["title": "C\(i + 1)", "ports": ["C\(i + 1)"],
+                    "protocols": [["subTitle": "C\(i + 1)", "range": "C\(i + 1)", "list": entries]],
+                    "tlv": [Int(masks[i])]]
+        }
+        Task {
+            do {
+                _ = try await post(path: "/mini_power/v1/app/setting/set_port_protocol_status",
+                                   body: ["device_sn": serial, "port_list": portList,
+                                          "type": "ports", "version": "v1.1.1"], authenticated: true)
+                protocolCloudMessage = "云端协议状态已同步"
+            } catch {
+                protocolCloudMessage = "云端协议同步失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
     func logout() {
         userId = ""; authToken = ""; code = ""
         KeychainStore.delete("user_id"); KeychainStore.delete("auth_token")

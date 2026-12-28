@@ -2,6 +2,7 @@ import Foundation
 import CoreBluetooth
 import CryptoKit
 import Combine
+import UIKit
 
 struct PowerSample: Identifiable {
     let id = UUID()
@@ -89,6 +90,11 @@ final class BLEManager: NSObject, ObservableObject {
     private var authMethod: UInt8 = 0x44
     private var encryptionMethod: UInt8 = 0x02
     private var pollTimer: Timer?
+    private var pollSuspendedUntil: Date = .distantPast
+    private var ackStatus: [UInt16: UInt8] = [:]
+    private var ackTime: [UInt16: Date] = [:]
+    private var modeGeneration = 0
+    private var pendingSelect: (id: Int, hash: UInt32, url: String?, retried: Bool)? = nil
     private var connectTimer: Timer?
 
     override init() {
@@ -209,7 +215,7 @@ final class BLEManager: NSObject, ObservableObject {
         }
         let frame = AnkerProtocol.frame(command: cmd, payload: payload)
         logLine(command == 0x0027 ? "→ 0x0027 账号认证（内容已隐藏）" : "→ \(String(format: "0x%04X", cmd)) \(frame.hexString)")
-        let type: CBCharacteristicWriteType = ch.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
+        let type: CBCharacteristicWriteType = ch.properties.contains(.write) ? .withResponse : .withoutResponse
         // Split by MTU if needed
         let mtu = max(p.maximumWriteValueLength(for: type), 20)
         var offset = 0
@@ -333,7 +339,7 @@ final class BLEManager: NSObject, ObservableObject {
         pollTick = 0
         pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.connected else { return }
+                guard let self, self.connected, Date() >= self.pollSuspendedUntil else { return }
                 self.pollTick += 1
                 self.send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data()))
                 // 每 6 秒重发 bindSuccess，维持充电头屏幕的已连接状态
@@ -375,6 +381,22 @@ final class BLEManager: NSObject, ObservableObject {
     func setFixedAllocation(_ v: Int) { // 0x0205 A2 typed u8: 0=C1端口优先 1=双笔电（对照 Charker/官方3.24，与旧注释相反）
         send(command: 0x0205, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(v)]))))
     }
+    /// 等某命令 ACK（首字节状态），超时返回 nil。写命令期间暂停轮询，
+    /// 避免 0x0200/保活帧和写帧抢通道导致 ACK 丢失、模式切不动。
+    private func waitAck(_ cmd: UInt16, timeout: TimeInterval = 4) async -> UInt8? {
+        let start = Date()
+        pollSuspendedUntil = Date().addingTimeInterval(timeout + 1)
+        while Date().timeIntervalSince(start) < timeout {
+            if let t = ackTime[cmd], t >= start.addingTimeInterval(-0.05) {
+                pollSuspendedUntil = Date().addingTimeInterval(0.6)
+                return ackStatus[cmd]
+            }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            if !connected { break }
+        }
+        pollSuspendedUntil = Date().addingTimeInterval(0.6)
+        return nil
+    }
     func applyCustomSplit(profile: Int, autoExit: Bool, watts: [Int]) { // 0x0206 A2=2 A3=typed bytes[profile,autoExit,C1,C2,C3]
         let clean = watts.map { min(max($0, 0), 140) }
         guard clean.count == 3, clean.reduce(0, +) <= 160 else {
@@ -382,38 +404,84 @@ final class BLEManager: NSObject, ObservableObject {
         }
         guard connected else { modeStatus = "未连接充电器，先在设置页连接"; return }
         selectedMode = 3; modePending = true
-        pendingModeExpectAA = [2, 4] // 写 2，回读 AA 可能报 2 或 4
+        modeGeneration += 1; let gen = modeGeneration
+        pendingModeExpectAA = [2, 4]
         modeStatus = "正在下发自定义模式 C1 \(clean[0])W / C2 \(clean[1])W / C3 \(clean[2])W…"
         logLine("模式下发 自定义 \(clean)")
-        let a3 = Data([UInt8(profile), autoExit ? 1 : 0] + clean.map { UInt8($0) })
-        let extra = AnkerProtocol.tlv(0xA2, Data([0x01, 0x02])) + AnkerProtocol.tlv(0xA3, Data([0x04]) + a3)
-        send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
-        scheduleModeReadback()
+        Task { @MainActor in
+            var ack: UInt8? = nil
+            for attempt in 0..<2 {
+                let a3 = Data([UInt8(profile), autoExit ? 1 : 0] + clean.map { UInt8($0) })
+                let extra = AnkerProtocol.tlv(0xA2, Data([0x01, 0x02])) + AnkerProtocol.tlv(0xA3, Data([0x04]) + a3)
+                self.send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
+                ack = await self.waitAck(0x0206)
+                if ack != nil { break }
+                if attempt == 0 { self.logLine("模式 ACK 超时，重发一次") }
+            }
+            guard gen == self.modeGeneration else { return }
+            self.modePending = false
+            if let ack, ack != 0 {
+                self.modeStatus = String(format: "设备拒绝自定义模式（状态 0x%02X）", Int(ack))
+            } else if ack == nil {
+                self.modeStatus = "自定义模式未收到设备确认，请看充电头屏幕/重连后再试"
+            } else {
+                self.modeStatus = "自定义模式已生效"
+                self.refresh()
+            }
+        }
     }
-    /// 模式页点选：智能直接 0x0206=0；双笔电/C1端口优先是标准模式下的
-    /// 固定分配，必须先 0x0206=1 切标准，再 0x0205 下发（间隔 400ms）。
+    /// 模式页点选：智能直接 0x0206=0；双笔电/C1端口优先先 0x0206=1
+    /// 切标准、等 ACK，再 0x0205 下发固定分配、等 ACK。任一步超时重发一次，
+    /// 最后一定清掉 pending 并给出明确结果，不再卡在「切换不了」。
     func selectMode(_ selection: Int) {
         guard connected else { modeStatus = "未连接充电器，先在设置页连接"; return }
         selectedMode = selection; modePending = true
-        switch selection {
-        case 0:
-            pendingModeExpectAA = [0]
-            modeStatus = "正在下发智能模式…"; logLine("模式下发 智能 0x0206=0")
-            setMode(0)
-            scheduleModeReadback()
-        case 1, 2:
-            let fixed = selection == 1 ? 1 : 0 // 1双笔电 0=C1端口优先
-            pendingModeExpectAA = [1]
-            modeStatus = "正在下发\(selection == 1 ? "双笔电" : "C1端口优先")（先切标准模式）…"
-            logLine("模式下发 \(selection == 1 ? "双笔电" : "C1端口优先") 0x0206=1 → 0x0205=\(fixed)")
-            setMode(1)
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 400_000_000)
-                guard self.connected else { return }
-                self.setFixedAllocation(fixed)
-                self.scheduleModeReadback()
+        modeGeneration += 1; let gen = modeGeneration
+        let name = selection == 0 ? "AI模式2.0" : (selection == 1 ? "双笔电模式" : "C1端口优先")
+        modeStatus = "正在切换到\(name)…"
+        logLine("模式下发 \(name)")
+        Task { @MainActor in
+            // 第一步 0x0206
+            let modeValue = selection == 0 ? 0 : 1
+            var ack: UInt8? = nil
+            for attempt in 0..<2 {
+                self.setMode(modeValue)
+                ack = await self.waitAck(0x0206)
+                if ack != nil { break }
+                if attempt == 0 { self.logLine("0x0206 ACK 超时，重发一次") }
             }
-        default: break
+            guard gen == self.modeGeneration else { return }
+            if let ack, ack != 0 {
+                self.modePending = false
+                self.modeStatus = String(format: "设备拒绝模式写入（0x0206 状态 0x%02X）", Int(ack)); return
+            }
+            if ack == nil {
+                self.modePending = false
+                self.modeStatus = "模式切换未收到设备确认，请确认已登录且充电头屏幕显示已连接"; return
+            }
+            // 第二步固定分配（标准模式子项）
+            if selection == 1 || selection == 2 {
+                let fixed = selection == 1 ? 1 : 0
+                var ack2: UInt8? = nil
+                for attempt in 0..<2 {
+                    self.setFixedAllocation(fixed)
+                    ack2 = await self.waitAck(0x0205)
+                    if ack2 != nil { break }
+                    if attempt == 0 { self.logLine("0x0205 ACK 超时，重发一次") }
+                }
+                guard gen == self.modeGeneration else { return }
+                if let ack2, ack2 != 0 {
+                    self.modePending = false
+                    self.modeStatus = String(format: "已切标准模式，但设备拒绝固定分配（0x0205 状态 0x%02X）", Int(ack2)); return
+                }
+                if ack2 == nil {
+                    self.modePending = false
+                    self.modeStatus = "已切标准模式，固定分配未收到确认（重连后看选中项）"; return
+                }
+            }
+            self.modePending = false
+            self.modeStatus = "已切换到\(name)"
+            self.refresh()
         }
     }
     static func modeDisplayName(aa: Int?) -> String {
@@ -425,30 +493,15 @@ final class BLEManager: NSObject, ObservableObject {
         case nil: return "无"
         }
     }
-    /// 下发后回读 0x0200 确认 AA；设置字段是握手快照、可能不刷新，
-    /// AA 没变只报「未确认」不报失败（对照 Charker setChargingMode 契约）。
-    private func scheduleModeReadback() {
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 800_000_000)
-            guard self.connected else { self.modePending = false; return }
-            self.refresh()
-            try? await Task.sleep(nanoseconds: 1_700_000_000)
-            self.modePending = false
-            if let aa = self.modeAA, self.pendingModeExpectAA.contains(aa) {
-                self.modeStatus = "已生效（当前模式：\(Self.modeDisplayName(aa: aa))）"
-            } else if self.modeStatus.hasPrefix("正在下发") || self.modeStatus.hasPrefix("设备已接受") {
-                self.modeStatus = "已下发，当前模式：\(Self.modeDisplayName(aa: self.modeAA))，未确认（重连后看选中项）"
-            }
-            self.pendingModeExpectAA = []
-        }
-    }
-    // MARK: 协议开关 0x021D（每口一个 mask，bit 顺序同 protocolNames；ACK 回 masks 记日志）
-    func setProtocolMask(port: Int, mask: UInt16) {
-        protocolMasks[port] = mask
-        let extra = AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(port)]))
-                  + AnkerProtocol.tlv(0xA3, Data([0x02, UInt8(mask & 0xFF), UInt8(mask >> 8)]))
-        logLine("协议开关 C\(port + 1) mask=0x\(String(format: "%04X", mask))")
-        send(command: 0x021D, tlvPayload: AnkerProtocol.actionPayload(extra))
+    // MARK: 协议开关 0x021D（对照原版 HyperAnker：单帧带三口 mask）
+    /// A2 = typed bytes [04 + C1/C2/C3 各 LE16 mask]，FE 为裸时间戳。
+    /// 旧版按「单口 A2=端口 A3=mask」猜格式，设备回 0x04 拒绝。
+    func setProtocolMasks(_ masks: [UInt16]) {
+        protocolMasks = masks
+        var bytes = Data([0x04])
+        for m in masks { bytes.append(UInt8(m & 0xFF)); bytes.append(UInt8(m >> 8)) }
+        logLine("协议开关 masks=\(masks.map { String(format: "0x%04X", $0) })")
+        send(command: 0x021D, tlvPayload: AnkerProtocol.actionPayload(AnkerProtocol.tlv(0xA2, bytes)))
     }
     func toggleProtocol(port: Int, bit: Int, on: Bool) {
         var m = draftProtocolMasks[port]
@@ -456,26 +509,28 @@ final class BLEManager: NSObject, ObservableObject {
         draftProtocolMasks[port] = m
         protocolStatus = "C\(port + 1) 已修改，未保存"
     }
-    /// 保存当前端口：真下发 0x021D，等 ACK 状态回 protocolStatus
+    /// 保存：三口 mask 一帧下发并等 ACK（云端保存由账号层并行做）
     func saveProtocol(port: Int) {
         guard connected else { protocolStatus = "未连接充电器，先在设置页连接"; return }
-        protocolStatus = "正在下发 C\(port + 1) 协议设置…"
-        setProtocolMask(port: port, mask: draftProtocolMasks[port])
+        protocolStatus = "正在下发协议设置…"
+        let masks = draftProtocolMasks
+        Task { @MainActor in
+            var ack: UInt8? = nil
+            for attempt in 0..<2 {
+                self.setProtocolMasks(masks)
+                ack = await self.waitAck(0x021D)
+                if ack != nil { break }
+                if attempt == 0 { self.logLine("0x021D ACK 超时，重发一次") }
+            }
+            if let ack, ack == 0 { self.protocolStatus = "已保存，协议设置已生效" }
+            else if let ack { self.protocolStatus = String(format: "设备拒绝协议写入（状态 0x%02X）", Int(ack)) }
+            else { self.protocolStatus = "协议设置未收到设备确认" }
+        }
     }
-    /// 保存并设置到所有端口：同一 mask 依次下发 C1/C2/C3（间隔 400ms）
     func saveProtocolToAllPorts(port: Int) {
-        guard connected else { protocolStatus = "未连接充电器，先在设置页连接"; return }
         let mask = draftProtocolMasks[port]
         draftProtocolMasks = [mask, mask, mask]
-        protocolStatus = "正在下发到所有端口…"
-        logLine("协议保存到所有端口 mask=0x\(String(format: "%04X", mask))")
-        Task { @MainActor in
-            for i in 0..<3 {
-                guard self.connected else { return }
-                self.setProtocolMask(port: i, mask: mask)
-                try? await Task.sleep(nanoseconds: 400_000_000)
-            }
-        }
+        saveProtocol(port: port)
     }
 
     // MARK: 屏保 0x021F 选择 / 0x0220 开始 / 0x0221 分片（布局据 Charker 开源实现）
@@ -486,57 +541,96 @@ final class BLEManager: NSObject, ObservableObject {
              + AnkerProtocol.tlv(0xFE, Data([0x03]) + Data(bytes: &t, count: 4))
     }
     private func u32LE(_ v: UInt32) -> Data { var x = v.littleEndian; return Data(bytes: &x, count: 4) }
-    /// 屏保开启/关闭开关（原版 screensaver_enable_toggle）：
-    /// 0x021F A3 screenSaverType 3=自定义屏保开启，0=关闭，
-    /// A4/A5 带上次上传的 pictureId/hash。ACK 状态记日志/状态文案。
+    /// 屏保开启/关闭开关（对照原版 HyperAnker 反编译）：
+    /// 0x021F + A2 typed u8（1开/0关）+ FE typed 时间戳。
+    /// 旧版发 0x021E 是猜的，设备不回 ACK，所以一直「正在关闭」
+    /// 且开关被 E1 轮询刷回打开。选图才是 A3=3/A4=id/A5=hash。
     func setScreensaverEnabled(_ on: Bool) {
         guard connected else {
             screensaverStatus = "未连接充电器，先在设置页连接"; return
         }
-        // 期望状态先落本地，12 秒内轮询 E1 不刷回（设备回读有延迟，
-        // 且 E1 type 是样式、关了也仍是 3，不能拿它判开关）
         screensaverEnabled = on
         screensaverExpect = on
-        screensaverGuardUntil = Date().addingTimeInterval(12)
+        screensaverGuardUntil = Date().addingTimeInterval(10)
         screensaverStatus = on ? "正在开启屏保…" : "正在关闭屏保…"
-        logLine("屏保开关 \(on ? "开启" : "关闭") 0x021E=\(on ? 1 : 0)")
-        // 0x021E 屏保显示开关（typed u8）；0x021F 只选样式
-        send(command: 0x021E, tlvPayload: AnkerProtocol.actionPayload(
-            AnkerProtocol.tlv(0xA2, Data([0x01, on ? 1 : 0]))))
-        if on {
-            // 开启时再选当前图：本地存的 id 优先，没有就用 E1 回读的当前 id，
-            // 避免官方上传的图在本 App 没记录时开关弹回
-            let pid = screensaverPictureId != 0 ? screensaverPictureId : currentScreensaverId
-            if pid != 0 {
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 400_000_000)
-                    guard self.connected, self.screensaverExpect == true else { return }
-                    self.selectScreensaver(pictureId: pid, hash: self.screensaverHash)
-                }
+        logLine("屏保开关 \(on ? "开启" : "关闭") 0x021F A2=\(on ? 1 : 0)")
+        Task { @MainActor in
+            var ack: UInt8? = nil
+            for attempt in 0..<2 {
+                self.send(command: 0x021F, tlvPayload: self.coverPayload(
+                    AnkerProtocol.tlv(0xA2, Data([0x01, on ? 1 : 0]))))
+                ack = await self.waitAck(0x021F)
+                if ack != nil { break }
+                if attempt == 0 { self.logLine("屏保开关 ACK 超时，重发一次") }
+            }
+            if let ack, ack == 0 {
+                self.screensaverEnabled = on
+                self.screensaverStatus = on ? "屏保已开启" : "屏保已关闭"
+                self.screensaverGuardUntil = Date().addingTimeInterval(6)
+                self.refresh()
+            } else if let ack {
+                self.screensaverStatus = String(format: "设备拒绝屏保开关（状态 0x%02X）", Int(ack))
+                self.screensaverExpect = nil
+                self.refresh()
+            } else {
+                self.screensaverStatus = "屏保开关未收到设备确认，请看充电头屏幕实际状态"
+                self.screensaverExpect = nil
+                self.refresh()
             }
         }
     }
-    func selectScreensaver(pictureId: Int, hash: UInt32) {
+    func selectScreensaver(pictureId: Int, hash: UInt32, imageURL: String? = nil, retried: Bool = false) {
         screensaverEnabled = true
         screensaverExpect = true
         screensaverGuardUntil = Date().addingTimeInterval(12)
+        pendingSelect = (pictureId, hash, imageURL, retried)
         UserDefaults.standard.set(pictureId, forKey: "screensaver_id")
         UserDefaults.standard.set(Int(hash), forKey: "screensaver_hash")
+        screensaverStatus = "正在切换屏保图片…"
+        logLine("屏保选图 id=\(pictureId) hash=\(String(format: "0x%08X", hash))")
         let extra = AnkerProtocol.tlv(0xA3, Data([0x01, 0x03]))
                   + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(UInt32(pictureId)))
                   + AnkerProtocol.tlv(0xA5, Data([0x04]) + u32LE(hash))
                   + AnkerProtocol.tlv(0xFD, Data([0x00]) + Data("SmallChargingUrl".utf8))
         send(command: 0x021F, tlvPayload: coverPayload(extra))
     }
-    func uploadScreensaver(jpeg: Data) {
+    /// 选图 ACK=0x11：像素不在充电器内（只存 4 张）。下载云端原图、
+    /// 裁 240 方图后用同一 id 重新推送像素，再选一次。
+    private func repushCloudScreensaver(id: Int, url: String) {
+        screensaverStatus = "这张图不在充电器内，正在重新推送…"
+        logLine("屏保选图 ACK 0x11，下载云端图重推 id=\(id)")
+        Task { @MainActor in
+            guard let u = URL(string: url),
+                  let (data, _) = try? await URLSession.shared.data(from: u),
+                  let img = UIImage(data: data),
+                  let jpeg = Self.screensaverJPEG(img) else {
+                self.screensaverStatus = "云端图片下载失败，无法重新推送"
+                return
+            }
+            self.uploadScreensaver(jpeg: jpeg, pictureId: id, hash: AnkerProtocol.crc32(jpeg),
+                                   selectFirst: false, reselectAfter: true)
+        }
+    }
+    static func screensaverJPEG(_ img: UIImage) -> Data? {
+        let size = CGSize(width: 240, height: 240)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let out = renderer.image { _ in
+            let scale = max(size.width / img.size.width, size.height / img.size.height)
+            let w = img.size.width * scale, h = img.size.height * scale
+            img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
+        }
+        return out.jpegData(compressionQuality: 0.8)
+    }
+    func uploadScreensaver(jpeg: Data, pictureId: Int? = nil, hash: UInt32? = nil,
+                           selectFirst: Bool = true, reselectAfter: Bool = false) {
         guard connected else { screensaverStatus = "未连接充电器"; return }
-        let pictureId = Int(Date().timeIntervalSince1970) % 60000 + 1
-        let hash = AnkerProtocol.crc32(jpeg)
+        let pictureId = pictureId ?? (Int(Date().timeIntervalSince1970) % 60000 + 1)
+        let hash = hash ?? AnkerProtocol.crc32(jpeg)
         let chunkSize = 156
         let chunks = (jpeg.count + chunkSize - 1) / chunkSize
         screensaverStatus = "上传中…共 \(chunks) 片"
         logLine("屏保上传 id=\(pictureId) bytes=\(jpeg.count) chunks=\(chunks)")
-        selectScreensaver(pictureId: pictureId, hash: hash)
+        if selectFirst { selectScreensaver(pictureId: pictureId, hash: hash) }
         let start = AnkerProtocol.tlv(0xA2, Data([0x01, 0x01]))
                   + AnkerProtocol.tlv(0xA3, Data([0x04]) + u32LE(UInt32(pictureId)))
                   + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(hash))
@@ -560,8 +654,13 @@ final class BLEManager: NSObject, ObservableObject {
                 }
             }
             self.screensaverEnabled = true
-            self.screensaverStatus = "上传完成，屏保已开启，充电器屏幕应切换为该图（看屏幕为准）"
             self.logLine("屏保上传发送完毕")
+            if reselectAfter {
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                self.selectScreensaver(pictureId: pictureId, hash: hash, retried: true)
+            } else {
+                self.screensaverStatus = "上传完成，屏保已开启，充电器屏幕应切换为该图（看屏幕为准）"
+            }
         }
     }
 
@@ -587,6 +686,8 @@ final class BLEManager: NSObject, ObservableObject {
                 payload = pt; cmd &= ~0x4000
             }
             cmd &= ~0x0800 // ACK/response bit
+            ackStatus[cmd] = payload.first ?? 0xFF
+            ackTime[cmd] = Date()
             let tlvs = AnkerProtocol.parseTLVs(payload)
             logLine("← \(String(format: "0x%04X", cmd)) \(payload.hexString)")
             if [0x0001,0x0003,0x0029,0x0005,0x0021,0x0022,0x0027].contains(cmd) && !connected {
@@ -596,36 +697,27 @@ final class BLEManager: NSObject, ObservableObject {
                 // 写命令 ACK 首字节是状态码，0=接受
                 let st = payload.first ?? 0xFF
                 logLine(String(format: "模式 ACK 0x%04X 状态=0x%02X", Int(cmd), Int(st)))
-                if st == 0 {
-                    if modePending { modeStatus = "设备已接受，正在回读确认…" }
-                } else {
-                    modePending = false
-                    modeStatus = String(format: "设备拒绝模式写入（0x%04X 状态 0x%02X）", Int(cmd), Int(st))
-                }
+                _ = st // 结果由 selectMode 等待 ACK 后统一报
             }
             if cmd == 0x021D {
                 let st = payload.first ?? 0xFF
                 logLine(String(format: "协议 ACK 0x021D 状态=0x%02X", Int(st)))
-                protocolStatus = st == 0 ? "已保存，协议设置已生效"
-                    : String(format: "设备拒绝协议写入（状态 0x%02X）", Int(st))
-            }
-            if cmd == 0x021E {
-                let st = payload.first ?? 0xFF
-                logLine(String(format: "屏保开关 ACK 0x021E 状态=0x%02X", Int(st)))
-                if st == 0 {
-                    screensaverStatus = screensaverEnabled ? "屏保已开启" : "屏保已关闭"
-                } else {
-                    screensaverStatus = String(format: "设备拒绝屏保开关（状态 0x%02X）", Int(st))
-                }
+                _ = st // 结果由 saveProtocol 等待 ACK 后统一报
             }
             if cmd == 0x021F {
                 let st = payload.first ?? 0xFF
                 logLine(String(format: "屏保 ACK 0x021F 状态=0x%02X", Int(st)))
-                if st == 0 || st == 0x11 {
-                    screensaverStatus = screensaverEnabled ? "屏保已开启" : "屏保已关闭"
-                } else {
-                    screensaverStatus = String(format: "设备拒绝屏保开关（状态 0x%02X）", Int(st))
+                if st == 0x11, let pending = pendingSelect, !pending.retried, let url = pending.url {
+                    repushCloudScreensaver(id: pending.id, url: url)
+                } else if st == 0 {
+                    if screensaverStatus.hasPrefix("正在切换") {
+                        screensaverStatus = "屏保图片已切换"
+                        currentScreensaverId = pendingSelect?.id ?? currentScreensaverId
+                    }
+                } else if screensaverStatus.hasPrefix("正在切换") {
+                    screensaverStatus = String(format: "设备拒绝切换屏保图片（状态 0x%02X）", Int(st))
                 }
+                // 开关的 ACK 结果由 setScreensaverEnabled 等待后统一报
             }
             if cmd == 0x020A || cmd == 0x020B {
                 logLine(String(format: "会话 ACK 0x%04X 状态=0x%02X", Int(cmd), Int(payload.first ?? 0xFF)))

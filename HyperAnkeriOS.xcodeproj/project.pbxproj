@@ -10,6 +10,7 @@
 		BB0000000000000000000002 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* BLEManager.swift */; };
 		BB0000000000000000000003 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* Protocol.swift */; };
 		BB0000000000000000000005 /* AnkerAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* AnkerAccount.swift */; };
+		BB0000000000000000000006 /* ChargerImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000006 /* ChargerImage.swift */; };
 /* End PBXBuildFile section */
 /* Begin PBXFileReference section */
 		AA0000000000000000000000 /* HyperAnkeriOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HyperAnkeriOSApp.swift; sourceTree = "<group>"; };
@@ -17,6 +18,7 @@
 		AA0000000000000000000002 /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEManager.swift; sourceTree = "<group>"; };
 		AA0000000000000000000003 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
 		AA0000000000000000000005 /* AnkerAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkerAccount.swift; sourceTree = "<group>"; };
+		AA0000000000000000000006 /* ChargerImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerImage.swift; sourceTree = "<group>"; };
 		AA0000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Info.plist; sourceTree = "<group>"; };
 		CC0000000000000000000001 /* HyperAnkeriOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HyperAnkeriOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -28,6 +30,7 @@
 				AA0000000000000000000002 /* BLEManager.swift */,
 				AA0000000000000000000003 /* Protocol.swift */,
 				AA0000000000000000000005 /* AnkerAccount.swift */,
+				AA0000000000000000000006 /* ChargerImage.swift */,
 				AA0000000000000000000004 /* Info.plist */,
 			); path = HyperAnkeriOS; sourceTree = "<group>"; };
 		DD0000000000000000000003 /* Products */ = {isa = PBXGroup; children = (CC0000000000000000000001); name = Products; sourceTree = "<group>"; };
@@ -40,6 +43,7 @@
 				BB0000000000000000000002 /* BLEManager.swift in Sources */,
 				BB0000000000000000000003 /* Protocol.swift in Sources */,
 				BB0000000000000000000005 /* AnkerAccount.swift in Sources */,
+				BB0000000000000000000006 /* ChargerImage.swift in Sources */,
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXNativeTarget section */
 /* Begin PBXProject section */
