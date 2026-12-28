@@ -915,13 +915,19 @@ struct SettingsView: View {
                         }.buttonStyle(.plain)
                         if !ble.connected {
                             HStack(spacing: 12) {
-                                Button(ble.scanning ? "停止扫描" : "扫描设备") {
+                                Button {
                                     if ble.scanning { ble.stopScan() } else { ble.scan() }
+                                } label: {
+                                    Text(ble.scanning ? "停止扫描" : "扫描设备")
+                                        .frame(maxWidth: .infinity).frame(height: 36)
                                 }
-                                .frame(maxWidth: .infinity)
-                                Button("连接上次设备") { ble.connectLast() }
-                                    .frame(maxWidth: .infinity)
-                            }.buttonStyle(.bordered).tint(Theme.cyan)
+                                Button { ble.connectLast() } label: {
+                                    Text("连接上次设备")
+                                        .frame(maxWidth: .infinity).frame(height: 36)
+                                }
+                            }
+                            .buttonStyle(.bordered).tint(Theme.cyan)
+                            .frame(maxWidth: .infinity)
                             if !ble.devices.isEmpty {
                                 Menu("选择设备") {
                                     ForEach(ble.devices, id: \.identifier) { d in
@@ -930,9 +936,11 @@ struct SettingsView: View {
                                 }.buttonStyle(.bordered).tint(Theme.cyan)
                             }
                         } else {
-                            Button("断开连接", role: .destructive) { ble.disconnect() }
-                                .frame(maxWidth: .infinity)
-                                .buttonStyle(.bordered)
+                            HStack {
+                                Button("断开连接", role: .destructive) { ble.disconnect() }
+                                    .buttonStyle(.bordered)
+                                Spacer()
+                            }
                         }
                     }.officialCard()
 
