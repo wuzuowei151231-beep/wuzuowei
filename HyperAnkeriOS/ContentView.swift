@@ -765,7 +765,6 @@ struct ModeContentView: View {
                     }.buttonStyle(.plain)
                     .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
                     HStack(alignment: .center) {
-                        Text("充电").font(.headline)
                         Spacer()
                         Button {
                             ble.applyCustomSplit(profile: 1, autoExit: false,
@@ -821,11 +820,6 @@ struct ModeContentView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    Text("三口合计：\(Int(customWatts.reduce(0, +)))W / 160W")
-                        .font(.body.monospacedDigit())
-                        .contentTransition(.numericText(value: customWatts.reduce(0, +)))
-                        .animation(reduceMotion || editingSlider != nil ? nil : .easeInOut(duration: 0.4),
-                                   value: customWatts.reduce(0, +))
                         .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .primary)
                 }.officialCard()
             }
