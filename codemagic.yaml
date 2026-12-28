@@ -10,9 +10,13 @@ workflows:
     scripts:
       - name: Build unsigned
         script: |
-          xcodebuild -project HyperAnkeriOS.xcodeproj -target HyperAnkeriOS -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          set -e
+          xcodebuild -project HyperAnkeriOS.xcodeproj -target HyperAnkeriOS -configuration Release -sdk iphoneos SYMROOT=$PWD/build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           APP=$(find build -name "*.app" -type d | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
           mkdir -p Payload && cp -R "$APP" Payload/
           zip -r HyperAnkeriOS-unsigned.ipa Payload
+          ls -lh HyperAnkeriOS-unsigned.ipa
     artifacts:
       - HyperAnkeriOS-unsigned.ipa
