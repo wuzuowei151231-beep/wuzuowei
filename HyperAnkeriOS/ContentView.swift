@@ -608,6 +608,19 @@ struct DetailDataView: View {
 }
 
 struct PortDetailView: View {
+    func infoRow(_ title: String, _ value: String, shade: Bool, last: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(value).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .padding(.horizontal, 12).padding(.vertical, 11)
+            .background(shade ? Color(.secondarySystemGroupedBackground).opacity(0.55) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 10))
+            if !last { Divider().padding(.leading, 12) }
+        }
+    }
     @ObservedObject var ble: BLEManager
     let portId: Int
     var port: PortState { ble.ports[portId - 1] }
@@ -616,14 +629,13 @@ struct PortDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
             SectionTitle(text: "充电信息")
-            VStack(alignment: .leading, spacing: 12) {
-                LabeledContent("实时功率", value: "\(String(format: "%.1f", port.watts)) W")
-                LabeledContent("电压 / 电流",
-                               value: "\(String(format: "%.1f", port.volts))V / \(String(format: "%.2f", port.amps))A")
-                LabeledContent("充电协议", value: port.chargeText)
-                LabeledContent("线缆信息", value: port.cableText)
-                LabeledContent("线缆状态", value: port.plugged ? "已插入" : "未插入")
-                LabeledContent("输出状态", value: port.enabled ? "已激活" : "未激活")
+            VStack(alignment: .leading, spacing: 0) {
+                infoRow("实时功率", "\(String(format: "%.1f", port.watts)) W", shade: true)
+                infoRow("电压 / 电流", "\(String(format: "%.1f", port.volts))V / \(String(format: "%.2f", port.amps))A", shade: false)
+                infoRow("充电协议", port.chargeText, shade: true)
+                infoRow("线缆信息", port.cableText, shade: false)
+                infoRow("线缆状态", port.plugged ? "已插入" : "未插入", shade: true)
+                infoRow("输出状态", port.enabled ? "已激活" : "未激活", shade: false, last: true)
             }.officialCard()
             SectionTitle(text: "端口开关")
             VStack(alignment: .leading, spacing: 12) {
