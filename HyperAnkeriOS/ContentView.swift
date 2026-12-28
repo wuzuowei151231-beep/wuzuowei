@@ -592,7 +592,7 @@ struct DetailDataView: View {
         }
     }
     var metricUnit: String { ["W", "A", "V"][metric] }
-    var metricMax: Double? { metric == 0 ? 160 : nil }
+    var metricMax: Double? { metric == 0 ? 160 : metric == 1 ? 7 : 28 }
 
     var body: some View {
         ScrollView {
