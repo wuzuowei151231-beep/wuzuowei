@@ -1317,6 +1317,8 @@ struct ScreensaverStyleView: View {
     @State private var photoItem: PhotosPickerItem? = nil
     @State private var pickedImage: UIImage? = nil
     @State private var selectedCloudId: Int? = nil
+    @State private var localGallery: [Data] = (UserDefaults.standard.array(forKey: "local_screensavers") as? [Data]) ?? []
+    @State private var selectedLocal: Data? = nil
 
     var current: AnkerAccount.CloudScreensaver? {
         account.cloudGallery.first { $0.id == (selectedCloudId ?? ble.currentScreensaverId) }
@@ -1327,7 +1329,13 @@ struct ScreensaverStyleView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 SectionTitle(text: "当前屏保")
-                if let current {
+                if let selectedLocal, let ui = UIImage(data: selectedLocal) {
+                    Image(uiImage: ui).resizable().scaledToFill()
+                        .frame(width: 210, height: 210).clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+                        .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
+                        .frame(maxWidth: .infinity)
+                } else if let current {
                     AsyncImage(url: URL(string: current.imageURL)) { img in
                         img.resizable().scaledToFill()
                     } placeholder: { Color.gray.opacity(0.3) }
@@ -1349,7 +1357,7 @@ struct ScreensaverStyleView: View {
                     HStack {
                         Text("自定义屏保").font(.headline)
                         Spacer()
-                        Text("(\(account.cloudGallery.count)/8)").foregroundStyle(.secondary)
+                        Text("(\(min(8, account.cloudGallery.count + localGallery.count))/8)").foregroundStyle(.secondary)
                         Button(account.galleryLoading ? "拉取中…" : "刷新") {
                             account.fetchGallery(serial: ble.chargerSerial)
                         }.disabled(account.galleryLoading).tint(Theme.cyan)
@@ -1360,7 +1368,7 @@ struct ScreensaverStyleView: View {
                                 ForEach(account.cloudGallery) { pic in
                                     let checked = pic.id == (selectedCloudId ?? ble.currentScreensaverId)
                                     Button {
-                                        selectedCloudId = pic.id
+                                        selectedCloudId = pic.id; selectedLocal = nil
                                         ble.selectScreensaver(pictureId: pic.id, hash: pic.hash,
                                                              imageURL: pic.imageURL)
                                     } label: {
@@ -1372,6 +1380,22 @@ struct ScreensaverStyleView: View {
                                             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                                             Text("自定义图片").foregroundStyle(.primary)
                                             CheckCircle(checked: checked)
+                                        }
+                                    }.buttonStyle(.plain)
+                                }
+                                ForEach(localGallery, id: \.self) { jpeg in
+                                    Button {
+                                        selectedLocal = jpeg; selectedCloudId = nil
+                                        ble.uploadScreensaver(jpeg: jpeg)
+                                    } label: {
+                                        VStack(spacing: 8) {
+                                            if let ui = UIImage(data: jpeg) {
+                                                Image(uiImage: ui).resizable().scaledToFill()
+                                                    .frame(width: 132, height: 132).clipped()
+                                                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                            }
+                                            Text("自定义图片").foregroundStyle(.primary)
+                                            CheckCircle(checked: selectedLocal == jpeg)
                                         }
                                     }.buttonStyle(.plain)
                                 }
@@ -1396,7 +1420,14 @@ struct ScreensaverStyleView: View {
                             guard ble.connected else {
                                 ble.screensaverStatus = "未连接充电器，连接成功后再上传"; return
                             }
-                            if let jpeg = Self.screensaverJPEG(img) { ble.uploadScreensaver(jpeg: jpeg) }
+                            if let jpeg = Self.screensaverJPEG(img) {
+                                ble.uploadScreensaver(jpeg: jpeg)
+                                if !localGallery.contains(jpeg) {
+                                    localGallery.append(jpeg)
+                                    UserDefaults.standard.set(localGallery, forKey: "local_screensavers")
+                                }
+                                selectedLocal = jpeg; selectedCloudId = nil
+                            }
                             else { ble.screensaverStatus = "图片处理失败，换一张试试" }
                         } label: {
                             Label("上传屏保", systemImage: "arrow.up.circle")
