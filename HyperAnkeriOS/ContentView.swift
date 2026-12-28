@@ -1536,21 +1536,18 @@ struct LabView: View {
                     Text("灵动岛功率显示")
                     Spacer()
                     Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan)
-                        .liquidGlass()
                 }
                 Text("打开后连接充电器即上岛，显示总功率；断开自动下岛。")
                     .font(.caption).foregroundStyle(.secondary)
+                Divider()
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
                     Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan)
-                        .liquidGlass()
                 }
                 Text("打开后打开 App 自动连接、意外断开自动重连；关闭后只手动连接。")
                     .font(.caption).foregroundStyle(.secondary)
-            }.officialCard()
-            Rectangle().fill(Color.primary.opacity(0.85)).frame(height: 1)
-            VStack(alignment: .leading, spacing: 14) {
+                Divider()
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
                 if backgroundEnabled {
                 Button { showBackgroundPicker = true } label: {
@@ -1576,10 +1573,12 @@ struct LabView: View {
                     Text("0% 不透明（背景最浓），100% 纯透明（背景消失）").font(.caption).foregroundStyle(.secondary)
                 }
                 }
-            }.officialCard()
-            .animation(.easeInOut(duration: 0.25), value: backgroundEnabled)
-            VStack(alignment: .leading, spacing: 12) {
-                Button(showLog ? "隐藏日志" : "显示协议日志") { showLog.toggle() }
+                Divider()
+                HStack {
+                    Text("运行日志")
+                    Spacer()
+                    Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan)
+                }
                 if showLog {
                     HStack {
                         Button("复制全部日志") {
@@ -1593,6 +1592,8 @@ struct LabView: View {
                     }
                 }
             }.officialCard()
+            .animation(.easeInOut(duration: 0.25), value: backgroundEnabled)
+            .animation(.easeInOut(duration: 0.25), value: showLog)
             }.padding(16)
         }
         .pageBackground()
