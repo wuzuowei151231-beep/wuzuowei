@@ -1435,7 +1435,9 @@ struct ScreensaverStyleView: View {
     }
     static func screensaverJPEG(_ img: UIImage) -> Data? {
         let size = CGSize(width: 240, height: 240)
-        let renderer = UIGraphicsImageRenderer(size: size)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1 // 必须真 240x240，默认按屏幕倍率会出 720 图，充电器末片拒收
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
         let out = renderer.image { _ in
             let scale = max(size.width / img.size.width, size.height / img.size.height)
             let w = img.size.width * scale, h = img.size.height * scale
