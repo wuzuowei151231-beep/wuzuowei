@@ -396,7 +396,7 @@ struct DeviceView: View {
                                     }
                                     .foregroundStyle(.white)
                                     .frame(maxWidth: .infinity).padding(.vertical, 11)
-                                    .background(curvePort == i ? Theme.cyan : Color.gray.opacity(0.45),
+                                    .background(curvePort == i ? Theme.cyan : Color.gray.opacity(0.55),
                                                 in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 }.buttonStyle(.plain)
                             }
