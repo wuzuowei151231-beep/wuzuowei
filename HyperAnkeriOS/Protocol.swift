@@ -37,6 +37,7 @@ enum AnkerProtocol {
     }
 
     static func frame(command: UInt16, payload: Data) -> Data {
+        let payload = payload.prefix(65000) // 防 total 超 UInt16 时 UInt8(total>>8) 溢出闪退
         var body = Data([0xFF, 0x09])
         let total = 2 + 2 + 3 + 2 + payload.count + 1
         body.append(UInt8(total & 0xFF)); body.append(UInt8(total >> 8))
@@ -47,21 +48,33 @@ enum AnkerProtocol {
         return body
     }
 
+    static func crc32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFFFFFF
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 { crc = (crc >> 1) ^ (0xEDB88320 & (0 &- (crc & 1))) }
+        }
+        return crc ^ 0xFFFFFFFF
+    }
+
     struct ParsedFrame { let command: UInt16; let payload: Data }
     static func parse(_ data: Data) -> ParsedFrame? {
-        guard data.count >= 10, data[0] == 0xFF, data[1] == 0x09 else { return nil }
-        let total = Int(data[2]) | Int(data[3]) << 8
-        guard total == data.count, data.dropLast().reduce(0) { $0 ^ $1 } == data.last else { return nil }
-        let cmd = UInt16(data[7]) << 8 | UInt16(data[8])
-        return ParsedFrame(command: cmd, payload: data.subdata(in: 9..<(data.count - 1)))
+        // Data 切片的 startIndex 可能非 0，先转数组再按 0 下标读，避免越界闪退
+        let b = [UInt8](data)
+        guard b.count >= 10, b[0] == 0xFF, b[1] == 0x09 else { return nil }
+        let total = Int(b[2]) | Int(b[3]) << 8
+        guard total == b.count, b.dropLast().reduce(0) { $0 ^ $1 } == b.last else { return nil }
+        let cmd = UInt16(b[7]) << 8 | UInt16(b[8])
+        return ParsedFrame(command: cmd, payload: Data(b[9..<(b.count - 1)]))
     }
 
     static func parseTLVs(_ data: Data) -> [UInt8: Data] {
+        let b = [UInt8](data)
         var out: [UInt8: Data] = [:]; var i = 0
-        while i + 2 <= data.count {
-            let tag = data[i]; let len = Int(data[i + 1])
-            guard i + 2 + len <= data.count else { break }
-            out[tag] = data.subdata(in: (i + 2)..<(i + 2 + len))
+        while i + 2 <= b.count {
+            let tag = b[i]; let len = Int(b[i + 1])
+            guard i + 2 + len <= b.count else { break }
+            out[tag] = Data(b[(i + 2)..<(i + 2 + len)])
             i += 2 + len
         }
         return out

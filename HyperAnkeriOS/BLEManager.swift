@@ -21,6 +21,9 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var totalWatts: Double = 0
     @Published var modeAA: Int? = nil
     @Published var brightness: Double = 100
+    @Published var protocolMasks: [UInt16] = [0x7F, 0x7F, 0x7F]
+    @Published var screensaverStatus = ""
+    static let protocolNames = ["UFCS", "SCP", "PD 12V", "5-11V PPS", "5-16V PPS", "4.5-21V PPS", "小米澎湃秒充"]
     @Published var log: [String] = []
     @Published var userId: String = UserDefaults.standard.string(forKey: "user_id") ?? ""
 
@@ -31,10 +34,15 @@ final class BLEManager: NSObject, ObservableObject {
     private var connecting = false
     private var peripheral: CBPeripheral?
     private var writeChar: CBCharacteristic?
+    private var notifyChar: CBCharacteristic?
+    private var notifyReady = false
+    private var pendingServices = 0
+    private var suppressDisconnectStatus = false
     private var crypto = SessionCrypto.initial
     private var privateKey: P256.KeyAgreement.PrivateKey?
     private var handshakeStep = 0
     private var pollTimer: Timer?
+    private var connectTimer: Timer?
 
     override init() {
         super.init()
@@ -58,19 +66,20 @@ final class BLEManager: NSObject, ObservableObject {
         authenticated = false
     }
 
-    func logLine(_ s: String) { log.insert(s, at: 0); if log.count > 200 { log.removeLast() } }
+    private static let logTime: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f }()
+    func logLine(_ s: String) { log.insert("[\(Self.logTime.string(from: Date()))] \(s)", at: 0); if log.count > 300 { log.removeLast() } }
 
     func scan() {
         guard let central else { status = "蓝牙未就绪"; return }
         switch central.state {
         case .poweredOn:
-            devices = []; scanning = true; status = "扫描中…"
+            devices = []; scanning = true; status = "扫描中…"; logLine("开始扫描")
             central.scanForPeripherals(withServices: [CBUUID(string: AnkerProtocol.advUUID),
                                                       CBUUID(string: AnkerProtocol.serviceUUID)], options: nil)
         case .unauthorized:
-            status = "缺少蓝牙权限，请在系统设置中开启"
+            status = "缺少蓝牙权限，请在系统设置中开启"; logLine("扫描失败：缺少蓝牙权限")
         case .poweredOff:
-            status = "蓝牙已关闭"
+            status = "蓝牙已关闭"; logLine("扫描失败：蓝牙已关闭")
         default:
             status = "蓝牙未就绪，请稍候再试"
         }
@@ -79,10 +88,13 @@ final class BLEManager: NSObject, ObservableObject {
     func connect(_ p: CBPeripheral) {
         guard let central, central.state == .poweredOn else { status = "蓝牙未开启"; return }
         guard !connecting, p.state == .disconnected else { return }
-        connecting = true; handshakeStarted = false
-        peripheral = p; p.delegate = self; status = "正在连接充电器…"
+        resetConnectionState()
+        suppressDisconnectStatus = false
+        connecting = true
+        peripheral = p; p.delegate = self; status = "正在连接充电器…"; logLine("开始连接 \(p.name ?? "充电器")")
         UserDefaults.standard.set(p.identifier.uuidString, forKey: "last_peripheral")
         stopScan(); central.connect(p)
+        startConnectTimeout()
     }
     func connectLast() {
         guard let central, central.state == .poweredOn,
@@ -95,18 +107,60 @@ final class BLEManager: NSObject, ObservableObject {
     }
     func disconnect() {
         if let p = peripheral { central?.cancelPeripheralConnection(p) }
+        else { resetConnectionState() }
+    }
+
+    /// 连接/配对/握手任一步失败都走这里：清干净状态、断开、给出可重试的提示，
+    /// 避免失败后 connecting 卡死、残留 writeChar 继续写已断开的设备。
+    private func failConnection(_ message: String) {
+        logLine("连接失败：\(message)")
+        suppressDisconnectStatus = true
+        if let p = peripheral { central?.cancelPeripheralConnection(p) }
+        resetConnectionState()
+        status = "连接失败：\(message)"
+    }
+    private func resetConnectionState() {
+        connecting = false; connected = false; authenticated = false
+        handshakeStarted = false; writeChar = nil; notifyChar = nil
+        notifyReady = false; pendingServices = 0
+        rxBuffer = Data(); privateKey = nil
+        pollTimer?.invalidate(); pollTimer = nil
+        connectTimer?.invalidate(); connectTimer = nil
+    }
+    private func startConnectTimeout() {
+        connectTimer?.invalidate()
+        connectTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.connected else { return }
+                self.failConnection("超时，配对或握手未完成。请确认充电器已开机、退出官方 Anker App 后重试")
+            }
+        }
+    }
+    /// 配对/加密类错误（充电器拒绝匹配、未配对就读写加密特征等）
+    private func isPairingError(_ error: Error?) -> Bool {
+        guard let error else { return false }
+        if let e = error as? CBATTError {
+            return [.insufficientAuthentication, .insufficientEncryption,
+                    .insufficientEncryptionKeySize, .insufficientAuthorization].contains(e.code)
+        }
+        if let e = error as? CBError {
+            return [.peerRemovedPairingInformation, .encryptionTimedOut].contains(e.code)
+        }
+        return false
     }
 
     // MARK: sending
     func send(command: UInt16, tlvPayload: Data, encrypted: Bool = true) {
-        guard let p = peripheral, let ch = writeChar else { return }
+        guard let p = peripheral, p.state == .connected, let ch = writeChar,
+              ch.properties.contains(.write) || ch.properties.contains(.writeWithoutResponse)
+        else { return }
         var payload = tlvPayload; var cmd = command
         if encrypted {
             guard let ct = try? crypto.encrypt(tlvPayload) else { logLine("加密失败"); return }
             payload = ct; cmd |= 0x4000
         }
         let frame = AnkerProtocol.frame(command: cmd, payload: payload)
-        logLine("→ \(String(format: "0x%04X", cmd)) \(frame.hexString)")
+        logLine(command == 0x0027 ? "→ 0x0027 账号认证（内容已隐藏）" : "→ \(String(format: "0x%04X", cmd)) \(frame.hexString)")
         let type: CBCharacteristicWriteType = ch.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
         // Split by MTU if needed
         let mtu = max(p.maximumWriteValueLength(for: type), 20)
@@ -123,7 +177,7 @@ final class BLEManager: NSObject, ObservableObject {
         guard !handshakeStarted else { return } // 多个 service 回调只握手一次
         handshakeStarted = true
         crypto = .initial; handshakeStep = 0; authenticated = false
-        status = "加密会话握手中…"
+        status = "加密会话握手中…"; logLine("握手开始 0x0001")
         // 0x0001 connect, A1=timestamp, A2=user placeholder uuid text (anonymous)
         let placeholder = AnkerProtocol.tlvTimestamp()
             + AnkerProtocol.tlv(0xA2, Data(UUID().uuidString.lowercased().utf8))
@@ -155,10 +209,10 @@ final class BLEManager: NSObject, ObservableObject {
             guard let devPub = tlvs[0xA1], devPub.count == 64, let priv = privateKey,
                   let pub = try? P256.KeyAgreement.PublicKey(rawRepresentation: devPub),
                   let secret = try? priv.sharedSecretFromKeyAgreement(with: pub) else {
-                logLine("ECDH 失败：设备公钥缺失"); status = "握手失败"; return
+                failConnection("握手失败，设备公钥缺失，请重试"); return
             }
             let raw = secret.withUnsafeBytes { Data($0) }
-            guard raw.count >= 28 else { logLine("ECDH 共享密钥长度异常"); return }
+            guard raw.count >= 28 else { failConnection("握手失败，共享密钥长度异常，请重试"); return }
             crypto = SessionCrypto(key: raw.prefix(16), nonce: raw.subdata(in: 16..<28))
             logLine("ECDH 完成，会话密钥已切换")
             // 0x0022 get AES key: A1 ts, A3=80 8F FF FF, A5=timezone text
@@ -172,9 +226,11 @@ final class BLEManager: NSObject, ObservableObject {
                  + AnkerProtocol.tlv(0xA2, Data(uid.utf8))
                  + AnkerProtocol.tlv(0xA3, AnkerProtocol.authPassword))
         case 0x0027:
+            logLine("认证响应已收到，登录状态：\(userId.count == 40 ? "已登录" : "匿名只读")")
             authenticated = userId.count == 40
             status = authenticated ? "已连接，实时数据正常。" : "已连接但未通过账号身份认证：仅显示只读数据，充电器约 60 秒会断开。"
             connected = true; connecting = false
+            connectTimer?.invalidate(); connectTimer = nil
             startPolling()
         default: break
         }
@@ -225,23 +281,86 @@ final class BLEManager: NSObject, ObservableObject {
         let extra = AnkerProtocol.tlv(0xA2, Data([0x01, 0x02])) + AnkerProtocol.tlv(0xA3, Data([0x04]) + a3)
         send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
     }
-    func selectScreensaver(pictureId: Int, enabled: Bool) { // 0x021F
-        var id = UInt16(pictureId).littleEndian
-        let extra = AnkerProtocol.tlv(0xA2, Data([0x01, enabled ? 1 : 0]))
-                  + AnkerProtocol.tlv(0xA3, Data(bytes: &id, count: 2))
-        send(command: 0x021F, tlvPayload: AnkerProtocol.actionPayload(extra))
+    // MARK: 协议开关 0x021D（每口一个 mask，bit 顺序同 protocolNames；ACK 回 masks 记日志）
+    func setProtocolMask(port: Int, mask: UInt16) {
+        protocolMasks[port] = mask
+        let extra = AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(port)]))
+                  + AnkerProtocol.tlv(0xA3, Data([0x02, UInt8(mask & 0xFF), UInt8(mask >> 8)]))
+        logLine("协议开关 C\(port + 1) mask=0x\(String(format: "%04X", mask))")
+        send(command: 0x021D, tlvPayload: AnkerProtocol.actionPayload(extra))
+    }
+    func toggleProtocol(port: Int, bit: Int, on: Bool) {
+        var m = protocolMasks[port]
+        if on { m |= (1 << bit) } else { m &= ~(1 << bit) }
+        setProtocolMask(port: port, mask: m)
+    }
+
+    // MARK: 屏保 0x021F 选择 / 0x0220 开始 / 0x0221 分片（布局据 Charker 开源实现）
+    // cover 命令 FE 是 typed u32（FE 05 03 …），与普通命令不同
+    private func coverPayload(_ extra: Data) -> Data {
+        var t = UInt32(Date().timeIntervalSince1970).littleEndian
+        return AnkerProtocol.tlv(0xA1, Data([0x21])) + extra
+             + AnkerProtocol.tlv(0xFE, Data([0x03]) + Data(bytes: &t, count: 4))
+    }
+    private func u32LE(_ v: UInt32) -> Data { var x = v.littleEndian; return Data(bytes: &x, count: 4) }
+    func selectScreensaver(pictureId: Int, hash: UInt32) {
+        let extra = AnkerProtocol.tlv(0xA3, Data([0x01, 0x03]))
+                  + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(UInt32(pictureId)))
+                  + AnkerProtocol.tlv(0xA5, Data([0x04]) + u32LE(hash))
+                  + AnkerProtocol.tlv(0xFD, Data([0x00]) + Data("SmallChargingUrl".utf8))
+        send(command: 0x021F, tlvPayload: coverPayload(extra))
+    }
+    func uploadScreensaver(jpeg: Data) {
+        guard connected else { screensaverStatus = "未连接充电器"; return }
+        let pictureId = Int(Date().timeIntervalSince1970) % 60000 + 1
+        let hash = AnkerProtocol.crc32(jpeg)
+        let chunkSize = 156
+        let chunks = (jpeg.count + chunkSize - 1) / chunkSize
+        screensaverStatus = "上传中…共 \(chunks) 片"
+        logLine("屏保上传 id=\(pictureId) bytes=\(jpeg.count) chunks=\(chunks)")
+        selectScreensaver(pictureId: pictureId, hash: hash)
+        let start = AnkerProtocol.tlv(0xA2, Data([0x01, 0x01]))
+                  + AnkerProtocol.tlv(0xA3, Data([0x04]) + u32LE(UInt32(pictureId)))
+                  + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(hash))
+                  + AnkerProtocol.tlv(0xA5, Data([0x03]) + u32LE(UInt32(jpeg.count)))
+                  + AnkerProtocol.tlv(0xA6, Data([0x01, 10]))
+                  + AnkerProtocol.tlv(0xA7, Data([0x02, UInt8(chunkSize & 0xFF), UInt8(chunkSize >> 8)]))
+                  + AnkerProtocol.tlv(0xA8, Data([0x02, UInt8(chunks & 0xFF), UInt8(chunks >> 8)]))
+        send(command: 0x0220, tlvPayload: coverPayload(start))
+        Task { @MainActor in
+            for i in 0..<chunks {
+                var slice = jpeg.subdata(in: (i * chunkSize)..<min((i + 1) * chunkSize, jpeg.count))
+                if slice.count < chunkSize { slice.append(Data(count: chunkSize - slice.count)) }
+                let extra = AnkerProtocol.tlv(0xA2, Data([0x02, UInt8(i & 0xFF), UInt8(i >> 8)]))
+                          + AnkerProtocol.tlv(0xA3, Data([0x04]) + slice)
+                self.send(command: 0x0221, tlvPayload: AnkerProtocol.tlv(0xA1, Data([0x21])) + extra)
+                if (i + 1) % 10 == 0 || i == chunks - 1 {
+                    self.screensaverStatus = "上传中…\(i + 1)/\(chunks)"
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                } else {
+                    try? await Task.sleep(nanoseconds: 30_000_000)
+                }
+            }
+            self.screensaverStatus = "上传完成，充电器屏幕应切换为该图（无 ACK 确认，看屏幕为准）"
+            self.logLine("屏保上传发送完毕")
+        }
     }
 
     // MARK: receiving
     private var rxBuffer = Data()
     private func handleNotify(_ data: Data) {
         rxBuffer.append(data)
-        // Frames may arrive split/coalesced; extract by FF09 + length
+        if rxBuffer.count > 8192 { rxBuffer = Data(rxBuffer.suffix(1024)) }
+        // Frames may arrive split/coalesced; extract by FF09 + length.
+        // 注意：Data.removeFirst 后 startIndex 不再是 0，再用 rxBuffer[0] 会越界闪退，
+        // 所以每次消费后都用 Data(...) 重建、把下标归零。
         while rxBuffer.count >= 4 {
-            guard rxBuffer[0] == 0xFF, rxBuffer[1] == 0x09 else { rxBuffer.removeFirst(); continue }
-            let total = Int(rxBuffer[2]) | Int(rxBuffer[3]) << 8
-            guard total >= 10, rxBuffer.count >= total else { break }
-            let frameData = rxBuffer.prefix(total); rxBuffer.removeFirst(total)
+            let b = [UInt8](rxBuffer.prefix(4))
+            guard b[0] == 0xFF, b[1] == 0x09 else { rxBuffer = Data(rxBuffer.dropFirst()); continue }
+            let total = Int(b[2]) | Int(b[3]) << 8
+            guard total >= 10, total <= 2048 else { rxBuffer = Data(rxBuffer.dropFirst(2)); continue }
+            guard rxBuffer.count >= total else { break }
+            let frameData = rxBuffer.prefix(total); rxBuffer = Data(rxBuffer.dropFirst(total))
             guard let frame = AnkerProtocol.parse(Data(frameData)) else { continue }
             var payload = frame.payload; var cmd = frame.command
             if cmd & 0x4000 != 0 {
@@ -257,16 +376,42 @@ final class BLEManager: NSObject, ObservableObject {
             parseTelemetry(cmd: cmd, tlvs: tlvs)
         }
     }
+    private func unwrapBytes(_ v: Data?) -> [UInt8]? {
+        guard let v else { return nil }
+        var b = [UInt8](v)
+        if b.first == 0x04 { b.removeFirst() } // typed bytes 前缀
+        return b
+    }
+    private func settingByte(_ v: Data?) -> UInt8? {
+        guard let v, !v.isEmpty else { return nil }
+        let b = [UInt8](v)
+        if b.count == 1 { return b[0] }
+        if b[0] == 0x01, b.count >= 2 { return b[1] } // typed u8
+        if b[0] == 0x04, b.count == 2 { return b[1] }
+        return nil
+    }
     private func parseTelemetry(cmd: UInt16, tlvs: [UInt8: Data]) {
-        // Known tags from APK: AA mode, AB custom watts, AC/AD/AE port control
-        // (byte10 cableInfo, byte11 chargeCode). Port power structs are logged raw
-        // because exact offsets were not fully recovered from obfuscated DEX.
-        if let aa = tlvs[0xAA]?.first { modeAA = Int(aa) }
-        for (i, tag) in [UInt8(0xAC), 0xAD, 0xAE].enumerated() {
-            guard let v = tlvs[tag], v.count >= 12 else { continue }
-            ports[i].cableCode = v[10]; ports[i].chargeCode = v[11]
+        // 每口实时结构体 A5/A6/A7（typed bytes）: [状态, mV LE16, mA LE16, cW LE16]
+        // 布局据 Charker 开源实现 decodePort；功率优先 V×A（cW 在澎湃秒充时是协商额定值）
+        for (i, tag) in [UInt8(0xA5), 0xA6, 0xA7].enumerated() {
+            guard let b = unwrapBytes(tlvs[tag]), b.count >= 7 else { continue }
+            let volts = Double(UInt16(b[1]) | UInt16(b[2]) << 8) / 1000
+            let amps = Double(UInt16(b[3]) | UInt16(b[4]) << 8) / 1000
+            let centiW = Double(UInt16(b[5]) | UInt16(b[6]) << 8) / 100
+            ports[i].enabled = b[0] != 0
+            ports[i].volts = volts; ports[i].amps = amps
+            ports[i].watts = (volts > 0 && amps > 0) ? volts * amps : centiW
         }
-        if let a9 = tlvs[0xA9]?.first { brightness = Double(a9) }
+        // 端口控制结构体 AC/AD/AE: byte10 线缆, byte11 充电协议
+        for (i, tag) in [UInt8(0xAC), 0xAD, 0xAE].enumerated() {
+            guard let b = unwrapBytes(tlvs[tag]), b.count >= 12 else { continue }
+            ports[i].cableCode = b[10]; ports[i].chargeCode = b[11]
+        }
+        if let m = settingByte(tlvs[0xAA]) { modeAA = Int(m) }
+        if let a9 = settingByte(tlvs[0xA9]), a9 <= 100 { brightness = Double(a9) }
+        if cmd == 0x021D {
+            logLine("protocolSwitch ACK: \(tlvs.map { String(format: "%02X", $0.key) + "=" + $0.value.hexString }.sorted().joined(separator: " "))")
+        }
         totalWatts = ports.reduce(0) { $0 + $1.watts }
     }
 }
@@ -276,53 +421,145 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
         // 不自动扫描，避免一打开 App 就触发蓝牙权限/扫描；等用户点「扫描设备」
         Task { @MainActor in
             switch central.state {
-            case .poweredOn: if !self.connected && !self.scanning { self.status = "未连接" }
-            case .unauthorized: self.status = "缺少蓝牙权限，请在系统设置中开启"
-            case .poweredOff: self.status = "蓝牙已关闭"; self.scanning = false
+            case .poweredOn: if !self.connected && !self.scanning && !self.connecting { self.status = "未连接" }
+            case .unauthorized:
+                self.resetConnectionState(); self.scanning = false
+                self.status = "缺少蓝牙权限，请在系统设置中开启"
+            case .poweredOff, .resetting:
+                self.resetConnectionState(); self.scanning = false
+                self.status = "蓝牙已关闭"
             default: break
             }
         }
     }
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                                     advertisementData: [String: Any], rssi RSSI: NSNumber) {
-        Task { @MainActor in if !self.devices.contains(where: { $0.identifier == peripheral.identifier }) { self.devices.append(peripheral) } }
+        Task { @MainActor in if !self.devices.contains(where: { $0.identifier == peripheral.identifier }) { self.devices.append(peripheral); self.logLine("发现设备 \(peripheral.name ?? "充电器") RSSI=\(RSSI)") } }
     }
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        Task { @MainActor in self.logLine("蓝牙已连接，发现服务中…") }
         peripheral.discoverServices([CBUUID(string: AnkerProtocol.serviceUUID)])
     }
     nonisolated func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         Task { @MainActor in
-            self.connecting = false; self.connected = false
-            self.status = "连接失败：\(error?.localizedDescription ?? "未知错误")"
+            if self.isPairingError(error) {
+                self.failConnection("蓝牙配对失败。请在系统设置→蓝牙里忽略该充电器，退出官方 Anker App 后重试")
+            } else {
+                self.failConnection(error?.localizedDescription ?? "未知错误，请重试")
+            }
         }
     }
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         Task { @MainActor in
-            self.connected = false; self.connecting = false; self.handshakeStarted = false
-            self.authenticated = false; self.writeChar = nil
-            self.pollTimer?.invalidate()
+            let wasConnecting = self.connecting && !self.connected
+            self.resetConnectionState()
             if self.pendingReconnect {
                 self.pendingReconnect = false
                 self.status = "登录成功，正在用真实身份重新握手"
                 self.connect(peripheral)
+            } else if self.suppressDisconnectStatus {
+                self.suppressDisconnectStatus = false // 保留 failConnection 的失败提示
+            } else if let error {
+                self.status = wasConnecting
+                    ? "连接失败：\(error.localizedDescription)"
+                    : "已断开：\(error.localizedDescription)"
             } else {
                 self.status = "已断开"
             }
+            self.logLine("断开连接\(error.map { "：\($0.localizedDescription)" } ?? "")")
         }
     }
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        for s in peripheral.services ?? [] { peripheral.discoverCharacteristics(nil, for: s) }
+        if let error {
+            Task { @MainActor in
+                if self.isPairingError(error) {
+                    self.failConnection("蓝牙配对失败。请在系统设置→蓝牙里忽略该充电器后重试")
+                } else {
+                    self.failConnection("服务发现失败：\(error.localizedDescription)")
+                }
+            }
+            return
+        }
+        let services = peripheral.services ?? []
+        Task { @MainActor in
+            self.pendingServices = services.count; self.logLine("发现 \(services.count) 个服务")
+            if services.isEmpty { self.failConnection("未找到充电器服务，请重试") }
+        }
+        for s in services { peripheral.discoverCharacteristics(nil, for: s) }
     }
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         Task { @MainActor in
+            if let error {
+                if self.isPairingError(error) {
+                    self.failConnection("蓝牙配对失败。请在系统设置→蓝牙里忽略该充电器后重试")
+                } else {
+                    self.failConnection("特征发现失败：\(error.localizedDescription)")
+                }
+                return
+            }
             for ch in service.characteristics ?? [] {
                 if ch.uuid == CBUUID(string: AnkerProtocol.writeUUID) { self.writeChar = ch }
-                if ch.uuid == CBUUID(string: AnkerProtocol.notifyUUID) { peripheral.setNotifyValue(true, for: ch) }
+                if ch.uuid == CBUUID(string: AnkerProtocol.notifyUUID) {
+                    self.notifyChar = ch
+                    peripheral.setNotifyValue(true, for: ch); self.logLine("订阅通知特征（可能触发系统配对弹窗）") // 加密特征会在这里触发系统配对
+                }
             }
-            if self.writeChar != nil { self.startHandshake() } else { self.status = "未找到写入特征"; self.connecting = false }
+            self.pendingServices = max(0, self.pendingServices - 1)
+            self.maybeStartHandshake()
+        }
+    }
+    /// 写/通知特征都就绪才握手；全部服务扫完仍缺特征则明确失败，不卡在半路
+    private func maybeStartHandshake() {
+        guard connecting, !handshakeStarted else { return }
+        if writeChar != nil && notifyReady {
+            startHandshake()
+        } else if pendingServices == 0 && notifyChar == nil {
+            if writeChar != nil {
+                logLine("未找到通知特征，仍尝试握手")
+                startHandshake()
+            } else {
+                failConnection("未找到写入特征，请重试")
+            }
+        }
+        // notifyChar 已找到但还没订阅成功：等 didUpdateNotificationStateFor
+    }
+    nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        Task { @MainActor in
+            if let error {
+                // 配对被拒/失败最常在这里报：以前没实现这个回调，失败后状态卡死
+                if self.isPairingError(error) {
+                    self.failConnection("蓝牙配对失败。请在系统设置→蓝牙里忽略该充电器，退出官方 Anker App 后重试")
+                } else {
+                    self.failConnection("通知订阅失败：\(error.localizedDescription)")
+                }
+                return
+            }
+            if characteristic.isNotifying {
+                self.logLine("通知订阅成功（配对通过）")
+                self.notifyReady = true
+                self.maybeStartHandshake()
+            }
+        }
+    }
+    nonisolated func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard let error else { return }
+        Task { @MainActor in
+            self.logLine("写入失败：\(error.localizedDescription)")
+            if self.isPairingError(error) && !self.connected {
+                self.failConnection("蓝牙配对失败。请在系统设置→蓝牙里忽略该充电器，退出官方 Anker App 后重试")
+            }
         }
     }
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        if let error {
+            Task { @MainActor in
+                self.logLine("读取失败：\(error.localizedDescription)")
+                if self.isPairingError(error) && !self.connected {
+                    self.failConnection("蓝牙配对失败。请在系统设置→蓝牙里忽略该充电器，退出官方 Anker App 后重试")
+                }
+            }
+            return
+        }
         guard let v = characteristic.value else { return }
         Task { @MainActor in self.handleNotify(v) }
     }

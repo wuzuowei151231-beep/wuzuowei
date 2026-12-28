@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import PhotosUI
 
 // 界面结构/文案按原版 HyperAnker 复刻：底部页签 设备 / 模式 / 设置，
 // 登录在 设置 → 账号与连接（Lyf.a），模式页文案来自 Lyf.p，设备页来自 Lyf.f/g/w。
@@ -166,6 +168,9 @@ struct SettingsView: View {
     @State private var showLog = false
     @State private var screenOffLevel = 1
     @State private var gyro = false
+    @State private var protocolPort = 0
+    @State private var photoItem: PhotosPickerItem? = nil
+    @State private var screensaverImage: UIImage? = nil
 
     var body: some View {
         NavigationStack {
@@ -200,6 +205,34 @@ struct SettingsView: View {
                     Toggle("自动旋转", isOn: $gyro)
                         .onChange(of: gyro) { _, v in ble.setGyro(v) }
                 }
+                Section("协议管理") {
+                    Picker("端口", selection: $protocolPort) {
+                        Text("C1").tag(0); Text("C2").tag(1); Text("C3").tag(2)
+                    }.pickerStyle(.segmented)
+                    ForEach(Array(BLEManager.protocolNames.enumerated()), id: \.offset) { bit, name in
+                        Toggle(name, isOn: Binding(
+                            get: { ble.protocolMasks[protocolPort] & (1 << bit) != 0 },
+                            set: { ble.toggleProtocol(port: protocolPort, bit: bit, on: $0) }))
+                    }
+                    Text("修改协议设置时充电可能短暂中断；能否快充取决于接入设备和当前功率。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("屏保") {
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        Text(screensaverImage == nil ? "选择图片" : "重新选择图片")
+                    }
+                    if let img = screensaverImage {
+                        Image(uiImage: img).resizable().scaledToFit().frame(height: 120)
+                        Button("上传到充电器") {
+                            if let jpeg = Self.screensaverJPEG(img) { ble.uploadScreensaver(jpeg: jpeg) }
+                        }.disabled(!ble.connected)
+                    }
+                    if !ble.screensaverStatus.isEmpty {
+                        Text(ble.screensaverStatus).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("图片会裁成 240×240 上传并写入充电器，无法通过蓝牙删除。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Section("账号与连接") {
                     NavigationLink {
                         LoginView(ble: ble, account: account)
@@ -216,14 +249,37 @@ struct SettingsView: View {
                 Section {
                     Button(showLog ? "隐藏日志" : "显示协议日志") { showLog.toggle() }
                     if showLog {
+                        HStack {
+                            Button("复制全部日志") {
+                                UIPasteboard.general.string = ble.log.reversed().joined(separator: "\n")
+                            }
+                            Spacer()
+                            Button("清空") { ble.log.removeAll() }
+                        }
                         ForEach(Array(ble.log.enumerated()), id: \.offset) { _, line in
-                            Text(line).font(.caption2.monospaced())
+                            Text(line).font(.caption2.monospaced()).textSelection(.enabled)
                         }
                     }
                 }
             }
             .navigationTitle("设置")
+            .onChange(of: photoItem) { _, item in
+                Task {
+                    if let data = try? await item?.loadTransferable(type: Data.self),
+                       let img = UIImage(data: data) { screensaverImage = img }
+                }
+            }
         }
+    }
+    static func screensaverJPEG(_ img: UIImage) -> Data? {
+        let size = CGSize(width: 240, height: 240)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let out = renderer.image { _ in
+            let scale = max(size.width / img.size.width, size.height / img.size.height)
+            let w = img.size.width * scale, h = img.size.height * scale
+            img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
+        }
+        return out.jpegData(compressionQuality: 0.8)
     }
 }
 
