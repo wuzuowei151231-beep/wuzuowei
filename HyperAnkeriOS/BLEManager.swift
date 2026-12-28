@@ -690,8 +690,7 @@ final class BLEManager: NSObject, ObservableObject {
                     self.logLine("屏保上传中断：蓝牙断开于第 \(i)/\(chunks) 片")
                     return
                 }
-                var slice = jpeg.subdata(in: (i * chunkSize)..<min((i + 1) * chunkSize, jpeg.count))
-                if slice.count < chunkSize { slice.append(Data(count: chunkSize - slice.count)) }
+                let slice = jpeg.subdata(in: (i * chunkSize)..<min((i + 1) * chunkSize, jpeg.count))
                 let extra = AnkerProtocol.tlv(0xA2, Data([0x02, UInt8(i & 0xFF), UInt8(i >> 8)]))
                           + AnkerProtocol.tlv(0xA3, Data([0x04]) + slice)
                 self.send(command: 0x0221, tlvPayload: self.coverPayload(extra))
