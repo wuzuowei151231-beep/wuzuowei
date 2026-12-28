@@ -1,6 +1,27 @@
 import SwiftUI
 import UIKit
 import PhotosUI
+import Charts
+
+
+// 液态玻璃：iOS 26+ 用系统 glassEffect，低版本回退毛玻璃胶囊。
+extension View {
+    @ViewBuilder
+    func liquidGlass() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            self
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
+        }
+    }
+}
 
 // 界面结构/文案按原版 HyperAnker 复刻：底部页签 设备 / 模式 / 设置，
 // 登录在 设置 → 账号与连接（Lyf.a），模式页文案来自 Lyf.p，设备页来自 Lyf.f/g/w。
@@ -33,6 +54,23 @@ struct DeviceView: View {
         return "未登录（匿名只读）· 未认证时充电器约 60s 断开"
     }
 
+
+    struct ChartPoint: Identifiable {
+        let id = UUID()
+        let date: Date
+        let watts: Double
+        let series: String
+    }
+    var chartPoints: [ChartPoint] {
+        ble.powerHistory.flatMap { s in
+            [ChartPoint(date: s.date, watts: s.total, series: "总功率")]
+                + s.ports.enumerated().map { ChartPoint(date: s.date, watts: $0.element, series: "C\($0.offset + 1)") }
+        }
+    }
+    var chartMaxWatts: Double {
+        max(20, (ble.powerHistory.map(\.total).max() ?? 0) * 1.2)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -60,22 +98,48 @@ struct DeviceView: View {
                 Section("总输出功率") {
                     Text("\(ble.totalWatts, specifier: "%.1f") W")
                         .font(.largeTitle.bold())
-                    if let m = ble.modeAA { Text("当前设备模式 AA=\(m)").foregroundStyle(.secondary) }
+                    if let m = ble.modeAA { Text("当前设备模式：\(ModeView.modeName(aa: m, selected: ble.selectedMode))").foregroundStyle(.secondary) }
                 }
                 Section("端口") {
-                    ForEach(ble.ports) { p in
-                        NavigationLink {
-                            PortDetailView(ble: ble, portId: p.id)
-                        } label: {
-                            HStack {
-                                Text("C\(p.id)")
-                                Spacer()
-                                Text("\(p.watts, specifier: "%.1f")W · \(p.cableText)")
-                                    .foregroundStyle(.secondary)
-                                Text(p.enabled ? "已开启" : "已关闭")
-                                    .foregroundStyle(p.enabled ? .green : .secondary)
+                    HStack(spacing: 12) {
+                        ForEach(ble.ports) { p in
+                            NavigationLink {
+                                PortDetailView(ble: ble, portId: p.id)
+                            } label: {
+                                VStack(spacing: 6) {
+                                    Text("C\(p.id)").font(.headline)
+                                    Text("\(p.watts, specifier: "%.1f")W")
+                                        .font(.title3.bold())
+                                    Text(p.enabled ? "已开启" : "已关闭")
+                                        .font(.caption)
+                                        .foregroundStyle(p.enabled ? .green : .secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .liquidGlass()
                         }
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                }
+                Section("实时功率曲线") {
+                    if ble.powerHistory.count < 2 {
+                        Text("连接后开始采样，曲线马上出现")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Chart(chartPoints) { point in
+                            LineMark(x: .value("时间", point.date),
+                                     y: .value("功率", point.watts),
+                                     series: .value("系列", point.series))
+                                .foregroundStyle(by: .value("系列", point.series))
+                                .interpolationMethod(.catmullRom)
+                        }
+                        .chartYScale(domain: 0...chartMaxWatts)
+                        .chartYAxisLabel("W")
+                        .chartLegend(position: .bottom)
+                        .frame(height: 180)
                     }
                 }
             }
@@ -95,6 +159,7 @@ struct PortDetailView: View {
                 LabeledContent("实时功率", value: "\(String(format: "%.1f", port.watts)) W")
                 LabeledContent("电压 / 电流",
                                value: "\(String(format: "%.1f", port.volts))V / \(String(format: "%.2f", port.amps))A")
+                LabeledContent("充电协议", value: port.chargeText)
                 LabeledContent("线缆信息", value: port.cableText)
                 LabeledContent("输出状态", value: port.enabled ? "已开启" : "已关闭")
             }
@@ -102,6 +167,7 @@ struct PortDetailView: View {
                 Toggle("C\(portId) 输出", isOn: Binding(
                     get: { port.enabled },
                     set: { ble.setPort(portId - 1, on: $0) }))
+                    .liquidGlass()
             }
             Section("定时关闭") {
                 Button("关闭定时") { ble.setCountdown(portId - 1, seconds: 0) }
@@ -128,7 +194,7 @@ struct ModeView: View {
                         Text("未连接充电器，连接后才能切换模式").foregroundStyle(.orange)
                     }
                     if let m = ble.modeAA {
-                        Text("当前设备模式：\(Self.modeName(aa: m, selected: ble.selectedMode))（AA=\(m)）")
+                        Text("当前设备模式：\(Self.modeName(aa: m, selected: ble.selectedMode))")
                     }
                     modeRow(selection: 0, title: "智能", desc: "按设备需求动态分配，优先保证笔记本功率")
                     modeRow(selection: 1, title: "双电脑", desc: "C1/C2 各保留高功率档，C3 降为辅助输出")
@@ -155,6 +221,7 @@ struct ModeView: View {
                                     customWatts[i] = 15 // 每口只能 0W 或 15–140W
                                 }
                             }
+                            .liquidGlass()
                             Text("0W（关闭）或 15W–140W · 每次微调 1W")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
@@ -227,6 +294,7 @@ struct SettingsView: View {
                         Slider(value: $ble.brightness, in: 25...100, step: 1) { editing in
                             if !editing { ble.setBrightness(Int(ble.brightness)) }
                         }
+                        .liquidGlass()
                         Text("可调范围 25%–100% · 每次微调 1%")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -244,6 +312,7 @@ struct SettingsView: View {
                         Button("右") { ble.setDirection(3) }
                     }.buttonStyle(.bordered)
                     Toggle("自动旋转", isOn: $gyro)
+                        .liquidGlass()
                         .onChange(of: gyro) { _, v in ble.setGyro(v) }
                 }
                 Section("协议管理") {
@@ -252,13 +321,23 @@ struct SettingsView: View {
                     }.pickerStyle(.segmented)
                     ForEach(Array(BLEManager.protocolNames.enumerated()), id: \.offset) { bit, name in
                         Toggle(name, isOn: Binding(
-                            get: { ble.protocolMasks[protocolPort] & (1 << bit) != 0 },
+                            get: { ble.draftProtocolMasks[protocolPort] & (1 << bit) != 0 },
                             set: { ble.toggleProtocol(port: protocolPort, bit: bit, on: $0) }))
+                            .liquidGlass()
                     }
-                    Text("修改协议设置时充电可能短暂中断；能否快充取决于接入设备和当前功率。")
+                    Button("保存当前端口") { ble.saveProtocol(port: protocolPort) }
+                    Button("保存并设置到所有端口") { ble.saveProtocolToAllPorts(port: protocolPort) }
+                    if !ble.protocolStatus.isEmpty {
+                        Text(ble.protocolStatus).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("开关先改草稿，点保存才下发。修改协议设置时充电可能短暂中断；能否快充取决于接入设备和当前功率。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("屏保") {
+                    Toggle("屏保显示", isOn: Binding(
+                        get: { ble.screensaverEnabled },
+                        set: { ble.setScreensaverEnabled($0) }))
+                        .liquidGlass()
                     PhotosPicker(selection: $photoItem, matching: .images) {
                         Text(screensaverImage == nil ? "选择图片" : "重新选择图片")
                     }

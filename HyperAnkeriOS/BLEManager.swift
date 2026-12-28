@@ -3,12 +3,31 @@ import CoreBluetooth
 import CryptoKit
 import Combine
 
+struct PowerSample: Identifiable {
+    let id = UUID()
+    let date: Date
+    let total: Double
+    let ports: [Double]
+}
+
 struct PortState: Identifiable {
     let id: Int
     var watts: Double = 0; var volts: Double = 0; var amps: Double = 0
     var enabled: Bool = true; var cableCode: UInt8 = 3; var chargeCode: UInt8 = 0
     var countdownSec: Int = 0
     var cableText: String { ["3A·60W Max","5A·100W Max","EPR·240W Max","无线缆"][min(Int(cableCode),3)] }
+    /// AC/AD/AE byte11 充电协议码（对照 Charker ChargingProfile）：6=小米澎湃秒充
+    var chargeText: String {
+        switch chargeCode {
+        case 0: return "—"
+        case 1: return "Apple PD"
+        case 2: return "Samsung Fast"
+        case 3: return "Samsung Super Fast"
+        case 5: return "华为 SCP"
+        case 6: return "小米澎湃秒充"
+        default: return String(format: "协议 0x%02X", chargeCode)
+        }
+    }
 }
 
 @MainActor
@@ -19,6 +38,8 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var authenticated = false
     @Published var ports: [PortState] = (1...3).map { PortState(id: $0) }
     @Published var totalWatts: Double = 0
+    /// 实时功率曲线采样（约 2 秒一帧，保留最近 90 点）
+    @Published var powerHistory: [PowerSample] = []
     @Published var modeAA: Int? = nil
     /// 模式页选中项：0 智能 / 1 双电脑 / 2 C1 优先 / 3 自定义；nil 未知
     @Published var selectedMode: Int? = nil
@@ -28,7 +49,13 @@ final class BLEManager: NSObject, ObservableObject {
     private var pollTick = 0
     @Published var brightness: Double = 100
     @Published var protocolMasks: [UInt16] = [0x7F, 0x7F, 0x7F]
+    /// 协议管理草稿：开关只改草稿，点保存才真下发 0x021D
+    @Published var draftProtocolMasks: [UInt16] = [0x7F, 0x7F, 0x7F]
+    @Published var protocolStatus = ""
     @Published var screensaverStatus = ""
+    @Published var screensaverEnabled = false
+    private var screensaverPictureId: Int { UserDefaults.standard.integer(forKey: "screensaver_id") }
+    private var screensaverHash: UInt32 { UInt32(UserDefaults.standard.integer(forKey: "screensaver_hash")) }
     static let protocolNames = ["UFCS", "SCP", "PD 12V", "5-11V PPS", "5-16V PPS", "4.5-21V PPS", "小米澎湃秒充"]
     @Published var log: [String] = []
     @Published var userId: String = UserDefaults.standard.string(forKey: "user_id") ?? ""
@@ -378,6 +405,15 @@ final class BLEManager: NSObject, ObservableObject {
         default: break
         }
     }
+    static func modeDisplayName(aa: Int?) -> String {
+        switch aa {
+        case 0: return "智能"
+        case 1: return "标准"
+        case 2, 4: return "自定义"
+        case .some: return "未知"
+        case nil: return "无"
+        }
+    }
     /// 下发后回读 0x0200 确认 AA；设置字段是握手快照、可能不刷新，
     /// AA 没变只报「未确认」不报失败（对照 Charker setChargingMode 契约）。
     private func scheduleModeReadback() {
@@ -388,9 +424,9 @@ final class BLEManager: NSObject, ObservableObject {
             try? await Task.sleep(nanoseconds: 1_700_000_000)
             self.modePending = false
             if let aa = self.modeAA, self.pendingModeExpectAA.contains(aa) {
-                self.modeStatus = "已生效（设备回读 AA=\(aa)）"
+                self.modeStatus = "已生效（当前模式：\(Self.modeDisplayName(aa: aa))）"
             } else if self.modeStatus.hasPrefix("正在下发") || self.modeStatus.hasPrefix("设备已接受") {
-                self.modeStatus = "已下发，设备回读 AA=\(self.modeAA.map(String.init) ?? "无") 未确认（重连后看选中项）"
+                self.modeStatus = "已下发，当前模式：\(Self.modeDisplayName(aa: self.modeAA))，未确认（重连后看选中项）"
             }
             self.pendingModeExpectAA = []
         }
@@ -404,9 +440,31 @@ final class BLEManager: NSObject, ObservableObject {
         send(command: 0x021D, tlvPayload: AnkerProtocol.actionPayload(extra))
     }
     func toggleProtocol(port: Int, bit: Int, on: Bool) {
-        var m = protocolMasks[port]
+        var m = draftProtocolMasks[port]
         if on { m |= (1 << bit) } else { m &= ~(1 << bit) }
-        setProtocolMask(port: port, mask: m)
+        draftProtocolMasks[port] = m
+        protocolStatus = "C\(port + 1) 已修改，未保存"
+    }
+    /// 保存当前端口：真下发 0x021D，等 ACK 状态回 protocolStatus
+    func saveProtocol(port: Int) {
+        guard connected else { protocolStatus = "未连接充电器，先在设备页连接"; return }
+        protocolStatus = "正在下发 C\(port + 1) 协议设置…"
+        setProtocolMask(port: port, mask: draftProtocolMasks[port])
+    }
+    /// 保存并设置到所有端口：同一 mask 依次下发 C1/C2/C3（间隔 400ms）
+    func saveProtocolToAllPorts(port: Int) {
+        guard connected else { protocolStatus = "未连接充电器，先在设备页连接"; return }
+        let mask = draftProtocolMasks[port]
+        draftProtocolMasks = [mask, mask, mask]
+        protocolStatus = "正在下发到所有端口…"
+        logLine("协议保存到所有端口 mask=0x\(String(format: "%04X", mask))")
+        Task { @MainActor in
+            for i in 0..<3 {
+                guard self.connected else { return }
+                self.setProtocolMask(port: i, mask: mask)
+                try? await Task.sleep(nanoseconds: 400_000_000)
+            }
+        }
     }
 
     // MARK: 屏保 0x021F 选择 / 0x0220 开始 / 0x0221 分片（布局据 Charker 开源实现）
@@ -417,7 +475,28 @@ final class BLEManager: NSObject, ObservableObject {
              + AnkerProtocol.tlv(0xFE, Data([0x03]) + Data(bytes: &t, count: 4))
     }
     private func u32LE(_ v: UInt32) -> Data { var x = v.littleEndian; return Data(bytes: &x, count: 4) }
+    /// 屏保开启/关闭开关（原版 screensaver_enable_toggle）：
+    /// 0x021F A3 screenSaverType 3=自定义屏保开启，0=关闭，
+    /// A4/A5 带上次上传的 pictureId/hash。ACK 状态记日志/状态文案。
+    func setScreensaverEnabled(_ on: Bool) {
+        guard connected else {
+            screensaverStatus = "未连接充电器，先在设备页连接"; return
+        }
+        if on && screensaverPictureId == 0 {
+            screensaverStatus = "还没有上传过屏保图片，先选图上传再开启"; return
+        }
+        screensaverEnabled = on
+        logLine("屏保开关 \(on ? "开启" : "关闭") 0x021F type=\(on ? 3 : 0) id=\(screensaverPictureId)")
+        screensaverStatus = on ? "正在开启屏保…" : "正在关闭屏保…"
+        let extra = AnkerProtocol.tlv(0xA3, Data([0x01, on ? 0x03 : 0x00]))
+                  + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(UInt32(screensaverPictureId)))
+                  + AnkerProtocol.tlv(0xA5, Data([0x04]) + u32LE(screensaverHash))
+                  + AnkerProtocol.tlv(0xFD, Data([0x00]) + Data("SmallChargingUrl".utf8))
+        send(command: 0x021F, tlvPayload: coverPayload(extra))
+    }
     func selectScreensaver(pictureId: Int, hash: UInt32) {
+        UserDefaults.standard.set(pictureId, forKey: "screensaver_id")
+        UserDefaults.standard.set(Int(hash), forKey: "screensaver_hash")
         let extra = AnkerProtocol.tlv(0xA3, Data([0x01, 0x03]))
                   + AnkerProtocol.tlv(0xA4, Data([0x04]) + u32LE(UInt32(pictureId)))
                   + AnkerProtocol.tlv(0xA5, Data([0x04]) + u32LE(hash))
@@ -455,7 +534,8 @@ final class BLEManager: NSObject, ObservableObject {
                     try? await Task.sleep(nanoseconds: 30_000_000)
                 }
             }
-            self.screensaverStatus = "上传完成，充电器屏幕应切换为该图（无 ACK 确认，看屏幕为准）"
+            self.screensaverEnabled = true
+            self.screensaverStatus = "上传完成，屏保已开启，充电器屏幕应切换为该图（看屏幕为准）"
             self.logLine("屏保上传发送完毕")
         }
     }
@@ -496,6 +576,21 @@ final class BLEManager: NSObject, ObservableObject {
                 } else {
                     modePending = false
                     modeStatus = String(format: "设备拒绝模式写入（0x%04X 状态 0x%02X）", Int(cmd), Int(st))
+                }
+            }
+            if cmd == 0x021D {
+                let st = payload.first ?? 0xFF
+                logLine(String(format: "协议 ACK 0x021D 状态=0x%02X", Int(st)))
+                protocolStatus = st == 0 ? "已保存，设备已接受（ACK 0x00）"
+                    : String(format: "设备拒绝协议写入（状态 0x%02X）", Int(st))
+            }
+            if cmd == 0x021F {
+                let st = payload.first ?? 0xFF
+                logLine(String(format: "屏保 ACK 0x021F 状态=0x%02X", Int(st)))
+                if st == 0 || st == 0x11 {
+                    screensaverStatus = screensaverEnabled ? "屏保已开启" : "屏保已关闭"
+                } else {
+                    screensaverStatus = String(format: "设备拒绝屏保开关（状态 0x%02X）", Int(st))
                 }
             }
             if cmd == 0x020A || cmd == 0x020B {
@@ -552,7 +647,15 @@ final class BLEManager: NSObject, ObservableObject {
         if cmd == 0x021D {
             logLine("protocolSwitch ACK: \(tlvs.map { String(format: "%02X", $0.key) + "=" + $0.value.hexString }.sorted().joined(separator: " "))")
         }
+        // E1 屏保状态结构体：[flags, type, id LE16, …]，type=3 自定义屏保开启
+        if let e1 = unwrapBytes(tlvs[0xE1]), e1.count >= 4 {
+            screensaverEnabled = e1[1] != 0
+        }
         totalWatts = ports.reduce(0) { $0 + $1.watts }
+        if tlvs[0xA5] != nil {
+            powerHistory.append(PowerSample(date: Date(), total: totalWatts, ports: ports.map(\.watts)))
+            if powerHistory.count > 90 { powerHistory.removeFirst(powerHistory.count - 90) }
+        }
     }
 }
 
