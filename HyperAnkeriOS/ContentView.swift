@@ -177,6 +177,7 @@ struct AppBackgroundView: View {
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
                         .opacity(1 - min(max(backgroundTransparency, 0), 1))
+                        .allowsHitTesting(false)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -1427,6 +1428,7 @@ struct LabView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
+                        .allowsHitTesting(false)
                         
                 }
                 VStack(alignment: .leading) {
