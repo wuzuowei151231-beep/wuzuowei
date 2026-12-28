@@ -1480,11 +1480,23 @@ struct LabView: View {
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
+    @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
     @State private var backgroundMessage = ""
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(text: "灵动岛")
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("灵动岛功率显示")
+                    Spacer()
+                    Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan)
+                        .liquidGlass()
+                }
+                Text("打开后连接充电器即上岛，显示总功率；断开自动下岛。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }.officialCard()
             SectionTitle(text: "外观")
             VStack(alignment: .leading, spacing: 14) {
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)

@@ -11,6 +11,10 @@
 		BB0000000000000000000003 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* Protocol.swift */; };
 		BB0000000000000000000005 /* AnkerAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* AnkerAccount.swift */; };
 		BB0000000000000000000006 /* ChargerImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000006 /* ChargerImage.swift */; };
+		BB0000000000000000000007 /* ChargerActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000007 /* ChargerActivity.swift */; };
+		BB0000000000000000000008 /* ChargerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000008 /* ChargerWidget.swift */; };
+		BB0000000000000000000009 /* ChargerActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000009 /* ChargerActivity.swift */; };
+		BB0000000000000000000010 /* HyperAnkerWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000002 /* HyperAnkerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 /* Begin PBXFileReference section */
 		AA0000000000000000000000 /* HyperAnkeriOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HyperAnkeriOSApp.swift; sourceTree = "<group>"; };
@@ -21,9 +25,14 @@
 		AA0000000000000000000006 /* ChargerImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerImage.swift; sourceTree = "<group>"; };
 		AA0000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Info.plist; sourceTree = "<group>"; };
 		CC0000000000000000000001 /* HyperAnkeriOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HyperAnkeriOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000007 /* ChargerActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerActivity.swift; sourceTree = "<group>"; };
+		AA0000000000000000000008 /* ChargerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerWidget.swift; sourceTree = "<group>"; };
+		AA0000000000000000000009 /* ChargerActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerActivity.swift; sourceTree = "<group>"; };
+		AA0000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CC0000000000000000000002 /* HyperAnkerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HyperAnkerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 /* Begin PBXGroup section */
-		DD0000000000000000000001 = {isa = PBXGroup; children = (DD0000000000000000000002, DD0000000000000000000003); sourceTree = "<group>"; };
+		DD0000000000000000000001 = {isa = PBXGroup; children = (DD0000000000000000000002, DD0000000000000000000004, DD0000000000000000000003); sourceTree = "<group>"; };
 		DD0000000000000000000002 /* HyperAnkeriOS */ = {isa = PBXGroup; children = (
 				AA0000000000000000000000 /* HyperAnkeriOSApp.swift */,
 				AA0000000000000000000001 /* ContentView.swift */,
@@ -32,11 +41,17 @@
 				AA0000000000000000000005 /* AnkerAccount.swift */,
 				AA0000000000000000000006 /* ChargerImage.swift */,
 				AA0000000000000000000004 /* Info.plist */,
+				AA0000000000000000000007 /* ChargerActivity.swift */,
 			); path = HyperAnkeriOS; sourceTree = "<group>"; };
-		DD0000000000000000000003 /* Products */ = {isa = PBXGroup; children = (CC0000000000000000000001); name = Products; sourceTree = "<group>"; };
+		DD0000000000000000000004 /* HyperAnkerWidget */ = {isa = PBXGroup; children = (
+				AA0000000000000000000008 /* ChargerWidget.swift */,
+				AA0000000000000000000009 /* ChargerActivity.swift */,
+				AA0000000000000000000010 /* Info.plist */,
+			); path = HyperAnkerWidget; sourceTree = "<group>"; };
+		DD0000000000000000000003 /* Products */ = {isa = PBXGroup; children = (CC0000000000000000000001, CC0000000000000000000002); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 /* Begin PBXNativeTarget section */
-		EE0000000000000000000001 /* HyperAnkeriOS */ = {isa = PBXNativeTarget; buildConfigurationList = FF0000000000000000000002; buildPhases = (EE0000000000000000000002); buildRules = (); dependencies = (); name = HyperAnkeriOS; productName = HyperAnkeriOS; productReference = CC0000000000000000000001; productType = "com.apple.product-type.application"; };
+		EE0000000000000000000001 /* HyperAnkeriOS */ = {isa = PBXNativeTarget; buildConfigurationList = FF0000000000000000000002; buildPhases = (EE0000000000000000000002, EE0000000000000000000004); buildRules = (); dependencies = (EE0000000000000000000005); name = HyperAnkeriOS; productName = HyperAnkeriOS; productReference = CC0000000000000000000001; productType = "com.apple.product-type.application"; };
 		EE0000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 				BB0000000000000000000000 /* HyperAnkeriOSApp.swift in Sources */,
 				BB0000000000000000000001 /* ContentView.swift in Sources */,
@@ -44,18 +59,30 @@
 				BB0000000000000000000003 /* Protocol.swift in Sources */,
 				BB0000000000000000000005 /* AnkerAccount.swift in Sources */,
 				BB0000000000000000000006 /* ChargerImage.swift in Sources */,
+				BB0000000000000000000007 /* ChargerActivity.swift in Sources */,
 			); runOnlyForDeploymentPostprocessing = 0; };
+		EE0000000000000000000003 /* HyperAnkerWidget */ = {isa = PBXNativeTarget; buildConfigurationList = FF0000000000000000000004; buildPhases = (EE0000000000000000000006); buildRules = (); dependencies = (); name = HyperAnkerWidget; productName = HyperAnkerWidget; productReference = CC0000000000000000000002; productType = "com.apple.product-type.app-extension"; };
+		EE0000000000000000000006 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				BB0000000000000000000008 /* ChargerWidget.swift in Sources */,
+				BB0000000000000000000009 /* ChargerActivity.swift in Sources */,
+			); runOnlyForDeploymentPostprocessing = 0; };
+		EE0000000000000000000004 /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (BB0000000000000000000010); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		EE0000000000000000000005 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = EE0000000000000000000003; targetProxy = EE0000000000000000000007; };
+		EE0000000000000000000007 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = FF0000000000000000000001; proxyType = 1; remoteGlobalIDString = EE0000000000000000000003; remoteInfo = HyperAnkerWidget; };
 /* End PBXNativeTarget section */
 /* Begin PBXProject section */
-		FF0000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {EE0000000000000000000001 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = FF0000000000000000000003; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = DD0000000000000000000001; productRefGroup = DD0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (EE0000000000000000000001); };
+		FF0000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {EE0000000000000000000001 = {CreatedOnToolsVersion = 16.0; }; EE0000000000000000000003 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = FF0000000000000000000003; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = DD0000000000000000000001; productRefGroup = DD0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (EE0000000000000000000001, EE0000000000000000000003); };
 /* End PBXProject section */
 /* Begin XCBuildConfiguration section */
 		GG0000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = HyperAnkeriOS/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = HyperAnker; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.hyperanker.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
 		GG0000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = HyperAnkeriOS/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = HyperAnker; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.hyperanker.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		GG0000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = HyperAnkerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.hyperanker.ios.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		GG0000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = HyperAnkerWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.hyperanker.ios.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
 /* End XCBuildConfiguration section */
 /* Begin XCConfigurationList section */
 		FF0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (GG0000000000000000000001, GG0000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		FF0000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (GG0000000000000000000001, GG0000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		FF0000000000000000000004 = {isa = XCConfigurationList; buildConfigurations = (GG0000000000000000000003, GG0000000000000000000004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = FF0000000000000000000001;

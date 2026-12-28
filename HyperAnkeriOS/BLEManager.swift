@@ -1,4 +1,5 @@
 import Foundation
+import ActivityKit
 import CoreBluetooth
 import CryptoKit
 import Combine
@@ -189,6 +190,7 @@ final class BLEManager: NSObject, ObservableObject {
         ports = (1...3).map { PortState(id: $0) }
         powerHistory = []
         screensaverStatus = ""; screensaverUploading = false
+        endLiveActivity()
     }
     private func startConnectTimeout() {
         connectTimer?.invalidate()
@@ -718,6 +720,27 @@ final class BLEManager: NSObject, ObservableObject {
         }
     }
 
+    // MARK: 灵动岛
+    private var liveActivity: Activity<ChargerActivityAttributes>? = nil
+    private func updateLiveActivity(total: Double) {
+        guard UserDefaults.standard.bool(forKey: "live_activity_enabled") else {
+            if liveActivity != nil { endLiveActivity() }
+            return
+        }
+        let state = ChargerActivityAttributes.ContentState(totalWatts: total, portWatts: ports.map(\.watts))
+        if let liveActivity {
+            Task { await liveActivity.update(ActivityContent(state: state, staleDate: nil)) }
+        } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+            liveActivity = try? Activity.request(attributes: ChargerActivityAttributes(name: "Anker Prime"),
+                                                 content: ActivityContent(state: state, staleDate: nil))
+        }
+    }
+    private func endLiveActivity() {
+        guard let liveActivity else { return }
+        self.liveActivity = nil
+        Task { await liveActivity.end(nil, dismissalPolicy: .immediate) }
+    }
+
     // MARK: receiving
     private var rxBuffer = Data()
     private func handleNotify(_ data: Data) {
@@ -851,6 +874,7 @@ final class BLEManager: NSObject, ObservableObject {
         totalWatts = ports.reduce(0) { $0 + $1.watts }
         if tlvs[0xA5] != nil {
             powerHistory.append(PowerSample(date: Date(), total: totalWatts, ports: ports.map(\.watts), volts: ports.map(\.volts), amps: ports.map(\.amps)))
+            updateLiveActivity(total: totalWatts)
             if powerHistory.count > 90 { powerHistory.removeFirst(powerHistory.count - 90) }
         }
     }
