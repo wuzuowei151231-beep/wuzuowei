@@ -24,7 +24,11 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var log: [String] = []
     @Published var userId: String = UserDefaults.standard.string(forKey: "user_id") ?? ""
 
-    private var central: CBCentralManager!
+    private var central: CBCentralManager?
+    @Published var scanning = false
+    private var handshakeStarted = false
+    private var pendingReconnect = false
+    private var connecting = false
     private var peripheral: CBPeripheral?
     private var writeChar: CBCharacteristic?
     private var crypto = SessionCrypto.initial
@@ -32,20 +36,66 @@ final class BLEManager: NSObject, ObservableObject {
     private var handshakeStep = 0
     private var pollTimer: Timer?
 
-    override init() { super.init(); central = CBCentralManager(delegate: self, queue: nil) }
+    override init() {
+        super.init()
+        // queue: nil = 主队列，delegate 回调都在主线程
+        central = CBCentralManager(delegate: self, queue: nil)
+        if userId.isEmpty { userId = KeychainStore.load("user_id") ?? "" }
+    }
+
+    /// 登录成功后用真实身份重新握手（原版行为）
+    func applyLogin(userId newId: String) {
+        userId = newId
+        UserDefaults.standard.set(newId, forKey: "user_id")
+        if connected || connecting {
+            pendingReconnect = true
+            disconnect()
+        }
+    }
+    func applyLogout() {
+        userId = ""
+        UserDefaults.standard.removeObject(forKey: "user_id")
+        authenticated = false
+    }
 
     func logLine(_ s: String) { log.insert(s, at: 0); if log.count > 200 { log.removeLast() } }
 
     func scan() {
-        devices = []; status = "扫描中…"
-        central.scanForPeripherals(withServices: [CBUUID(string: AnkerProtocol.advUUID),
-                                                  CBUUID(string: AnkerProtocol.serviceUUID)], options: nil)
+        guard let central else { status = "蓝牙未就绪"; return }
+        switch central.state {
+        case .poweredOn:
+            devices = []; scanning = true; status = "扫描中…"
+            central.scanForPeripherals(withServices: [CBUUID(string: AnkerProtocol.advUUID),
+                                                      CBUUID(string: AnkerProtocol.serviceUUID)], options: nil)
+        case .unauthorized:
+            status = "缺少蓝牙权限，请在系统设置中开启"
+        case .poweredOff:
+            status = "蓝牙已关闭"
+        default:
+            status = "蓝牙未就绪，请稍候再试"
+        }
     }
+    func stopScan() { central?.stopScan(); scanning = false }
     func connect(_ p: CBPeripheral) {
-        peripheral = p; p.delegate = self; status = "连接中…"
-        central.stopScan(); central.connect(p)
+        guard let central, central.state == .poweredOn else { status = "蓝牙未开启"; return }
+        guard !connecting, p.state == .disconnected else { return }
+        connecting = true; handshakeStarted = false
+        peripheral = p; p.delegate = self; status = "正在连接充电器…"
+        UserDefaults.standard.set(p.identifier.uuidString, forKey: "last_peripheral")
+        stopScan(); central.connect(p)
     }
-    func disconnect() { if let p = peripheral { central.cancelPeripheralConnection(p) } }
+    func connectLast() {
+        guard let central, central.state == .poweredOn,
+              let idStr = UserDefaults.standard.string(forKey: "last_peripheral"),
+              let uuid = UUID(uuidString: idStr),
+              let p = central.retrievePeripherals(withIdentifiers: [uuid]).first else {
+            status = "没有可自连的充电器（尚未连接过），请扫描后连接"; return
+        }
+        connect(p)
+    }
+    func disconnect() {
+        if let p = peripheral { central?.cancelPeripheralConnection(p) }
+    }
 
     // MARK: sending
     func send(command: UInt16, tlvPayload: Data, encrypted: Bool = true) {
@@ -70,6 +120,8 @@ final class BLEManager: NSObject, ObservableObject {
 
     // MARK: modern handshake (commands from APK Ls01/Lig1 + public reverse notes)
     private func startHandshake() {
+        guard !handshakeStarted else { return } // 多个 service 回调只握手一次
+        handshakeStarted = true
         crypto = .initial; handshakeStep = 0; authenticated = false
         status = "加密会话握手中…"
         // 0x0001 connect, A1=timestamp, A2=user placeholder uuid text (anonymous)
@@ -121,8 +173,8 @@ final class BLEManager: NSObject, ObservableObject {
                  + AnkerProtocol.tlv(0xA3, AnkerProtocol.authPassword))
         case 0x0027:
             authenticated = userId.count == 40
-            status = authenticated ? "已连接 · 已认证" : "已连接 · 匿名只读（约60s可能断开）"
-            connected = true
+            status = authenticated ? "已连接，实时数据正常。" : "已连接但未通过账号身份认证：仅显示只读数据，充电器约 60 秒会断开。"
+            connected = true; connecting = false
             startPolling()
         default: break
         }
@@ -134,6 +186,8 @@ final class BLEManager: NSObject, ObservableObject {
             Task { @MainActor in self?.send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data())) }
         }
     }
+
+    func refresh() { if connected { send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data())) } }
 
     // MARK: controls (command IDs from APK)
     func setPort(_ index: Int, on: Bool) { // 0x0207
@@ -219,7 +273,15 @@ final class BLEManager: NSObject, ObservableObject {
 
 extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        Task { @MainActor in if central.state == .poweredOn { self.scan() } else { self.status = "蓝牙未开启" } }
+        // 不自动扫描，避免一打开 App 就触发蓝牙权限/扫描；等用户点「扫描设备」
+        Task { @MainActor in
+            switch central.state {
+            case .poweredOn: if !self.connected && !self.scanning { self.status = "未连接" }
+            case .unauthorized: self.status = "缺少蓝牙权限，请在系统设置中开启"
+            case .poweredOff: self.status = "蓝牙已关闭"; self.scanning = false
+            default: break
+            }
+        }
     }
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                                     advertisementData: [String: Any], rssi RSSI: NSNumber) {
@@ -228,8 +290,25 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         peripheral.discoverServices([CBUUID(string: AnkerProtocol.serviceUUID)])
     }
+    nonisolated func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        Task { @MainActor in
+            self.connecting = false; self.connected = false
+            self.status = "连接失败：\(error?.localizedDescription ?? "未知错误")"
+        }
+    }
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        Task { @MainActor in self.connected = false; self.status = "已断开"; self.pollTimer?.invalidate() }
+        Task { @MainActor in
+            self.connected = false; self.connecting = false; self.handshakeStarted = false
+            self.authenticated = false; self.writeChar = nil
+            self.pollTimer?.invalidate()
+            if self.pendingReconnect {
+                self.pendingReconnect = false
+                self.status = "登录成功，正在用真实身份重新握手"
+                self.connect(peripheral)
+            } else {
+                self.status = "已断开"
+            }
+        }
     }
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         for s in peripheral.services ?? [] { peripheral.discoverCharacteristics(nil, for: s) }
@@ -240,7 +319,7 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
                 if ch.uuid == CBUUID(string: AnkerProtocol.writeUUID) { self.writeChar = ch }
                 if ch.uuid == CBUUID(string: AnkerProtocol.notifyUUID) { peripheral.setNotifyValue(true, for: ch) }
             }
-            if self.writeChar != nil { self.startHandshake() } else { self.status = "未找到写入特征" }
+            if self.writeChar != nil { self.startHandshake() } else { self.status = "未找到写入特征"; self.connecting = false }
         }
     }
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {

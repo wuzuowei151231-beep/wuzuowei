@@ -19,8 +19,8 @@ enum AnkerProtocol {
     static let authPassword = Data(hex: "b092f8a4e3f8268d7b0dc9d5d3e8d0b9d10dedbd")
 
     static func tlv(_ tag: UInt8, _ value: Data) -> Data {
-        precondition(value.count < 256)
-        return Data([tag, UInt8(value.count)]) + value
+        let v = value.prefix(255)
+        return Data([tag, UInt8(v.count)]) + v
     }
     static func tlvU8(_ tag: UInt8, _ v: UInt8) -> Data { tlv(tag, Data([v])) }
     static func tlvTimestamp() -> Data {
@@ -92,8 +92,7 @@ struct SessionCrypto {
 extension Data {
     init(hex: String) {
         var d = Data(); var idx = hex.startIndex
-        while idx < hex.endIndex {
-            let next = hex.index(idx, offsetBy: 2)
+        while let next = hex.index(idx, offsetBy: 2, limitedBy: hex.endIndex) {
             d.append(UInt8(hex[idx..<next], radix: 16) ?? 0); idx = next
         }
         self = d
