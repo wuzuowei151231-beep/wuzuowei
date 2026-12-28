@@ -289,7 +289,14 @@ struct SingleSeriesChart: View {
     var amps: [Double]? = nil
     @State private var selectedDate: Date?
 
-    var maxValue: Double { fixedMax ?? max(20, (values.max() ?? 0) * 1.2) }
+    var maxValue: Double {
+        // 动态轴：从小档起步，超过就升档，降下来跟着降；fixedMax 是封顶
+        let cap = fixedMax ?? 200
+        let peak = min(values.max() ?? 0, cap)
+        let tiers: [Double] = unit == "W" ? [30, 50, 80, 120, 160, 200]
+            : unit == "A" ? [2, 4, 7] : [12, 20, 28]
+        return tiers.first { peak <= $0 * 0.92 } ?? cap
+    }
     var clampedValues: [Double] { values.map { min(max($0, 0), maxValue) } }
     var selectedIndex: Int {
         guard let selectedDate, !samples.isEmpty else { return max(samples.count - 1, 0) }
