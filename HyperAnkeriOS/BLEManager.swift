@@ -857,7 +857,13 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
         // 不自动扫描，避免一打开 App 就触发蓝牙权限/扫描；等用户点「扫描设备」
         Task { @MainActor in
             switch central.state {
-            case .poweredOn: if !self.connected && !self.scanning && !self.connecting { self.status = "未连接" }
+            case .poweredOn:
+                if !self.connected && !self.scanning && !self.connecting {
+                    // 打开 App 自动连接上次的充电器
+                    if UserDefaults.standard.string(forKey: "last_peripheral") != nil {
+                        self.connectLast()
+                    } else { self.status = "未连接" }
+                }
             case .unauthorized:
                 self.resetConnectionState(); self.scanning = false
                 self.status = "缺少蓝牙权限，请在系统设置中开启"
