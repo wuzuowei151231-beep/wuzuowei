@@ -922,11 +922,12 @@ struct SettingsView: View {
                                         .background(Theme.cyan.opacity(0.15), in: Capsule())
                                 }
                                 Button { ble.connectLast() } label: {
-                                    Text("连接上次设备")
+                                    Text("恢复连接")
                                         .frame(maxWidth: .infinity).padding(.vertical, 8)
                                         .background(Theme.cyan.opacity(0.15), in: Capsule())
                                 }
                             }.buttonStyle(.plain).foregroundStyle(Theme.cyan)
+                            .padding(.horizontal, 28)
                             if !ble.devices.isEmpty {
                                 Menu("选择设备") {
                                     ForEach(ble.devices, id: \.identifier) { d in
@@ -941,6 +942,7 @@ struct SettingsView: View {
                                         .padding(.horizontal, 18).padding(.vertical, 8)
                                         .background(Theme.cyan.opacity(0.15), in: Capsule())
                                 }.buttonStyle(.plain).foregroundStyle(Theme.cyan)
+                            .padding(.horizontal, 28)
                                 Spacer()
                             }
                         }
