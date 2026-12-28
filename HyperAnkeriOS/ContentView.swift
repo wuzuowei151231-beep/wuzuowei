@@ -159,7 +159,7 @@ struct OfficialCardModifier: ViewModifier {
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
 struct AppBackgroundView: View {
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
-    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
+    @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @Environment(\.colorScheme) var scheme
     var body: some View {
@@ -176,7 +176,7 @@ struct AppBackgroundView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(min(max(backgroundOpacity, 0), 1))
+                        .opacity(1 - min(max(backgroundTransparency, 0), 1))
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -1370,7 +1370,7 @@ struct LabView: View {
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
     @State private var showBackgroundPicker = false
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
-    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
+    @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @State private var backgroundMessage = ""
 
@@ -1379,10 +1379,7 @@ struct LabView: View {
             VStack(alignment: .leading, spacing: 14) {
             SectionTitle(text: "外观")
             VStack(alignment: .leading, spacing: 14) {
-                GlassToggleRow(title: "自定义背景图片", isOn: Binding(
-                    get: { backgroundEnabled },
-                    set: { backgroundEnabled = $0
-                           if $0 && backgroundOpacity <= 0.01 { backgroundOpacity = 1 } }))
+                GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
                 Button { showBackgroundPicker = true } label: {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
@@ -1399,10 +1396,10 @@ struct LabView: View {
                         
                 }
                 VStack(alignment: .leading) {
-                    Text("背景透明度 \(Int(backgroundOpacity * 100))%")
-                    Slider(value: $backgroundOpacity, in: 0...1, step: 0.01)
+                    Text("背景透明度 \(backgroundEnabled ? Int(backgroundTransparency * 100) : 0)%")
+                    Slider(value: $backgroundTransparency, in: 0.01...1, step: 0.01)
                         .tint(Theme.cyan)
-                    Text("开启后整页全屏背景，100% 背景完全显示，关掉开关完全不显示").font(.caption).foregroundStyle(.secondary)
+                    Text("总开关打开可调透明度 1%–100%，关掉完全不透明").font(.caption).foregroundStyle(.secondary)
                 }.disabled(!backgroundEnabled)
             }.officialCard()
             VStack(alignment: .leading, spacing: 12) {
@@ -1425,7 +1422,6 @@ struct LabView: View {
         .pageBackground()
         .navigationTitle("实验室功能").navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            if backgroundOpacity <= 0.01 { backgroundOpacity = 1 }
             if backgroundImageData.isEmpty {
                 let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("custom_background.jpg")
@@ -1441,8 +1437,7 @@ struct LabView: View {
                    let jpeg = Self.backgroundJPEG(img) {
                     backgroundImageData = jpeg
                     backgroundEnabled = true
-                    if backgroundOpacity <= 0.01 { backgroundOpacity = 1 }
-                    backgroundMessage = "背景已更换"
+                            backgroundMessage = "背景已更换"
                 } else {
                     backgroundMessage = "图片读取失败，换一张试试"
                 }
