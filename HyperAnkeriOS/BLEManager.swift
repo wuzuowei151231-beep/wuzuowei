@@ -185,6 +185,10 @@ final class BLEManager: NSObject, ObservableObject {
         rxBuffer = Data(); privateKey = nil
         pollTimer?.invalidate(); pollTimer = nil
         connectTimer?.invalidate(); connectTimer = nil
+        // 断开即清零：端口、曲线、屏保状态不残留旧数据
+        ports = (1...3).map { PortState(id: $0) }
+        powerHistory = []
+        screensaverStatus = ""; screensaverUploading = false
     }
     private func startConnectTimeout() {
         connectTimer?.invalidate()
