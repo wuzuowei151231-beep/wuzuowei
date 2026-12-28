@@ -888,7 +888,8 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
             case .poweredOn:
                 if !self.connected && !self.scanning && !self.connecting {
                     // 打开 App 自动连接上次的充电器
-                    if UserDefaults.standard.string(forKey: "last_peripheral") != nil {
+                    if UserDefaults.standard.bool(forKey: "ble_auto_connect"),
+                       UserDefaults.standard.string(forKey: "last_peripheral") != nil {
                         self.connectLast()
                     } else { self.status = "未连接" }
                 }
@@ -934,11 +935,13 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
             } else if self.userDisconnected {
                 self.userDisconnected = false
                 self.status = "已断开"
-            } else {
+            } else if UserDefaults.standard.bool(forKey: "ble_auto_connect") {
                 // 意外断开：自动重连同一台
                 self.status = "连接断开，正在自动重连…"
                 self.logLine("意外断开，自动重连")
                 self.connect(peripheral)
+            } else {
+                self.status = "已断开"
             }
             self.logLine("断开连接\(error.map { "：\($0.localizedDescription)" } ?? "")")
         }

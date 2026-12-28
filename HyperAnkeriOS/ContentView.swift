@@ -1481,6 +1481,7 @@ struct LabView: View {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
+    @AppStorage("ble_auto_connect") private var bleAutoConnect = true
     @State private var backgroundMessage = ""
 
     var body: some View {
@@ -1495,6 +1496,14 @@ struct LabView: View {
                         .liquidGlass()
                 }
                 Text("打开后连接充电器即上岛，显示总功率；断开自动下岛。")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text("蓝牙自动连接")
+                    Spacer()
+                    Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan)
+                        .liquidGlass()
+                }
+                Text("打开后打开 App 自动连接、意外断开自动重连；关闭后只手动连接。")
                     .font(.caption).foregroundStyle(.secondary)
             }.officialCard()
             SectionTitle(text: "外观")
