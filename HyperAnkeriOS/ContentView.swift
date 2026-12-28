@@ -369,12 +369,28 @@ struct DeviceView: View {
                     }
                     // 实时曲线：单选一个口
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("实时功率曲线").font(.headline)
-                            Spacer()
-                            Picker("端口", selection: $curvePort) {
-                                Text("C1").tag(0); Text("C2").tag(1); Text("C3").tag(2)
-                            }.pickerStyle(.segmented).frame(width: 168)
+                        Text("实时功率曲线").font(.headline)
+                        // C1/C2/C3 三个单独开关按钮，三种颜色，点哪个只显示哪个口的曲线
+                        HStack(spacing: 14) {
+                            ForEach(0..<3, id: \.self) { i in
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.4)) { curvePort = i }
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Circle().fill(curvePort == i ? Color.white : Theme.portColors[i])
+                                            .frame(width: 9, height: 9)
+                                        Text("C\(i + 1)").font(.headline)
+                                    }
+                                    .foregroundStyle(curvePort == i ? Color.white : Theme.portColors[i])
+                                    .frame(maxWidth: .infinity).padding(.vertical, 11)
+                                    .background(curvePort == i ? Theme.portColors[i]
+                                                                : Theme.portColors[i].opacity(0.14),
+                                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(Theme.portColors[i].opacity(curvePort == i ? 0 : 0.45),
+                                                      lineWidth: 1.2))
+                                }.buttonStyle(.plain)
+                            }
                         }
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
