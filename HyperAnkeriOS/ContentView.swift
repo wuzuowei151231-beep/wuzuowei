@@ -266,14 +266,14 @@ struct ChargerHeadView: View {
                     .font(.caption.bold())
                     .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
             }
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 ForEach(ble.ports) { p in
                     VStack(spacing: 2) {
-                        Text("C\(p.id)").font(.title3.bold())
-                        Text(p.plugged ? "已连接" : "未连接").font(.caption)
+                        Text("C\(p.id)").font(.headline.bold())
+                        Text(p.plugged ? "已连接" : "未连接").font(.caption2)
                     }
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).padding(.vertical, 10)
+                    .frame(width: 88).padding(.vertical, 6)
                         .background(p.plugged ? Color.green : Color.gray.opacity(0.55),
                                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
@@ -396,7 +396,7 @@ struct DeviceView: View {
                         SectionTitle(text: "实时曲线")
                         VStack(alignment: .leading, spacing: 12) {
                         // C1/C2/C3 三个单独按钮，点哪个进哪个口的二级曲线图
-                        HStack(spacing: 14) {
+                        HStack(spacing: 10) {
                             ForEach(0..<3, id: \.self) { i in
                                 Button {
                                     curvePort = i
@@ -456,7 +456,7 @@ struct DeviceView: View {
                                         Text("C\(i + 1)")
                                             .font(.title3.bold())
                                             .foregroundStyle(portControlTab == i ? .primary : .secondary)
-                                            .frame(maxWidth: .infinity).padding(.vertical, 10)
+                                            .frame(width: 88).padding(.vertical, 6)
                                             .background(portControlTab == i ? Color(.systemBackground) : Color.clear,
                                                         in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                     }.buttonStyle(.plain)
@@ -621,7 +621,7 @@ struct DetailDataView: View {
                                 Text("C\(i + 1)")
                                     .font(.title3.bold())
                                     .foregroundStyle(port == i ? .primary : .secondary)
-                                    .frame(maxWidth: .infinity).padding(.vertical, 10)
+                                    .frame(width: 88).padding(.vertical, 6)
                                     .background(port == i ? Color(.systemBackground).opacity(0.7) : Color.clear,
                                                 in: RoundedRectangle(cornerRadius: 14))
                             }.buttonStyle(.plain)
@@ -957,13 +957,6 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SectionTitle(text: "连接与账号")
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 10) {
-                            BluetoothIcon(size: 16)
-                                .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
-                            Text(ble.status).font(.subheadline)
-                            Spacer()
-                        }
-                        Divider()
                         NavigationLink { LoginView(ble: ble, account: account) } label: {
                             HStack {
                                 Image(systemName: "person.crop.circle").foregroundStyle(Theme.cyan)
