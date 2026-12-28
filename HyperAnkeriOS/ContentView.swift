@@ -491,7 +491,7 @@ struct DeviceView: View {
                             ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
                                 Button { homeMetric = i } label: {
                                     Text(name)
-                                        .font(.subheadline.bold(homeMetric == i))
+                                        .font(homeMetric == i ? .subheadline.bold() : .subheadline)
                                         .foregroundStyle(homeMetric == i ? .primary : .secondary)
                                         .padding(.horizontal, 22).padding(.vertical, 9)
                                         .background(Color(.systemBackground).opacity(0.55),
