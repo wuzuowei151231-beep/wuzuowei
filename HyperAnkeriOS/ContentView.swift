@@ -387,25 +387,6 @@ struct DeviceView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     ChargerHeadView(ble: ble)
-                    // 总功率栏 → 详细数据二级页
-                    NavigationLink { DetailDataView(ble: ble) } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("总功率").font(.headline).foregroundStyle(.primary)
-                                Text("实时数据").font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            VStack(alignment: .trailing, spacing: 4) {
-                                Text(ble.modeAA.map { "当前模式：\(ModeContentView.modeName(aa: $0, selected: ble.selectedMode))" } ?? "当前模式：--")
-                                    .font(.caption).foregroundStyle(.secondary)
-                                HStack(spacing: 6) {
-                                    Text("\(ble.totalWatts, specifier: "%.1f") W")
-                                        .font(.title2.bold().monospacedDigit()).foregroundStyle(.primary)
-                                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                                }
-                            }
-                        }.officialCard()
-                    }.buttonStyle(.plain)
                     // 端口横排（无液态玻璃）
                     HStack(spacing: 12) {
                         ForEach(ble.ports) { p in
