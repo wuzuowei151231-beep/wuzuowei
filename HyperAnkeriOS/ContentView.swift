@@ -436,6 +436,7 @@ struct DeviceView: View {
                                         : $0.volts.reduce(0, +)
                                 },
                                 color: Theme.cyan, unit: homeMetric == 0 ? "W" : homeMetric == 1 ? "A" : "V",
+                                fixedMax: homeMetric == 1 ? 7 : homeMetric == 2 ? 28 : nil,
                                 volts: ble.powerHistory.map { $0.volts.reduce(0, +) },
                                 amps: ble.powerHistory.map { $0.amps.reduce(0, +) })
                         }
@@ -558,7 +559,7 @@ struct PortCurveView: View {
                     } else {
                         SingleSeriesChart(samples: ble.powerHistory, values: values,
                                           color: Theme.cyan, unit: ["W", "A", "V"][metric],
-                                          fixedMax: metric == 0 ? 160 : nil, height: 240)
+                                          fixedMax: metric == 0 ? 160 : metric == 1 ? 7 : 28, height: 240)
                     }
                     LabeledContent("实时功率", value: "\(String(format: "%.1f", port.watts)) W")
                     LabeledContent("电压 / 电流",
