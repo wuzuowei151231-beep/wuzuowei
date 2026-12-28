@@ -252,7 +252,7 @@ struct ContentView: View {
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
     // 三个接口在充电头图中的位置（相对图中心偏移，图高 258）
-    let portOffsets: [(CGFloat, CGFloat)] = [(-26, 76), (-14, 93), (7, 111)]
+    let portOffsets: [(CGFloat, CGFloat)] = [(-30, 76), (-18, 93), (3, 111)]
 
     var body: some View {
         VStack(spacing: 10) {
@@ -266,7 +266,7 @@ struct ChargerHeadView: View {
                     if i < portOffsets.count {
                         Capsule()
                             .fill(p.plugged ? Theme.cyan : Color.clear)
-                            .frame(width: 19, height: 5)
+                            .frame(width: 15, height: 4.5)
                             .shadow(color: p.plugged ? Theme.cyan : .clear, radius: 7)
                             .offset(x: portOffsets[i].0, y: portOffsets[i].1)
                             .animation(.easeInOut(duration: 0.3), value: p.plugged)
