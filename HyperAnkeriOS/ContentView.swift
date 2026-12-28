@@ -1355,7 +1355,13 @@ struct ScreensaverStyleView: View {
         }
         .pageBackground()
         .navigationTitle("屏保样式").navigationBarTitleDisplayMode(.inline)
-        .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
+        .onAppear {
+            if ble.connected, ble.screensaverStatus.hasPrefix("未连接") { ble.screensaverStatus = "" }
+            if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) }
+        }
+        .onChange(of: ble.connected) { _, now in
+            if now, ble.screensaverStatus.hasPrefix("未连接") { ble.screensaverStatus = "" }
+        }
         .onChange(of: photoItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self),
