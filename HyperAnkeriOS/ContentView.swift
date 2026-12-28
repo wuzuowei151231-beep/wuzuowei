@@ -827,14 +827,19 @@ struct ModeContentView: View {
         }
         .pageBackground()
         .onChange(of: ble.deviceCustomWatts) { _, watts in
-            if let watts, watts.count == 3, editingSlider == nil {
+            // 只在首次读到设备值时同步一次，之后用户改多少都不覆盖
+            if !customSynced, let watts, watts.count == 3 {
                 customWatts = watts.map { Double($0) }
                 customSynced = true
             }
         }
+        .onChange(of: ble.connected) { _, connected in
+            if !connected { customSynced = false }
+        }
         .onAppear {
-            if let watts = ble.deviceCustomWatts, watts.count == 3 {
+            if !customSynced, let watts = ble.deviceCustomWatts, watts.count == 3 {
                 customWatts = watts.map { Double($0) }
+                customSynced = true
             }
         }
         .navigationTitle("充电模式")
