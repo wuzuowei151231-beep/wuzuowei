@@ -760,6 +760,8 @@ final class BLEManager: NSObject, ObservableObject {
                         screensaverStatus = "屏保图片已切换"
                         currentScreensaverId = pendingSelect?.id ?? currentScreensaverId
                     }
+                } else if st == 0x11 {
+                    screensaverStatus = "这张图不在充电器内，正在重新推送…"
                 } else if screensaverStatus.hasPrefix("正在切换") {
                     screensaverStatus = String(format: "设备拒绝切换屏保图片（状态 0x%02X）", Int(st))
                 }
