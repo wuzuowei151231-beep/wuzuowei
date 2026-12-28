@@ -49,6 +49,53 @@ extension View {
 }
 
 
+
+// 深夜/浅夜模式：右上角一键切换，记住选择（默认跟随系统，点一次切深夜，再点切浅夜）
+@MainActor
+final class AppearanceStore: ObservableObject {
+    @Published var dark: Bool? {
+        didSet {
+            if let dark { UserDefaults.standard.set(dark, forKey: "appearance_dark") }
+            else { UserDefaults.standard.removeObject(forKey: "appearance_dark") }
+        }
+    }
+    init() {
+        if UserDefaults.standard.object(forKey: "appearance_dark") != nil {
+            dark = UserDefaults.standard.bool(forKey: "appearance_dark")
+        } else { dark = nil }
+    }
+    var scheme: ColorScheme? { dark.map { $0 ? .dark : .light } }
+    func toggle(current: ColorScheme) {
+        withAnimation(.easeInOut(duration: 0.45)) {
+            dark = !(dark ?? (current == .dark))
+        }
+    }
+}
+
+struct AppearanceToggle: View {
+    @EnvironmentObject var appearance: AppearanceStore
+    @Environment(\.colorScheme) var scheme
+    var isDark: Bool { appearance.dark ?? (scheme == .dark) }
+    var body: some View {
+        Button { appearance.toggle(current: scheme) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: isDark ? "sun.max.fill" : "moon.stars.fill")
+                    .symbolEffect(.bounce, value: isDark)
+                Text(isDark ? "浅夜" : "深夜").font(.caption.bold())
+            }
+            .foregroundStyle(isDark ? Color.yellow : Theme.blue)
+            .padding(.horizontal, 11).padding(.vertical, 7)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(
+                LinearGradient(colors: [Theme.cyan.opacity(0.7), Theme.blue.opacity(0.7)],
+                               startPoint: .leading, endPoint: .trailing), lineWidth: 1))
+            .shadow(color: Theme.cyan.opacity(0.35), radius: 8, y: 3)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isDark ? "切换到浅夜模式" : "切换到深夜模式")
+    }
+}
+
 // 自定义背景统一状态：图片存文件（旧版塞 AppStorage Data，大图同步不可靠，
 // 表现为开关关不掉、换图不生效），开关/透明度存 UserDefaults，
 // 全 App 共用一个 ObservableObject，改了立刻刷新所有页面。
@@ -97,10 +144,17 @@ struct OfficialCardModifier: ViewModifier {
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
 struct AppBackgroundView: View {
     @EnvironmentObject var bg: BackgroundStore
+    @Environment(\.colorScheme) var scheme
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Theme.bg
+                if scheme == .dark {
+                    LinearGradient(colors: [Color(red: 0.03, green: 0.05, blue: 0.09),
+                                            Color(red: 0.06, green: 0.10, blue: 0.16)],
+                                   startPoint: .top, endPoint: .bottom)
+                } else {
+                    Theme.bg
+                }
                 if bg.active, let ui = bg.image {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
@@ -153,6 +207,7 @@ struct ContentView: View {
     @StateObject var ble = BLEManager()
     @StateObject var account = AnkerAccount()
     @StateObject var background = BackgroundStore()
+    @StateObject var appearance = AppearanceStore()
     @State private var tab = 0
     var body: some View {
         ZStack {
@@ -171,6 +226,8 @@ struct ContentView: View {
             .tint(Theme.cyan)
         }
         .environmentObject(background)
+        .environmentObject(appearance)
+        .preferredColorScheme(appearance.scheme)
     }
 }
 
@@ -397,6 +454,7 @@ struct DeviceView: View {
             .pageBackground()
             .navigationTitle("160W Prime Charger")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         }
     }
 }
@@ -690,6 +748,7 @@ struct ModeContentView: View {
         }
         .pageBackground()
         .navigationTitle("充电模式")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 
     func modeIcon(_ name: String, _ color: Color) -> some View {
@@ -859,6 +918,7 @@ struct SettingsView: View {
             }
             .pageBackground()
             .navigationTitle("设置")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         }
     }
 
