@@ -82,7 +82,6 @@ final class BLEManager: NSObject, ObservableObject {
     private var notifyReady = false
     private var pendingServices = 0
     private var suppressDisconnectStatus = false
-    private var manualDisconnect = false
     private var crypto = SessionCrypto.initial
     private var privateKey: P256.KeyAgreement.PrivateKey?
     private var handshakeStep = 0
@@ -145,7 +144,6 @@ final class BLEManager: NSObject, ObservableObject {
         guard !connecting, p.state == .disconnected else { return }
         resetConnectionState()
         suppressDisconnectStatus = false
-        manualDisconnect = false
         connecting = true
         peripheral = p; p.delegate = self; status = "正在连接充电器…"; logLine("开始连接 \(p.name ?? "充电器")")
         UserDefaults.standard.set(p.identifier.uuidString, forKey: "last_peripheral")
@@ -163,7 +161,6 @@ final class BLEManager: NSObject, ObservableObject {
         connect(p)
     }
     func disconnect() {
-        manualDisconnect = true
         if let p = peripheral { central?.cancelPeripheralConnection(p) }
         else { resetConnectionState() }
     }
@@ -352,25 +349,7 @@ final class BLEManager: NSObject, ObservableObject {
         }
     }
 
-    func refresh() { reconcileConnection(); if connected { send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data())) } }
-
-    /// 蓝牙链路还活着但 connected 标记被误清时，按真实链路状态恢复，
-    /// 避免明明连着却显示未连接、不能上传/切换。
-    func reconcileConnection() {
-        guard let p = peripheral, p.state == .connected else { return }
-        if writeChar == nil {
-            // 链路活着但特征被误清：重新发现服务，把写入通道找回来（亮度/上传都靠它）
-            p.delegate = self
-            p.discoverServices([CBUUID(string: AnkerProtocol.serviceUUID)])
-            logLine("链路仍在，重新发现服务恢复写入通道")
-            return
-        }
-        guard !connected else { return }
-        connected = true; connecting = false
-        status = "已连接，实时数据正常。"
-        if pollTimer == nil { startPolling() }
-        logLine("连接状态已按蓝牙链路恢复")
-    }
+    func refresh() { if connected { send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data())) } }
 
     // MARK: controls (command IDs from APK)
     func setPort(_ index: Int, on: Bool) { // 0x0207
@@ -838,17 +817,13 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
         // 不自动扫描，避免一打开 App 就触发蓝牙权限/扫描；等用户点「扫描设备」
         Task { @MainActor in
             switch central.state {
-            case .poweredOn:
-                self.reconcileConnection()
-                if !self.connected && !self.scanning && !self.connecting { self.status = "未连接" }
+            case .poweredOn: if !self.connected && !self.scanning && !self.connecting { self.status = "未连接" }
             case .unauthorized:
                 self.resetConnectionState(); self.scanning = false
                 self.status = "缺少蓝牙权限，请在系统设置中开启"
-            case .poweredOff:
+            case .poweredOff, .resetting:
                 self.resetConnectionState(); self.scanning = false
                 self.status = "蓝牙已关闭"
-            case .resetting:
-                break // 系统蓝牙短暂重置不等于断开，不清连接状态
             default: break
             }
         }
@@ -872,8 +847,6 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         Task { @MainActor in
-            // 旧连接的迟到断开回调不能清掉新连接的状态
-            if let cur = self.peripheral, cur.identifier != peripheral.identifier { return }
             let wasConnecting = self.connecting && !self.connected
             self.resetConnectionState()
             if self.pendingReconnect {
@@ -882,18 +855,12 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
                 self.connect(peripheral)
             } else if self.suppressDisconnectStatus {
                 self.suppressDisconnectStatus = false // 保留 failConnection 的失败提示
-            } else if wasConnecting {
-                self.status = "连接失败：\(error?.localizedDescription ?? "未知错误")"
-            } else if self.manualDisconnect {
-                self.status = "已断开"
+            } else if let error {
+                self.status = wasConnecting
+                    ? "连接失败：\(error.localizedDescription)"
+                    : "已断开：\(error.localizedDescription)"
             } else {
-                // 充电器重新插拔/重启后自动重连：iOS 会在设备重新广播时连上，不设超时
-                self.status = "已断开，正在自动重连…"
-                self.connecting = true
-                self.peripheral = peripheral
-                peripheral.delegate = self
-                self.central?.connect(peripheral)
-                self.logLine("自动重连已挂起，等充电器广播")
+                self.status = "已断开"
             }
             self.logLine("断开连接\(error.map { "：\($0.localizedDescription)" } ?? "")")
         }

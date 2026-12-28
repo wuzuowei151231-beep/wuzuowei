@@ -144,13 +144,46 @@ struct AppearanceToggle: View {
     }
 }
 
+// 自定义背景统一状态：图片存文件（旧版塞 AppStorage Data，大图同步不可靠，
+// 表现为开关关不掉、换图不生效），开关/透明度存 UserDefaults，
+// 全 App 共用一个 ObservableObject，改了立刻刷新所有页面。
+@MainActor
+final class BackgroundStore: ObservableObject {
+    @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled, forKey: "custom_background_enabled") } }
+    @Published var opacity: Double { didSet { UserDefaults.standard.set(opacity, forKey: "custom_background_opacity") } }
+    @Published var image: UIImage?
+    @Published var version = 0
+    private var fileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("custom_background.jpg")
+    }
+    init() {
+        enabled = UserDefaults.standard.bool(forKey: "custom_background_enabled")
+        let o = UserDefaults.standard.double(forKey: "custom_background_opacity")
+        opacity = o == 0 ? 0.9 : o
+        if let data = try? Data(contentsOf: fileURL), let img = UIImage(data: data) {
+            image = img
+        } else if let old = UserDefaults.standard.data(forKey: "custom_background_image"),
+                  let img = UIImage(data: old) {
+            image = img
+            try? old.write(to: fileURL)
+        }
+    }
+    func setImage(jpeg: Data) {
+        try? jpeg.write(to: fileURL, options: .atomic)
+        image = UIImage(data: jpeg)
+        enabled = true
+        version += 1
+    }
+    var active: Bool { enabled && image != nil }
+}
+
 struct OfficialCardModifier: ViewModifier {
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
-    @AppStorage("custom_background_image") private var backgroundImageData = Data()
+    @EnvironmentObject var bg: BackgroundStore
     func body(content: Content) -> some View {
         content.padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemBackground).opacity(backgroundEnabled && !backgroundImageData.isEmpty ? 0.55 : 0.92),
+            .background(Color(.systemBackground).opacity(bg.active ? 0.55 : 0.92),
                         in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.04), radius: 10, y: 3)
     }
@@ -158,9 +191,7 @@ struct OfficialCardModifier: ViewModifier {
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
 struct AppBackgroundView: View {
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
-    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
-    @AppStorage("custom_background_image") private var backgroundImageData = Data()
+    @EnvironmentObject var bg: BackgroundStore
     @Environment(\.colorScheme) var scheme
     var body: some View {
         GeometryReader { geo in
@@ -172,11 +203,12 @@ struct AppBackgroundView: View {
                 } else {
                     Theme.bg
                 }
-                if backgroundEnabled, let ui = UIImage(data: backgroundImageData) {
+                if bg.active, let ui = bg.image {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(min(max(backgroundOpacity, 0), 1))
+                        .opacity(min(max(bg.opacity, 0), 1))
+                        .id(bg.version)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -222,6 +254,7 @@ struct SectionTitle: View {
 struct ContentView: View {
     @StateObject var ble = BLEManager()
     @StateObject var account = AnkerAccount()
+    @StateObject var background = BackgroundStore()
     @StateObject var appearance = AppearanceStore()
     @State private var tab = 0
     var body: some View {
@@ -240,6 +273,7 @@ struct ContentView: View {
             }
             .tint(Theme.cyan)
         }
+        .environmentObject(background)
         .environmentObject(appearance)
         .preferredColorScheme(appearance.scheme)
     }
@@ -249,7 +283,7 @@ struct ContentView: View {
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
     // 三个接口在充电头图中的位置（相对图中心偏移，图高 258）
-    let portOffsets: [(CGFloat, CGFloat)] = [(-35, 75), (-14, 93), (7, 111)]
+    let portOffsets: [(CGFloat, CGFloat)] = [(-48, 74), (-28, 91), (-9, 109)]
 
     var body: some View {
         VStack(spacing: 10) {
@@ -261,10 +295,11 @@ struct ChargerHeadView: View {
                 }
                 ForEach(Array(ble.ports.enumerated()), id: \.offset) { i, p in
                     if i < portOffsets.count {
-                        Capsule()
+                        Circle()
                             .fill(p.plugged ? Theme.cyan : Color.clear)
-                            .frame(width: 19, height: 5)
-                            .shadow(color: p.plugged ? Theme.cyan : .clear, radius: 7)
+                            .frame(width: 13, height: 13)
+                            .shadow(color: p.plugged ? Theme.cyan : .clear, radius: 9)
+                            .overlay(Circle().stroke(Color.white.opacity(p.plugged ? 0.9 : 0), lineWidth: 1))
                             .offset(x: portOffsets[i].0, y: portOffsets[i].1)
                             .animation(.easeInOut(duration: 0.3), value: p.plugged)
                     }
@@ -677,18 +712,13 @@ struct ModeContentView: View {
                 }
                 // 标准模式
                 VStack(alignment: .leading, spacing: 12) {
-                    Button { ble.selectMode(ble.selectedMode == 2 ? 2 : 1) } label: {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 12) {
-                                modeIcon("rectangle.3.group", .purple)
-                                Text("标准模式").font(.title3.bold()).foregroundStyle(.primary)
-                                Spacer()
-                                CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
-                            }
-                            Text("固定分配模式").foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled(!ble.connected || ble.modePending)
+                    HStack(spacing: 12) {
+                        modeIcon("rectangle.3.group", .purple)
+                        Text("标准模式").font(.title3.bold())
+                        Spacer()
+                        CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
+                    }
+                    Text("固定分配模式").foregroundStyle(.secondary)
                     NavigationLink { StandardModeView(ble: ble) } label: {
                         HStack {
                             Text(ble.selectedMode == 2 ? "C1端口优先" : "双笔电模式")
@@ -705,22 +735,13 @@ struct ModeContentView: View {
                 }.officialCard()
                 // 自定义模式
                 VStack(alignment: .leading, spacing: 12) {
-                    Button {
-                        ble.applyCustomSplit(profile: 1, autoExit: false,
-                                             watts: customWatts.map { Int($0) })
-                    } label: {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 12) {
-                                modeIcon("slider.horizontal.3", .orange)
-                                Text("自定义模式").font(.title3.bold()).foregroundStyle(.primary)
-                                Spacer()
-                                CheckCircle(checked: ble.selectedMode == 3)
-                            }
-                            Text("此模式允许为每个端口设置个性化输出功率。").foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
+                    HStack(spacing: 12) {
+                        modeIcon("slider.horizontal.3", .orange)
+                        Text("自定义模式").font(.title3.bold())
+                        Spacer()
+                        CheckCircle(checked: ble.selectedMode == 3)
+                    }
+                    Text("此模式允许为每个端口设置个性化输出功率。").foregroundStyle(.secondary)
                     HStack(alignment: .center) {
                         Text("充电").font(.headline)
                         Spacer()
@@ -894,19 +915,13 @@ struct SettingsView: View {
                         }.buttonStyle(.plain)
                         if !ble.connected {
                             HStack(spacing: 12) {
-                                Button {
+                                Button(ble.scanning ? "停止扫描" : "扫描设备") {
                                     if ble.scanning { ble.stopScan() } else { ble.scan() }
-                                } label: {
-                                    Text(ble.scanning ? "停止扫描" : "扫描设备")
-                                        .frame(maxWidth: .infinity).frame(height: 36)
                                 }
-                                Button { ble.connectLast() } label: {
-                                    Text("连接上次设备")
-                                        .frame(maxWidth: .infinity).frame(height: 36)
-                                }
-                            }
-                            .buttonStyle(.bordered).tint(Theme.cyan)
-                            .frame(maxWidth: .infinity)
+                                .frame(maxWidth: .infinity)
+                                Button("连接上次设备") { ble.connectLast() }
+                                    .frame(maxWidth: .infinity)
+                            }.buttonStyle(.bordered).tint(Theme.cyan)
                             if !ble.devices.isEmpty {
                                 Menu("选择设备") {
                                     ForEach(ble.devices, id: \.identifier) { d in
@@ -915,11 +930,9 @@ struct SettingsView: View {
                                 }.buttonStyle(.bordered).tint(Theme.cyan)
                             }
                         } else {
-                            HStack {
-                                Button("断开连接", role: .destructive) { ble.disconnect() }
-                                    .buttonStyle(.bordered)
-                                Spacer()
-                            }
+                            Button("断开连接", role: .destructive) { ble.disconnect() }
+                                .frame(maxWidth: .infinity)
+                                .buttonStyle(.bordered)
                         }
                     }.officialCard()
 
@@ -1001,7 +1014,6 @@ struct BrightnessView: View {
         .padding(16)
         .pageBackground()
         .navigationTitle("屏幕亮度").navigationBarTitleDisplayMode(.inline)
-        .onAppear { ble.reconcileConnection() }
     }
 }
 
@@ -1356,14 +1368,7 @@ struct ScreensaverStyleView: View {
         }
         .pageBackground()
         .navigationTitle("屏保样式").navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            ble.reconcileConnection()
-            if ble.connected, ble.screensaverStatus.hasPrefix("未连接") { ble.screensaverStatus = "" }
-            if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) }
-        }
-        .onChange(of: ble.connected) { _, now in
-            if now, ble.screensaverStatus.hasPrefix("未连接") { ble.screensaverStatus = "" }
-        }
+        .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
         .onChange(of: photoItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self),
@@ -1388,40 +1393,39 @@ struct LabView: View {
     @ObservedObject var ble: BLEManager
     @State private var showLog = false
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
-    @AppStorage("custom_background_opacity") private var backgroundOpacity = 0.9
-    @AppStorage("custom_background_image") private var backgroundImageData = Data()
+    @EnvironmentObject var bg: BackgroundStore
     @State private var backgroundMessage = ""
+    @State private var showBackgroundPicker = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
             SectionTitle(text: "外观")
             VStack(alignment: .leading, spacing: 14) {
-                GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
-                PhotosPicker(selection: $backgroundPhotoItem, matching: .images) {
-                    Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
+                GlassToggleRow(title: "自定义背景图片", isOn: $bg.enabled)
+                Button { showBackgroundPicker = true } label: {
+                    Label(bg.image == nil ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .background(Theme.cyan, in: Capsule())
-                }
+                }.buttonStyle(.plain)
                 if !backgroundMessage.isEmpty {
                     Text(backgroundMessage).font(.caption).foregroundStyle(Theme.cyan)
                 }
-                if let ui = UIImage(data: backgroundImageData) {
+                if let ui = bg.image {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
                         
                 }
                 VStack(alignment: .leading) {
-                    Text("背景透明度 \(Int((1 - backgroundOpacity) * 100))%")
+                    Text("背景透明度 \(Int((1 - bg.opacity) * 100))%")
                     Slider(value: Binding(
-                        get: { 1 - backgroundOpacity },
-                        set: { backgroundOpacity = 1 - $0 }), in: 0...1, step: 0.01)
+                        get: { 1 - bg.opacity },
+                        set: { bg.opacity = 1 - $0 }), in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
                     Text("开启后整页全屏背景，数值越大背景越淡").font(.caption).foregroundStyle(.secondary)
-                }.disabled(!backgroundEnabled)
+                }.disabled(!bg.enabled)
             }.officialCard()
             VStack(alignment: .leading, spacing: 12) {
                 Button(showLog ? "隐藏日志" : "显示协议日志") { showLog.toggle() }
@@ -1442,14 +1446,14 @@ struct LabView: View {
         }
         .pageBackground()
         .navigationTitle("实验室功能").navigationBarTitleDisplayMode(.inline)
+        .photosPicker(isPresented: $showBackgroundPicker, selection: $backgroundPhotoItem, matching: .images)
         .onChange(of: backgroundPhotoItem) { _, item in
             guard let item else { return }
             Task { @MainActor in
                 if let data = try? await item.loadTransferable(type: Data.self),
                    let img = UIImage(data: data),
                    let jpeg = Self.backgroundJPEG(img) {
-                    backgroundImageData = jpeg
-                    backgroundEnabled = true
+                    bg.setImage(jpeg: jpeg)
                     backgroundMessage = "背景已更换"
                 } else {
                     backgroundMessage = "图片读取失败，换一张试试"
