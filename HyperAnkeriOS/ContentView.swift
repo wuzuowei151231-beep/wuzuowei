@@ -734,7 +734,7 @@ struct ModeContentView: View {
                 }
                 // AI 模式 2.0
                 modeCard(icon: "cpu", iconColor: Theme.cyan, title: "AI模式2.0",
-                         desc: "持续监测所有端口的剩余功率，并每两分钟重新分配，以实现效率的最大化。",
+                         desc: "",
                          checked: ble.selectedMode == 0) {
                     ble.selectMode(0)
                 }
@@ -748,8 +748,6 @@ struct ModeContentView: View {
                                 Spacer()
                                 CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
                             }
-                            Text("固定分配模式").foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(!ble.connected || ble.modePending)
                     NavigationLink { StandardModeView(ble: ble) } label: {
@@ -779,7 +777,6 @@ struct ModeContentView: View {
                                 Spacer()
                                 CheckCircle(checked: ble.selectedMode == 3)
                             }
-                            Text("此模式允许为每个端口设置个性化输出功率。").foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
@@ -883,8 +880,10 @@ struct ModeContentView: View {
                     Spacer()
                     CheckCircle(checked: checked)
                 }
-                Text(desc).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !desc.isEmpty {
+                    Text(desc).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }.officialCard()
         }
         .buttonStyle(.plain)
@@ -945,8 +944,10 @@ struct StandardModeView: View {
                     Spacer()
                     CheckCircle(checked: ble.selectedMode == selection)
                 }
-                Text(desc).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !desc.isEmpty {
+                    Text(desc).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 Text(allocation).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.officialCard()
