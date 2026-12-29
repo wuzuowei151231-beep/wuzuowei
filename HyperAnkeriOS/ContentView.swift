@@ -1677,6 +1677,7 @@ struct LabView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
+                        .opacity(1 - min(max(backgroundTransparency, 0), 1))
                         .allowsHitTesting(false)
                         
                 }
