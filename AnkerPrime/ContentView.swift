@@ -1457,7 +1457,7 @@ struct ScreensaverStyleView: View {
     @State private var pickedImage: UIImage? = nil
     @State private var selectedCloudId: Int? = { let v = UserDefaults.standard.integer(forKey: "selected_screensaver_id"); return v == 0 ? nil : v }()
     @State private var localGallery: [Data] = (UserDefaults.standard.array(forKey: "local_screensavers") as? [Data]) ?? []
-    @State private var selectedLocal: Data? = UserDefaults.standard.data(forKey: "selected_local_screensaver")
+    @State private var selectedLocal: Data? = nil
 
     var current: AnkerAccount.CloudScreensaver? {
         account.cloudGallery.first { $0.id == (selectedCloudId ?? ble.currentScreensaverId) }
