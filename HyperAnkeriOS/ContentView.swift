@@ -332,12 +332,21 @@ struct ChargerHeadView: View {
                         .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
                 }
             }
-            HStack(spacing: 6) {
-                BluetoothIcon(size: 15)
-                Text(ble.connected ? "已连接" : "未连接")
-                    .font(.caption.bold())
-                    .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
-            }
+            HStack {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.up").font(.caption.bold())
+                    Text("输出").font(.caption.bold())
+                }.foregroundStyle(Theme.cyan)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.gray.opacity(0.12), in: Capsule())
+                Spacer()
+                HStack(spacing: 4) {
+                    BluetoothIcon(size: 15)
+                    Text(ble.connected ? "已连接" : "未连接").font(.caption.bold())
+                }.foregroundStyle(ble.connected ? Theme.cyan : .secondary)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.gray.opacity(0.12), in: Capsule())
+            }.padding(.horizontal, 4)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
