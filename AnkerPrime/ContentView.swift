@@ -157,7 +157,6 @@ struct AppearanceToggle: View {
 
 struct OfficialCardModifier: ViewModifier {
     @AppStorage("card_opacity") private var cardOpacity = 0.55
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @ViewBuilder func body(content: Content) -> some View {
@@ -183,7 +182,6 @@ struct OfficialCardModifier: ViewModifier {
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
 struct AppBackgroundView: View {
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @Environment(\.colorScheme) var scheme
@@ -197,7 +195,7 @@ struct AppBackgroundView: View {
                 } else {
                     Theme.bg
                 }
-                if backgroundEnabled, let ui = UIImage(data: backgroundImageData) {
+                if let ui = UIImage(data: backgroundImageData) {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
@@ -1071,7 +1069,6 @@ struct SettingsView: View {
     @ObservedObject var account: AnkerAccount
     @AppStorage("screen_off_level") private var screenOffLevel = 0
     @AppStorage("screen_direction") private var direction = 1
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
@@ -1308,7 +1305,6 @@ struct ScreenOffView: View {
 struct RotationView: View {
     @ObservedObject var ble: BLEManager
     @AppStorage("screen_direction") private var direction = 1
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
@@ -1711,7 +1707,6 @@ struct LabView: View {
     @State private var showLog = false
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
     @State private var showBackgroundPicker = false
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
@@ -1812,7 +1807,7 @@ struct LabView: View {
                 }
                 }
             }.officialCard()
-            .animation(.easeInOut(duration: 0.25), value: backgroundEnabled)
+            
             .animation(.easeInOut(duration: 0.25), value: showLog)
             }.padding(16)
         }
@@ -1833,7 +1828,7 @@ struct LabView: View {
                    let img = UIImage(data: data),
                    let jpeg = Self.backgroundJPEG(img) {
                     backgroundImageData = jpeg
-                    backgroundEnabled = true
+                    
                             backgroundMessage = "背景已更换"
                 } else {
                     backgroundMessage = "图片读取失败，换一张试试"
