@@ -28,12 +28,12 @@ extension View {
     // 液态玻璃：iOS 26+ 系统 glassEffect，低版本毛玻璃胶囊
     @ViewBuilder func liquidGlass(active: Bool = true) -> some View {
         if !active {
-            self.padding(.horizontal, 12).padding(.vertical, 8)
+            self.padding(.horizontal, 6).padding(.vertical, 1)
         } else if #available(iOS 26.0, *) {
-            self.padding(.horizontal, 12).padding(.vertical, 8)
+            self.padding(.horizontal, 6).padding(.vertical, 1)
                 .glassEffect(.regular.interactive(), in: Capsule())
         } else {
-            self.padding(.horizontal, 12).padding(.vertical, 8)
+            self.padding(.horizontal, 6).padding(.vertical, 1)
                 .background(.ultraThinMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
         }
