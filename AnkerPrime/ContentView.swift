@@ -1112,7 +1112,7 @@ struct SettingsView: View {
                     SectionTitle(text: "连接与账号")
                     VStack(alignment: .leading, spacing: 12) {
                         NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
-                            HStack {
+                            HStack(spacing: 12) {
                                 Image(systemName: "person.crop.circle").foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
                                 Text("Anker 账号").foregroundStyle(.primary)
                                 Spacer()
@@ -1124,7 +1124,7 @@ struct SettingsView: View {
                         Button {
                             withAnimation(.easeInOut(duration: 0.25)) { showConnectMenu.toggle() }
                         } label: {
-                            HStack {
+                            HStack(spacing: 12) {
                                 Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
                                 Text("连接设备").foregroundStyle(.primary)
                                 Spacer()
@@ -1236,7 +1236,7 @@ struct SettingsView: View {
 
     @ViewBuilder func settingsGroup<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         let base = VStack(spacing: 0) { content() }
-            .padding(.horizontal, 18).padding(.vertical, 6)
+            .padding(.horizontal, 12).padding(.vertical, 6)
             .frame(maxWidth: .infinity)
         if #available(iOS 26.0, *) {
             base.background(
