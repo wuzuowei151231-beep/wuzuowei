@@ -472,7 +472,15 @@ struct DeviceView: View {
                         }
                     }.officialCard()
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(ifacePort == 0 ? "Total Output" : "C\(ifacePort) Output").foregroundStyle(.secondary)
+                        HStack {
+                            Text(ifacePort == 0 ? "总功率" : "C\(ifacePort) 功率").foregroundStyle(.secondary)
+                            Spacer()
+                            Button("总功率") { ifacePort = 0 }
+                                .font(.subheadline.bold())
+                                .foregroundStyle(ifacePort == 0 ? .white : Theme.cyan)
+                                .padding(.horizontal, 14).padding(.vertical, 6)
+                                .background(ifacePort == 0 ? Theme.cyan : Theme.cyan.opacity(0.15), in: Capsule())
+                        }
                         Text(homeMetric == 0 ? "\(ifacePort == 0 ? ble.totalWatts : ble.ports[ifacePort - 1].watts, specifier: "%.1f") W"
                              : homeMetric == 1 ? "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.amps } : ble.ports[ifacePort - 1].amps, specifier: "%.1f") A"
                              : "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.volts } : ble.ports[ifacePort - 1].volts, specifier: "%.1f") V")
