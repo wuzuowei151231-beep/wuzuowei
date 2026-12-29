@@ -1147,7 +1147,7 @@ struct SettingsView: View {
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
                                 }
-                            }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 28)
+                            }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 20)
                             if ble.scanning {
                                 Text("扫描中…").font(.caption).foregroundStyle(.secondary)
                             }
@@ -1168,7 +1168,7 @@ struct SettingsView: View {
                                         .padding(.horizontal, 8).padding(.vertical, 4)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
-                                }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 28)
+                                }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 20)
                                 Spacer()
                             }
                         }
