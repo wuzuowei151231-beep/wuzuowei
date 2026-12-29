@@ -164,8 +164,10 @@ struct OfficialCardModifier: ViewModifier {
         let base = content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
         if #available(iOS 26.0, *) {
-            base
-                .glassEffect(.regular.tint((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity)).interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            base.background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
+            )
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
@@ -238,7 +240,7 @@ struct SlideSegmented: View {
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
                         Text(name)
-                            .font(big ? .headline
+                            .font(big ? .title3.bold()
                                       : .subheadline.weight(selection == i ? .bold : .regular))
                             .foregroundStyle(selection == i ? .primary : .secondary)
                             .frame(width: w, height: big ? 48 : 42)
@@ -291,7 +293,7 @@ struct CheckCircle: View {
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+        Text(text).font(.title3.weight(.medium)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -413,7 +415,7 @@ struct SingleSeriesChart: View {
             if samples.count >= 2, selectedIndex < values.count {
                 // 官方样式青色读数牌
                 Text("\(values[selectedIndex], specifier: "%.1f") \(unit)")
-                    .font(.headline.bold().monospacedDigit())
+                    .font(.title3.bold().bold().monospacedDigit())
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 8))
@@ -479,12 +481,12 @@ struct DeviceView: View {
                         ForEach(ble.ports) { p in
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
-                                        .font(.headline.bold()).foregroundStyle(.white)
+                                        .font(.title3.bold().bold()).foregroundStyle(.white)
                                         .padding(.horizontal, 18).padding(.vertical, 5)
                                         .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
                                                     in: Capsule())
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
-                                        .font(.headline.monospacedDigit()).foregroundStyle(.primary)
+                                        .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
                                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
@@ -498,7 +500,7 @@ struct DeviceView: View {
                             Text(homeMetric == 0 ? "\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W"
                                  : homeMetric == 1 ? "\(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f") A"
                                  : "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f") V")
-                                .font(.title2.bold().monospacedDigit())
+                                .font(.title.bold().monospacedDigit())
                             SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                             if ble.powerHistory.count < 2 {
                                 Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
@@ -556,7 +558,7 @@ struct DeviceView: View {
                                     ble.setPort(portControlTab, on: !p.enabled)
                                 } label: {
                                     Image(systemName: "power")
-                                        .font(.headline).foregroundStyle(.white)
+                                        .font(.title3.bold()).foregroundStyle(.white)
                                         .frame(width: 44, height: 44)
                                         .background(ble.ports[portControlTab].enabled ? Theme.cyan : Color.gray.opacity(0.5),
                                                     in: Circle())
