@@ -110,6 +110,10 @@ struct ChargeRecordListView: View {
                     }.font(.subheadline)
                     Divider()
                 }
+                if !records.isEmpty {
+                    Button("清除全部记录", role: .destructive) { UserDefaults.standard.removeObject(forKey: "charge_records"); records = [] }
+                        .frame(maxWidth: .infinity)
+                }
             }.padding(16).officialCard().padding(16)
         }
         .pageBackground()
