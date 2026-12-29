@@ -613,6 +613,7 @@ final class BLEManager: NSObject, ObservableObject {
         pendingSelect = (pictureId, hash, imageURL, retried)
         currentScreensaverId = pictureId
         UserDefaults.standard.set(pictureId, forKey: "selected_screensaver_id")
+        UserDefaults.standard.removeObject(forKey: "selected_local_screensaver")
         UserDefaults.standard.set(pictureId, forKey: "screensaver_id")
         UserDefaults.standard.set(Int(hash), forKey: "screensaver_hash")
         screensaverStatus = "正在切换屏保图片…"
