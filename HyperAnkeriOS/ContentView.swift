@@ -1078,6 +1078,8 @@ struct SettingsView: View {
     @ObservedObject var account: AnkerAccount
     @AppStorage("screen_off_level") private var screenOffLevel = 0
     @AppStorage("screen_direction") private var direction = 1
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
 
@@ -1315,6 +1317,8 @@ struct ScreenOffView: View {
 struct RotationView: View {
     @ObservedObject var ble: BLEManager
     @AppStorage("screen_direction") private var direction = 1
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
     @AppStorage("auto_rotate") private var gyro = false
