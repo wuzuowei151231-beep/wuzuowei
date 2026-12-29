@@ -199,18 +199,40 @@ struct AppBackgroundView: View {
 
 
 
-// 开关液态玻璃边光：顶部高光 + 底部暗边，立体感
-extension View {
-    func glassEdge() -> some View {
-        self.overlay(
-            Capsule().stroke(
-                LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25),
-                                        .black.opacity(0.18), .black.opacity(0.35)],
-                               startPoint: .top, endPoint: .bottom),
-                lineWidth: 1.2)
-            .allowsHitTesting(false)
-        )
-        .shadow(color: .black.opacity(0.15), radius: 3, y: 1.5)
+// 液态玻璃开关：浅色玻璃轨道（无刻度线），开启变蓝，滑钮保持系统椭圆
+struct FluidToggle: View {
+    @Binding var isOn: Bool
+    @State private var stretch: CGFloat = 1
+    var body: some View {
+        Button {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.58)) { isOn.toggle() }
+            stretch = 1.35
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.42)) { stretch = 1 }
+        } label: {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(LinearGradient(colors: isOn ? [Color(red: 0.25, green: 0.55, blue: 0.98),
+                                                          Color(red: 0.10, green: 0.42, blue: 0.92)]
+                                                       : [Color(red: 0.94, green: 0.96, blue: 0.99),
+                                                          Color(red: 0.88, green: 0.91, blue: 0.96)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .overlay(Capsule().stroke(Color(red: 0.72, green: 0.80, blue: 0.92).opacity(0.65), lineWidth: 1))
+                    .shadow(color: Color(red: 0.55, green: 0.65, blue: 0.85).opacity(0.25), radius: 5, y: 2)
+                Capsule()
+                    .fill(RadialGradient(colors: [.white, Color(red: 0.92, green: 0.95, blue: 0.99)],
+                                         center: .topLeading, startRadius: 2, endRadius: 28))
+                    .overlay(Capsule().stroke(Color(red: 0.70, green: 0.82, blue: 0.96).opacity(0.7), lineWidth: 0.8))
+                    .overlay(alignment: .top) {
+                        Capsule().fill(Color.white.opacity(0.9))
+                            .frame(width: 16, height: 5).padding(.top, 3).blur(radius: 1.2)
+                    }
+                    .frame(width: 34 * stretch, height: 28)
+                    .shadow(color: Color(red: 0.45, green: 0.60, blue: 0.90).opacity(0.30), radius: 4, y: 2)
+                    .padding(2)
+            }
+            .frame(width: 58, height: 32)
+            .contentShape(Capsule())
+        }.buttonStyle(.plain)
     }
 }
 
@@ -221,7 +243,7 @@ struct GlassToggleRow: View {
         HStack {
             Text(title)
             Spacer()
-            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan).glassEdge()
+            FluidToggle(isOn: $isOn)
         }
     }
 }
@@ -1061,7 +1083,7 @@ struct LoginCardView: View {
             HStack {
                 Text("保持登录")
                 Spacer()
-                Toggle("", isOn: $keepLogin).labelsHidden().tint(Theme.cyan).glassEdge()
+                FluidToggle(isOn: $keepLogin)
             }
             if !account.loggedIn {
                 Button(account.busy ? "登录中…" : "登录") {
@@ -1730,13 +1752,13 @@ struct LabView: View {
                 HStack {
                     Text("灵动岛功率显示")
                     Spacer()
-                    Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan).glassEdge()
+                    FluidToggle(isOn: $liveActivityEnabled)
                 }
                 Divider()
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
-                    Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan).glassEdge()
+                    FluidToggle(isOn: $bleAutoConnect)
                 }
                 Divider()
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
@@ -1790,7 +1812,7 @@ struct LabView: View {
                 HStack {
                     Text("运行日志")
                     Spacer()
-                    Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan).glassEdge()
+                    FluidToggle(isOn: $showLog)
                 }
                 if showLog {
                     HStack {
