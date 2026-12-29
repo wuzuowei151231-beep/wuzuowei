@@ -228,7 +228,7 @@ struct SlideSegmented: View {
                 Group {
                     if #available(iOS 26.0, *) {
                         Capsule()
-                            .fill(Color.white.opacity(0.25))
+                            .fill(Color.clear)
                             .glassEffect(.clear.interactive(), in: Capsule())
                     } else {
                         Capsule()
