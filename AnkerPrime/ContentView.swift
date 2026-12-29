@@ -97,7 +97,7 @@ struct AppearanceToggle: View {
                             ? [Color(red: 0.02, green: 0.03, blue: 0.07), Color(red: 0.08, green: 0.10, blue: 0.18)]
                             : [Color(red: 0.93, green: 0.94, blue: 0.96), Color(red: 0.85, green: 0.89, blue: 0.94)],
                         startPoint: .leading, endPoint: .trailing))
-                    .overlay(Capsule().strokeBorder(.white.opacity(isDark ? 0.25 : 0.7), lineWidth: 0.8))
+                    
                     .shadow(color: isDark ? Theme.cyan.opacity(0.45) : .black.opacity(0.12),
                             radius: isDark ? 10 : 5, y: 3)
                 // 星点（深夜）
@@ -160,7 +160,7 @@ struct OfficialCardModifier: ViewModifier {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @ViewBuilder func body(content: Content) -> some View {
-        let base = content.padding(18)
+        let base = content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
         if #available(iOS 26.0, *) {
             base.background(
@@ -472,7 +472,7 @@ struct DeviceView: View {
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
                                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
-                                .frame(maxWidth: .infinity).padding(.vertical, 18)
+                                .frame(maxWidth: .infinity).padding(.vertical, 6)
                         }
                     }.officialCard()
                     // 实时数据（官方样式）：标题行点进详细数据，卡片总输出 + 网格曲线
@@ -486,7 +486,7 @@ struct DeviceView: View {
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                            }.padding(16).contentShape(Rectangle())
+                            }.padding(8).contentShape(Rectangle())
                         }.buttonStyle(.plain).officialCard()
                         VStack(alignment: .leading, spacing: 8) {
                             Text("总输出").foregroundStyle(.secondary)
