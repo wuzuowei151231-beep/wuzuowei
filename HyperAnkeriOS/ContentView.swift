@@ -1205,13 +1205,18 @@ struct SettingsView: View {
         }
     }
 
-    func settingsGroup<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 0) { content() }
+    @ViewBuilder func settingsGroup<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        let base = VStack(spacing: 0) { content() }
             .padding(.horizontal, 18).padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .background(Color(.systemBackground).opacity(0.55),
-                        in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .shadow(color: .black.opacity(0.04), radius: 10, y: 3)
+        if #available(iOS 26.0, *) {
+            base.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
+        } else {
+            base.background(.ultraThinMaterial,
+                            in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
+        }
     }
 
     func settingsRow<Destination: View>(_ title: String, icon: String, value: String,
