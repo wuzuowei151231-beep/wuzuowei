@@ -1002,6 +1002,8 @@ struct SettingsView: View {
     @ObservedObject var account: AnkerAccount
     @AppStorage("screen_off_level") private var screenOffLevel = 0
     @AppStorage("screen_direction") private var direction = 1
+    @State private var showConnectMenu = false
+    @State private var showLoginSheet = false
 
     var screenOffText: String { ["30秒", "1分钟", "5分钟", "30分钟", "12小时"][min(max(screenOffLevel, 0), 4)] }
     var directionText: String { ["向上", "向左", "向下", "向右"][min(max(direction, 0), 3)] }
@@ -1012,7 +1014,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SectionTitle(text: "连接与账号")
                     VStack(alignment: .leading, spacing: 12) {
-                        NavigationLink { LoginView(ble: ble, account: account) } label: {
+                        Button { showLoginSheet = true } label: {
                             HStack {
                                 Image(systemName: "person.crop.circle").foregroundStyle(Theme.cyan)
                                 Text("Anker 账号").foregroundStyle(.primary)
@@ -1021,6 +1023,20 @@ struct SettingsView: View {
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
                             }.contentShape(Rectangle())
                         }.buttonStyle(.plain)
+                        Divider()
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.25)) { showConnectMenu.toggle() }
+                        } label: {
+                            HStack {
+                                Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(Theme.cyan)
+                                Text("连接设备").foregroundStyle(.primary)
+                                Spacer()
+                                Text(ble.connected ? "已连接" : "未连接").foregroundStyle(.secondary)
+                                Image(systemName: showConnectMenu ? "chevron.down" : "chevron.right")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        if showConnectMenu {
                         if !ble.connected {
                             HStack(spacing: 12) {
                                 Button {
@@ -1053,7 +1069,14 @@ struct SettingsView: View {
                                 Spacer()
                             }
                         }
+                        }
                     }.officialCard()
+                    .sheet(isPresented: $showLoginSheet) {
+                        LoginView(ble: ble, account: account)
+                            .presentationDetents([.medium, .large])
+                            .presentationDragIndicator(.visible)
+                            .presentationCornerRadius(28)
+                    }
 
                     SectionTitle(text: "显示")
                     settingsGroup {
@@ -1176,6 +1199,8 @@ struct ScreenOffView: View {
 struct RotationView: View {
     @ObservedObject var ble: BLEManager
     @AppStorage("screen_direction") private var direction = 1
+    @State private var showConnectMenu = false
+    @State private var showLoginSheet = false
     @AppStorage("auto_rotate") private var gyro = false
     let names = ["向上", "向左", "向下", "向右"]   // 0上 1左 2下 3右
 
