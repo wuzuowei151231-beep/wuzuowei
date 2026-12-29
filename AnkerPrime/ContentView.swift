@@ -157,7 +157,7 @@ struct AppearanceToggle: View {
 
 struct OfficialCardModifier: ViewModifier {
     @AppStorage("card_opacity") private var cardOpacity = 0.55
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @ViewBuilder func body(content: Content) -> some View {
@@ -183,7 +183,7 @@ struct OfficialCardModifier: ViewModifier {
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
 struct AppBackgroundView: View {
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @Environment(\.colorScheme) var scheme
@@ -1071,7 +1071,7 @@ struct SettingsView: View {
     @ObservedObject var account: AnkerAccount
     @AppStorage("screen_off_level") private var screenOffLevel = 0
     @AppStorage("screen_direction") private var direction = 1
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
@@ -1308,7 +1308,7 @@ struct ScreenOffView: View {
 struct RotationView: View {
     @ObservedObject var ble: BLEManager
     @AppStorage("screen_direction") private var direction = 1
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
@@ -1711,7 +1711,7 @@ struct LabView: View {
     @State private var showLog = false
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
     @State private var showBackgroundPicker = false
-    @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_enabled") private var backgroundEnabled = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
@@ -1739,8 +1739,6 @@ struct LabView: View {
                 }
                 }
                 if section == "自定义背景" {
-                GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
-                if backgroundEnabled {
                 Button { showBackgroundPicker = true } label: {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
@@ -1759,7 +1757,7 @@ struct LabView: View {
                         
                 }
                 VStack(alignment: .leading) {
-                    Text("背景透明度 \(backgroundEnabled ? Int(backgroundTransparency * 100) : 0)%")
+                    Text("背景透明度 \(Int(backgroundTransparency * 100))%")
                     Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
@@ -1768,7 +1766,6 @@ struct LabView: View {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
                     Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan)
                     Text("0% 卡片最白，100% 卡片最透").font(.caption).foregroundStyle(.secondary)
-                }
                 }
                 }
                 if section == "主题颜色" {
