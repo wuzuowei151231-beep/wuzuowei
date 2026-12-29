@@ -11,6 +11,8 @@ workflows:
       - name: Build unsigned
         script: |
           set -e
+          mkdir -p HyperAnkeriOS/Assets.xcassets/AppIcon.appiconset
+          base64 -D -i icon.b64 -o HyperAnkeriOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png
           xcodebuild -project HyperAnkeriOS.xcodeproj -target HyperAnkeriOS -configuration Release -sdk iphoneos SYMROOT=$PWD/build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           APP=$(find build -name "*.app" -type d | head -1)
           echo "APP=$APP"
