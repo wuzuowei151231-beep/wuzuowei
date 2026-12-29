@@ -1189,13 +1189,21 @@ struct SettingsView: View {
                         settingsRow("屏保设置", icon: "photo", value: ble.screensaverEnabled ? "已开启" : "已关闭") {
                             ScreensaverSettingsView(ble: ble, account: account)
                         }
+                        Divider()
+                        settingsRow("自定义背景", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "自定义背景") }
+                        Divider()
+                        settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
                     }
 
                     SectionTitle(text: "功能")
                     settingsGroup {
                         settingsRow("协议管理", icon: "bolt.horizontal", value: "") { ProtocolView(ble: ble, account: account) }
                         Divider()
-                        settingsRow("实验室功能", icon: "flask", value: "") { LabView(ble: ble) }
+                        settingsRow("灵动岛功率显示", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛功率显示") }
+                        Divider()
+                        settingsRow("蓝牙自动连接", icon: "antenna.radiowaves.left.and.right", value: "") { LabView(ble: ble, section: "蓝牙自动连接") }
+                        Divider()
+                        settingsRow("运行日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "运行日志") }
                     }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
@@ -1721,6 +1729,7 @@ struct BluetoothIcon: View {
 // MARK: - 实验室功能（外观背景 + 协议日志）
 struct LabView: View {
     @ObservedObject var ble: BLEManager
+    var section: String = "实验室功能"
     @State private var showLog = false
     @State private var backgroundPhotoItem: PhotosPickerItem? = nil
     @State private var showBackgroundPicker = false
@@ -1736,18 +1745,21 @@ struct LabView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 14) {
+                if section == "灵动岛功率显示" {
                 HStack {
                     Text("灵动岛功率显示")
                     Spacer()
                     GlassToggle(isOn: $liveActivityEnabled)
                 }
-                Divider()
+                }
+                if section == "蓝牙自动连接" {
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
                     GlassToggle(isOn: $bleAutoConnect)
                 }
-                Divider()
+                }
+                if section == "自定义背景" {
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
                 if backgroundEnabled {
                 Button { showBackgroundPicker = true } label: {
@@ -1774,7 +1786,8 @@ struct LabView: View {
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
-                Divider()
+                }
+                if section == "主题颜色" {
                 HStack {
                     Text("主题颜色")
                     Spacer()
@@ -1795,7 +1808,7 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "theme_accent_b")
                         }
                 }
-                Divider()
+                if section == "运行日志" {
                 HStack {
                     Text("运行日志")
                     Spacer()
@@ -1813,13 +1826,14 @@ struct LabView: View {
                         Text(line).font(.caption2.monospaced()).textSelection(.enabled)
                     }
                 }
+                }
             }.officialCard()
             .animation(.easeInOut(duration: 0.25), value: backgroundEnabled)
             .animation(.easeInOut(duration: 0.25), value: showLog)
             }.padding(16)
         }
         .pageBackground()
-        .navigationTitle("实验室功能").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(section).navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if backgroundImageData.isEmpty {
                 let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
