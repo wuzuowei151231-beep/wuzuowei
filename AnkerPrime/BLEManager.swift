@@ -427,7 +427,7 @@ final class BLEManager: NSObject, ObservableObject {
         logLine("模式下发 自定义 \(clean)")
         Task { @MainActor in
             var ack: UInt8? = nil
-            for attempt in 0..<2 {
+            for attempt in 0..<3 {
                 let a3 = Data([UInt8(profile), autoExit ? 1 : 0] + clean.map { UInt8($0) })
                 let extra = AnkerProtocol.tlv(0xA2, Data([0x01, 0x02])) + AnkerProtocol.tlv(0xA3, Data([0x04]) + a3)
                 self.clearAck(0x0206); self.send(command: 0x0206, tlvPayload: AnkerProtocol.actionPayload(extra))
@@ -461,7 +461,7 @@ final class BLEManager: NSObject, ObservableObject {
             // 第一步 0x0206
             let modeValue = selection == 0 ? 0 : 1
             var ack: UInt8? = nil
-            for attempt in 0..<2 {
+            for attempt in 0..<3 {
                 self.clearAck(0x0206); self.setMode(modeValue)
                 ack = await self.waitAck(0x0206)
                 if ack != nil { break }
@@ -480,7 +480,7 @@ final class BLEManager: NSObject, ObservableObject {
             if selection == 1 || selection == 2 {
                 let fixed = selection == 1 ? 1 : 0
                 var ack2: UInt8? = nil
-                for attempt in 0..<2 {
+                for attempt in 0..<3 {
                     self.clearAck(0x0205); self.setFixedAllocation(fixed)
                     ack2 = await self.waitAck(0x0205)
                     if ack2 != nil { break }
@@ -533,7 +533,7 @@ final class BLEManager: NSObject, ObservableObject {
         let masks = draftProtocolMasks
         Task { @MainActor in
             var ack: UInt8? = nil
-            for attempt in 0..<2 {
+            for attempt in 0..<3 {
                 self.clearAck(0x021D); self.setProtocolMasks(masks)
                 ack = await self.waitAck(0x021D)
                 if ack != nil { break }
@@ -573,7 +573,7 @@ final class BLEManager: NSObject, ObservableObject {
         logLine("屏保开关 \(on ? "开启" : "关闭") 0x021F A2=\(on ? 1 : 0)")
         Task { @MainActor in
             var ack: UInt8? = nil
-            for attempt in 0..<2 {
+            for attempt in 0..<3 {
                 self.clearAck(0x021F); self.send(command: 0x021F, tlvPayload: self.coverPayload(
                     AnkerProtocol.tlv(0xA2, Data([0x01, on ? 1 : 0]))))
                 ack = await self.waitAck(0x021F)
@@ -728,12 +728,13 @@ final class BLEManager: NSObject, ObservableObject {
     // MARK: 灵动岛
     private var liveActivity: Activity<ChargerActivityAttributes>? = nil
     private func updateLiveActivity(total: Double) {
-        guard UserDefaults.standard.bool(forKey: "live_activity_enabled") else {
+        guard UserDefaults.standard.object(forKey: "live_activity_enabled") == nil || UserDefaults.standard.bool(forKey: "live_activity_enabled") else {
             if liveActivity != nil { endLiveActivity() }
             return
         }
         let d = UserDefaults.standard
         let state = ChargerActivityAttributes.ContentState(totalWatts: total, portWatts: ports.map(\.watts), r: d.object(forKey: "theme_accent_r") == nil ? -1 : d.double(forKey: "theme_accent_r"), g: d.double(forKey: "theme_accent_g"), b: d.double(forKey: "theme_accent_b"))
+        if liveActivity == nil { liveActivity = Activity<ChargerActivityAttributes>.activities.first }
         if let liveActivity {
             Task { await liveActivity.update(ActivityContent(state: state, staleDate: nil)) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {

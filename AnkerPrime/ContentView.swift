@@ -265,7 +265,7 @@ struct GlassToggleRow: View {
         HStack {
             Text(title)
             Spacer()
-            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan)
+            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
         }
     }
 }
@@ -502,7 +502,7 @@ struct DeviceView: View {
                         VStack(spacing: 14) {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
                             HStack {
-                                Text("端口设置").font(.title3)
+                                Text("端口开关").font(.title3)
                                 Spacer()
                                 Menu {
                                     Button("关闭定时") { ble.setCountdown(portControlTab, seconds: 0) }
@@ -529,7 +529,7 @@ struct DeviceView: View {
                                 }.buttonStyle(.plain)
                             }
                             HStack {
-                                Text("线缆信息")
+                                Text("数据线信息")
                                 Spacer()
                                 Text(ble.ports[portControlTab].cableText).foregroundStyle(.secondary)
                             }
@@ -1444,7 +1444,7 @@ struct ScreensaverStyleView: View {
     @State private var pickedImage: UIImage? = nil
     @State private var selectedCloudId: Int? = { let v = UserDefaults.standard.integer(forKey: "selected_screensaver_id"); return v == 0 ? nil : v }()
     @State private var localGallery: [Data] = (UserDefaults.standard.array(forKey: "local_screensavers") as? [Data]) ?? []
-    @State private var selectedLocal: Data? = nil
+    @State private var selectedLocal: Data? = UserDefaults.standard.data(forKey: "selected_local_screensaver")
 
     var current: AnkerAccount.CloudScreensaver? {
         account.cloudGallery.first { $0.id == (selectedCloudId ?? ble.currentScreensaverId) }
@@ -1512,6 +1512,7 @@ struct ScreensaverStyleView: View {
                                 ForEach(localGallery, id: \.self) { jpeg in
                                     Button {
                                         selectedLocal = jpeg; selectedCloudId = nil
+                                        UserDefaults.standard.set(jpeg, forKey: "selected_local_screensaver")
                                         ble.uploadScreensaver(jpeg: jpeg)
                                     } label: {
                                         VStack(spacing: 8) {
@@ -1637,7 +1638,7 @@ struct LabView: View {
     @State private var showBackgroundPicker = false
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
-    @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
+    @AppStorage("live_activity_enabled") private var liveActivityEnabled = true
     @AppStorage("ble_auto_connect") private var bleAutoConnect = true
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @State private var backgroundMessage = ""
