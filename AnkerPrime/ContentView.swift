@@ -1640,7 +1640,7 @@ struct LabView: View {
     @State private var showBackgroundPicker = false
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
-    @AppStorage("live_activity_enabled") private var liveActivityEnabled = true
+    @AppStorage("live_activity_on_v2") private var liveActivityEnabled = true
     @AppStorage("ble_auto_connect") private var bleAutoConnect = true
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @State private var backgroundMessage = ""

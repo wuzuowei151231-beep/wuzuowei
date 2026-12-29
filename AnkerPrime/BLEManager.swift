@@ -728,7 +728,7 @@ final class BLEManager: NSObject, ObservableObject {
     // MARK: 灵动岛
     private var liveActivity: Activity<ChargerActivityAttributes>? = nil
     private func updateLiveActivity(total: Double) {
-        guard UserDefaults.standard.object(forKey: "live_activity_enabled") == nil || UserDefaults.standard.bool(forKey: "live_activity_enabled") else {
+        guard UserDefaults.standard.object(forKey: "live_activity_on_v2") == nil || UserDefaults.standard.bool(forKey: "live_activity_on_v2") else {
             if liveActivity != nil { endLiveActivity() }
             return
         }
