@@ -166,7 +166,7 @@ struct OfficialCardModifier: ViewModifier {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(Color.white.opacity(1 - cardOpacity))
-            ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            )
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
@@ -1213,7 +1213,7 @@ struct SettingsView: View {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(Color.white.opacity(1 - cardOpacity))
-            ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            )
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
