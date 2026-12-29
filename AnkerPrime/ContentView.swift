@@ -156,6 +156,7 @@ struct AppearanceToggle: View {
 }
 
 struct OfficialCardModifier: ViewModifier {
+    @AppStorage("card_opacity") private var cardOpacity = 0.45
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
@@ -165,7 +166,7 @@ struct OfficialCardModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
+                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(cardOpacity))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1065,6 +1066,7 @@ struct LoginCardView: View {
 
 // MARK: - 设置（分组整理：连接与账号 / 显示 / 功能）
 struct SettingsView: View {
+    @AppStorage("card_opacity") private var cardOpacity = 0.45
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
     @AppStorage("screen_off_level") private var screenOffLevel = 0
@@ -1213,7 +1215,7 @@ struct SettingsView: View {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
+                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(cardOpacity))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
