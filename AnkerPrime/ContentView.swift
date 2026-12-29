@@ -1414,7 +1414,9 @@ struct ScreensaverSettingsView: View {
                         HStack {
                             Text("屏保样式").foregroundStyle(.primary)
                             Spacer()
-                            if let current {
+                            if let local = UserDefaults.standard.data(forKey: "selected_local_screensaver"), let ui = UIImage(data: local) {
+                                Image(uiImage: ui).resizable().scaledToFill().frame(width: 84, height: 84).clipped().clipShape(RoundedRectangle(cornerRadius: 20))
+                            } else if let current {
                                 AsyncImage(url: URL(string: current.imageURL)) { img in
                                     img.resizable().scaledToFill()
                                 } placeholder: { Color.gray.opacity(0.3) }
