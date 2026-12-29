@@ -50,25 +50,12 @@ struct LabFeaturesView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     row("充电记录", "插拔时长、峰值、估算电量", $record)
+                    NavigationLink { ChargeRecordListView(ble: ble) } label: {
+                        HStack { Text("查看记录").foregroundStyle(.primary); Spacer(); Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }
+                    }
                     Divider()
                     row("充电动画", "插线时首页充电头发光呼吸", $glow)
                 }.officialCard()
-                if record {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("充电记录").font(.headline)
-                        if records.isEmpty {
-                            Text(ble.totalWatts > 0.5 ? "正在充电 \(String(format: "%.1f", ble.totalWatts))W，拔线后生成记录" : "暂无记录，插线充电后自动记").foregroundStyle(.secondary)
-                        }
-                        ForEach(records.reversed()) { r in
-                            HStack {
-                                Text(r.start, style: .time)
-                                Spacer()
-                                Text("\(Int(r.end.timeIntervalSince(r.start) / 60)) 分钟 · 峰值 \(String(format: "%.0f", r.peak))W · \(String(format: "%.2f", r.energyWh))Wh")
-                                    .foregroundStyle(.secondary)
-                            }.font(.subheadline)
-                        }
-                    }.officialCard()
-                }
             }.padding(16)
         }
         .pageBackground()
@@ -102,5 +89,31 @@ struct AnkerShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: SetModeIntent(), phrases: ["用 \(.applicationName) 切换充电模式"],
                     shortTitle: "切换充电模式", systemImageName: "bolt.fill")
+    }
+}
+
+struct ChargeRecordListView: View {
+    @ObservedObject var ble: BLEManager
+    @State private var records: [ChargeRecord] = LabStore.records
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                if records.isEmpty {
+                    Text(ble.totalWatts > 0.5 ? "正在充电 \(String(format: "%.1f", ble.totalWatts))W，拔线后生成记录" : "暂无记录，插线充电后自动记").foregroundStyle(.secondary)
+                }
+                ForEach(records.reversed()) { r in
+                    HStack {
+                        Text(r.start, style: .time)
+                        Spacer()
+                        Text("\(Int(r.end.timeIntervalSince(r.start) / 60)) 分钟 · 峰值 \(String(format: "%.0f", r.peak))W · \(String(format: "%.2f", r.energyWh))Wh")
+                            .foregroundStyle(.secondary)
+                    }.font(.subheadline)
+                    Divider()
+                }
+            }.padding(16).officialCard().padding(16)
+        }
+        .pageBackground()
+        .navigationTitle("充电记录")
+        .onAppear { records = LabStore.records }
     }
 }
