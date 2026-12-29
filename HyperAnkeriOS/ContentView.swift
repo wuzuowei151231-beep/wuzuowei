@@ -196,7 +196,7 @@ struct AppBackgroundView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(1 - min(max(backgroundTransparency, 0), 1))
+                        .opacity(min(max(backgroundTransparency, 0), 1))
                         .allowsHitTesting(false)
                 }
             }
@@ -1754,7 +1754,7 @@ struct LabView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
-                        .opacity(1 - min(max(backgroundTransparency, 0), 1))
+                        .opacity(min(max(backgroundTransparency, 0), 1))
                         .allowsHitTesting(false)
                         
                 }
@@ -1762,7 +1762,7 @@ struct LabView: View {
                     Text("背景透明度 \(backgroundEnabled ? Int(backgroundTransparency * 100) : 0)%")
                     Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
-                    Text("0% 不透明（背景最浓），100% 纯透明（背景消失）").font(.caption).foregroundStyle(.secondary)
+                    Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
                 Divider()
