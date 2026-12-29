@@ -3,6 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key><string>Anker Prime</string>
+	<key>CFBundleName</key><string>Anker Prime</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>连接安克 Prime 160W 充电器查看功率和控制端口</string>
 	<key>UILaunchStoryboardName</key><string></string>
