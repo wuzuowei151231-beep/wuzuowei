@@ -1085,8 +1085,8 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "person.crop.circle").foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
-                                Text("Anker 账号").foregroundStyle(.primary)
+                                Image(systemName: "person.crop.circle").font(.subheadline).foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
+                                Text("Anker 账号").font(.body).foregroundStyle(.primary)
                                 Spacer()
                                 Text(account.loggedIn ? "已登录" : "未登录").foregroundStyle(.secondary)
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
@@ -1097,8 +1097,8 @@ struct SettingsView: View {
                             withAnimation(.easeInOut(duration: 0.25)) { showConnectMenu.toggle() }
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
-                                Text("连接设备").foregroundStyle(.primary)
+                                Image(systemName: "antenna.radiowaves.left.and.right").font(.subheadline).foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
+                                Text("连接设备").font(.body).foregroundStyle(.primary)
                                 Spacer()
                                 Text(ble.connected ? "已连接" : "未连接").foregroundStyle(.secondary)
                                 Image(systemName: showConnectMenu ? "chevron.down" : "chevron.right")
@@ -1230,7 +1230,7 @@ struct SettingsView: View {
                 Image(systemName: icon)
                     .font(.subheadline).foregroundStyle(Theme.cyan)
                     .frame(width: 32, height: 32)
-                Text(title).foregroundStyle(.primary)
+                Text(title).font(.body).foregroundStyle(.primary)
                 Spacer()
                 if !value.isEmpty { Text(value).foregroundStyle(.secondary) }
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
