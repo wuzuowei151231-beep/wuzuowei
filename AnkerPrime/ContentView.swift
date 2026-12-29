@@ -200,7 +200,7 @@ struct AppBackgroundView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(1)
+                        .opacity(min(max(backgroundTransparency, 0), 1))
                         .allowsHitTesting(false)
                 }
             }
