@@ -996,6 +996,71 @@ struct StandardModeView: View {
     }
 }
 
+
+// 登录悬浮弹窗卡片（带保持登录开关）
+struct LoginCardView: View {
+    @ObservedObject var ble: BLEManager
+    @ObservedObject var account: AnkerAccount
+    var onClose: () -> Void
+    @AppStorage("keep_login") private var keepLogin = true
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Anker 账号").font(.title3.bold())
+                Spacer()
+                Button { onClose() } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3).foregroundStyle(.secondary)
+                }.buttonStyle(.plain)
+            }
+            Text(account.loggedIn ? "已登录 · 区域 CN" : "未登录（匿名只读）")
+                .font(.subheadline).foregroundStyle(.secondary)
+            if !account.loggedIn {
+                TextField("手机号（Anker 账号）", text: $account.phone)
+                    .keyboardType(.phonePad).textContentType(.telephoneNumber)
+                    .padding(12).background(Color(.secondarySystemGroupedBackground).opacity(0.7),
+                                            in: RoundedRectangle(cornerRadius: 12))
+                HStack {
+                    TextField("短信验证码", text: $account.code)
+                        .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                        .padding(12).background(Color(.secondarySystemGroupedBackground).opacity(0.7),
+                                                in: RoundedRectangle(cornerRadius: 12))
+                    Button(account.countdown > 0 ? "重新发送（\(account.countdown)s)" : "获取验证码") {
+                        account.sendCode()
+                    }.disabled(account.sendingCode || account.countdown > 0)
+                        .foregroundStyle(Theme.cyan)
+                }
+            }
+            HStack {
+                Text("保持登录")
+                Spacer()
+                FluidToggle(isOn: $keepLogin)
+            }
+            if !account.loggedIn {
+                Button(account.busy ? "登录中…" : "登录") {
+                    account.login { uid in ble.applyLogin(userId: uid); onClose() }
+                }.disabled(account.busy)
+                    .font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).frame(height: 46)
+                    .background(Theme.cyan, in: Capsule())
+                    .buttonStyle(.plain)
+            } else {
+                Button("退出登录", role: .destructive) {
+                    account.logout(); ble.applyLogout(); onClose()
+                }.frame(maxWidth: .infinity)
+            }
+            if !account.message.isEmpty {
+                Text(account.message).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(20)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+            .stroke(Color.white.opacity(0.5), lineWidth: 1))
+        .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
+    }
+}
+
 // MARK: - 设置（分组整理：连接与账号 / 显示 / 功能）
 struct SettingsView: View {
     @ObservedObject var ble: BLEManager
@@ -1071,12 +1136,6 @@ struct SettingsView: View {
                         }
                         }
                     }.officialCard()
-                    .sheet(isPresented: $showLoginSheet) {
-                        LoginView(ble: ble, account: account)
-                            .presentationDetents([.medium, .large])
-                            .presentationDragIndicator(.visible)
-                            .presentationCornerRadius(28)
-                    }
 
                     SectionTitle(text: "显示")
                     settingsGroup {
@@ -1101,6 +1160,19 @@ struct SettingsView: View {
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
             .pageBackground()
+            .overlay {
+                if showLoginSheet {
+                    ZStack {
+                        Color.black.opacity(0.35).ignoresSafeArea()
+                            .onTapGesture { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showLoginSheet = false } }
+                        LoginCardView(ble: ble, account: account) {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showLoginSheet = false }
+                        }
+                        .padding(.horizontal, 24)
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
+                }
+            }
             .navigationTitle("设置")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         }
