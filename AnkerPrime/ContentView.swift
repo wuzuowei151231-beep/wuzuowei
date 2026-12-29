@@ -514,7 +514,7 @@ struct DeviceView: View {
                                         .font(.title3).foregroundStyle(ble.ports[portControlTab].countdownSec > 0 ? .red : .secondary)
                                         .frame(width: 72, height: 40)
                                         .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.secondary.opacity(0.08), in: Capsule())
-                                        .overlay(Capsule().strokeBorder(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.6) : .clear, lineWidth: 1.5))
+                                        .glassEffect(.clear.interactive(), in: Capsule())
                                 }
                                 Button {
                                     let p = ble.ports[portControlTab]
@@ -525,6 +525,7 @@ struct DeviceView: View {
                                         .frame(width: 44, height: 44)
                                         .background(ble.ports[portControlTab].enabled ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.5),
                                                     in: Circle())
+                                        .glassEffect(.clear.interactive(), in: Circle())
                                 }.buttonStyle(.plain)
                             }
                             HStack {
