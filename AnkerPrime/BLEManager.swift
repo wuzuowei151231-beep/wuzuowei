@@ -25,7 +25,7 @@ struct PortState: Identifiable {
     /// AC/AD/AE byte11 充电协议码（对照 Charker ChargingProfile）：6=小米澎湃秒充
     var chargeText: String {
         switch chargeCode {
-        case 0: return "—"
+        case 0: return volts > 5.5 ? "USB PD" : (plugged ? "5V 基础" : "—")
         case 1: return "Apple PD"
         case 2: return "Samsung Fast"
         case 3: return "Samsung Super Fast"
