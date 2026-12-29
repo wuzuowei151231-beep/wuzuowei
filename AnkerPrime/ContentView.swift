@@ -522,10 +522,10 @@ struct DeviceView: View {
                                     Button("3 小时") { ble.setCountdown(portControlTab, seconds: 10800) }
                                 } label: {
                                     Image(systemName: "timer")
-                                        .font(.title3).foregroundStyle(Theme.cyan)
+                                        .font(.title3).foregroundStyle(ble.ports[portControlTab].countdownSec > 0 ? .red : .secondary)
                                         .frame(width: 72, height: 40)
-                                        .background(Theme.cyan.opacity(0.12), in: Capsule())
-                                        .overlay(Capsule().strokeBorder(Theme.cyan, lineWidth: 1.5))
+                                        .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.secondary.opacity(0.08), in: Capsule())
+                                        .overlay(Capsule().strokeBorder(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.6) : .clear, lineWidth: 1.5))
                                 }
                                 Button {
                                     let p = ble.ports[portControlTab]
@@ -534,7 +534,7 @@ struct DeviceView: View {
                                     Image(systemName: "power")
                                         .font(.title3.bold()).foregroundStyle(.white)
                                         .frame(width: 44, height: 44)
-                                        .background(ble.ports[portControlTab].enabled ? Theme.cyan : Color.gray.opacity(0.5),
+                                        .background(ble.ports[portControlTab].enabled ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.5),
                                                     in: Circle())
                                 }.buttonStyle(.plain)
                             }
