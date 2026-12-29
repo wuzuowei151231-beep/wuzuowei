@@ -1002,7 +1002,6 @@ struct LoginCardView: View {
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
     var onClose: () -> Void
-    @AppStorage("keep_login") private var keepLogin = true
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
@@ -1030,11 +1029,6 @@ struct LoginCardView: View {
                     }.disabled(account.sendingCode || account.countdown > 0)
                         .foregroundStyle(Theme.cyan)
                 }
-            }
-            HStack {
-                Text("保持登录")
-                Spacer()
-                Toggle("", isOn: $keepLogin).labelsHidden().tint(Theme.cyan)
             }
             if !account.loggedIn {
                 Button(account.busy ? "登录中…" : "登录") {
@@ -1912,7 +1906,6 @@ struct AccountSettingsView: View {
     @ObservedObject var account: AnkerAccount
     @AppStorage("local_nickname") private var nickname = ""
     @AppStorage("local_avatar") private var avatarData = Data()
-    @AppStorage("keep_login") private var keepLogin = true
     @State private var showLogin = false
     @State private var showNickname = false
     @State private var showPhone = false
@@ -1937,8 +1930,6 @@ struct AccountSettingsView: View {
                     Button { showPhone = true } label: {
                         HStack { Text("电话号码").foregroundStyle(.primary); Spacer(); Text(localPhone.isEmpty ? (account.phone.isEmpty ? "未设置" : account.phone) : localPhone).foregroundStyle(.secondary); Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 14).contentShape(Rectangle())
                     }.buttonStyle(.plain)
-                    Divider()
-                    HStack { Text("保持登录"); Spacer(); Toggle("", isOn: $keepLogin).labelsHidden().tint(Theme.cyan) }.padding(.vertical, 10)
                 }.padding(.horizontal, 16).officialCard()
                 if account.loggedIn {
                     Button("登出", role: .destructive) { account.logout(); ble.applyLogout() }
