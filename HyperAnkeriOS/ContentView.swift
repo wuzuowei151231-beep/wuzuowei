@@ -256,33 +256,6 @@ struct SlideSegmented: View {
 }
 
 
-// 开关：原版样子，未点时带一点液态反射
-struct GlassToggle: View {
-    @Binding var isOn: Bool
-    var body: some View {
-        Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { isOn.toggle() }
-        } label: {
-            ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? Theme.cyan : Color(.systemGray5))
-                    .overlay(alignment: .top) {
-                        Capsule().fill(LinearGradient(colors: [.white.opacity(0.35), .clear],
-                                                      startPoint: .top, endPoint: .bottom))
-                            .frame(height: 14).padding(.horizontal, 6).padding(.top, 2)
-                            .blur(radius: 2)
-                    }
-                Circle().fill(.white)
-                    .overlay(alignment: .top) {
-                        Ellipse().fill(Color.white.opacity(0.9))
-                            .frame(width: 12, height: 5).padding(.top, 3).blur(radius: 1)
-                    }
-                    .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-                    .frame(width: 27, height: 27).padding(2)
-            }.frame(width: 51, height: 31).contentShape(Capsule())
-        }.buttonStyle(.plain)
-    }
-}
-
 struct GlassToggleRow: View {
     let title: String
     @Binding var isOn: Bool
@@ -290,7 +263,7 @@ struct GlassToggleRow: View {
         HStack {
             Text(title)
             Spacer()
-            GlassToggle(isOn: $isOn)
+            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan)
         }
     }
 }
@@ -1065,7 +1038,7 @@ struct LoginCardView: View {
             HStack {
                 Text("保持登录")
                 Spacer()
-                GlassToggle(isOn: $keepLogin)
+                Toggle("", isOn: $keepLogin).labelsHidden().tint(Theme.cyan)
             }
             if !account.loggedIn {
                 Button(account.busy ? "登录中…" : "登录") {
@@ -1749,14 +1722,14 @@ struct LabView: View {
                 HStack {
                     Text("灵动岛功率显示")
                     Spacer()
-                    GlassToggle(isOn: $liveActivityEnabled)
+                    Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan)
                 }
                 }
                 if section == "蓝牙自动连接" {
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
-                    GlassToggle(isOn: $bleAutoConnect)
+                    Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan)
                 }
                 }
                 if section == "自定义背景" {
@@ -1812,7 +1785,7 @@ struct LabView: View {
                 HStack {
                     Text("运行日志")
                     Spacer()
-                    GlassToggle(isOn: $showLog)
+                    Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan)
                 }
                 if showLog {
                     HStack {
