@@ -421,6 +421,11 @@ struct SingleSeriesChart: View {
                 let y = size.height * CGFloat(i) / 10
                 ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) }, with: .color(grid), lineWidth: 0.7)
             }
+            for i in 0...4 {
+                let v = maxValue * Double(i) / 4
+                let y = size.height * (1 - CGFloat(i) / 4)
+                ctx.draw(Text(unit == "W" ? "\(Int(v)) W" : String(format: "%.1f %@", v, unit)).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: size.width - 24, y: y - 6))
+            }
             guard clampedValues.count > 1 else { return }
             var line = Path(); var area = Path()
             for (i, v) in clampedValues.enumerated() {
@@ -457,7 +462,8 @@ struct DeviceView: View {
                         VStack(spacing: 10) {
                             Text("总功率").font(.title3.bold().bold()).foregroundStyle(.white)
                                 .padding(.horizontal, 18).padding(.vertical, 5)
-                                .background(ifacePort == 0 ? Theme.cyan : Color.gray.opacity(0.55), in: Capsule())
+                                .background(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55), in: Capsule())
+                                .overlay(Capsule().stroke(ifacePort == 0 ? Theme.cyan : .clear, lineWidth: 2.5))
                             Text("\(ble.totalWatts, specifier: "%.1f") W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                             Text("\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
@@ -469,8 +475,9 @@ struct DeviceView: View {
                                     Text("C\(p.id)")
                                         .font(.title3.bold().bold()).foregroundStyle(.white)
                                         .padding(.horizontal, 18).padding(.vertical, 5)
-                                        .background(ifacePort == p.id ? Theme.cyan : p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
+                                        .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
                                                     in: Capsule())
+                                        .overlay(Capsule().stroke(ifacePort == p.id ? Theme.cyan : .clear, lineWidth: 2.5))
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
@@ -482,11 +489,6 @@ struct DeviceView: View {
                         }
                     }.officialCard()
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(ifacePort == 0 ? "总功率" : "C\(ifacePort) 功率").foregroundStyle(.secondary)
-                        Text(homeMetric == 0 ? "\(ifacePort == 0 ? ble.totalWatts : ble.ports[ifacePort - 1].watts, specifier: "%.1f") W"
-                             : homeMetric == 1 ? "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.amps } : ble.ports[ifacePort - 1].amps, specifier: "%.1f") A"
-                             : "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.volts } : ble.ports[ifacePort - 1].volts, specifier: "%.1f") V")
-                            .font(.title.bold().monospacedDigit())
                         SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary).frame(height: 180)
