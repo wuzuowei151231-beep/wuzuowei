@@ -1883,14 +1883,17 @@ struct AccountSettingsView: View {
                     Button("登出", role: .destructive) { account.logout(); ble.applyLogout() }
                         .frame(maxWidth: .infinity).frame(height: 50).officialCard()
                 } else {
-                    Button("登录") { showLogin = true }
+                    Button("登录") { showLogin.toggle() }
                         .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
                         .background(Theme.cyan, in: Capsule())
+                }
+                if showLogin {
+                    LoginCardView(ble: ble, account: account) { showLogin = false }
                 }
             }.padding(16)
         }
         .navigationTitle("账户设置")
-        .sheet(isPresented: $showLogin) { LoginCardView(ble: ble, account: account) { showLogin = false }.padding(16) }
+        
         .alert("昵称", isPresented: $showNickname) { TextField("昵称", text: $nickname); Button("好", role: .cancel) {} }
         .alert("电话号码", isPresented: $showPhone) { TextField("电话号码", text: $localPhone).keyboardType(.phonePad); Button("好", role: .cancel) {} }
         .onChange(of: avatarItem) { _, item in
