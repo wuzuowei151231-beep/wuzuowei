@@ -166,7 +166,7 @@ struct OfficialCardModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(1 - cardOpacity))
+                    .fill(Color.white.opacity(1 - cardOpacity))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1215,7 +1215,7 @@ struct SettingsView: View {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(1 - cardOpacity))
+                    .fill(Color.white.opacity(1 - cardOpacity))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
