@@ -333,19 +333,23 @@ struct ChargerHeadView: View {
                 }
             }
             HStack {
+                if ble.ports.reduce(0, { $0 + $1.watts }) > 0.05 {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.up").font(.caption.bold())
                     Text("输出").font(.caption.bold())
                 }.foregroundStyle(Theme.cyan)
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Color.gray.opacity(0.12), in: Capsule())
+                }
                 Spacer()
+                if ble.connected {
                 HStack(spacing: 4) {
                     BluetoothIcon(size: 15)
                     Text(ble.connected ? "已连接" : "未连接").font(.caption.bold())
                 }.foregroundStyle(ble.connected ? Theme.cyan : .secondary)
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Color.gray.opacity(0.12), in: Capsule())
+                }
             }.padding(.horizontal, 4)
         }
         .frame(maxWidth: .infinity)
