@@ -67,7 +67,7 @@ final class BLEManager: NSObject, ObservableObject {
     private var screensaverExpect: Bool? = nil
     private var screensaverGuardUntil: Date = .distantPast
     /// 充电器序列号（广播名 ASHDJW…），云端屏保图库按 sn 查询
-    @Published var currentScreensaverId: Int = 0
+    @Published var currentScreensaverId: Int = UserDefaults.standard.integer(forKey: "selected_screensaver_id")
     @Published var chargerSerial: String = UserDefaults.standard.string(forKey: "charger_serial") ?? ""
     private var screensaverPictureId: Int { UserDefaults.standard.integer(forKey: "screensaver_id") }
     private var screensaverHash: UInt32 { UInt32(UserDefaults.standard.integer(forKey: "screensaver_hash")) }
@@ -610,6 +610,8 @@ final class BLEManager: NSObject, ObservableObject {
         screensaverExpect = true
         screensaverGuardUntil = Date().addingTimeInterval(12)
         pendingSelect = (pictureId, hash, imageURL, retried)
+        currentScreensaverId = pictureId
+        UserDefaults.standard.set(pictureId, forKey: "selected_screensaver_id")
         UserDefaults.standard.set(pictureId, forKey: "screensaver_id")
         UserDefaults.standard.set(Int(hash), forKey: "screensaver_hash")
         screensaverStatus = "正在切换屏保图片…"
@@ -872,7 +874,8 @@ final class BLEManager: NSObject, ObservableObject {
         // 之前拿 type!=0 判开关，导致关了被轮询刷回开启。
         if let e1 = unwrapBytes(tlvs[0xE1]), e1.count >= 4 {
             let deviceOn = e1[0] & 0x80 != 0
-            currentScreensaverId = Int(e1[2]) | (Int(e1[3]) << 8)
+            let deviceId = Int(e1[2]) | (Int(e1[3]) << 8)
+            if currentScreensaverId == 0 { currentScreensaverId = deviceId }
             if let expect = screensaverExpect, Date() < screensaverGuardUntil {
                 if deviceOn == expect {
                     screensaverExpect = nil // 设备已跟上，解除保护
