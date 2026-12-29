@@ -458,7 +458,7 @@ struct DeviceView: View {
                             HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.title3.bold()).foregroundStyle(.primary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 5)
                                 .background(Color.gray.opacity(0.18), in: Capsule())
-                                .modifier(SelectedGlass(selected: ifacePort == 0))
+                                .modifier(SelectedGlass(selected: true))
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                             Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
@@ -472,7 +472,7 @@ struct DeviceView: View {
                                         .frame(maxWidth: .infinity).padding(.vertical, 5)
                                         .background(Color.gray.opacity(0.18),
                                                     in: Capsule())
-                                        .modifier(SelectedGlass(selected: ifacePort == p.id))
+                                        .modifier(SelectedGlass(selected: true))
                                         .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(width: 34, height: 4).offset(y: -1) }
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
