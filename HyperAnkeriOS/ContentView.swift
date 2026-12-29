@@ -1132,17 +1132,17 @@ struct SettingsView: View {
                                     if ble.scanning { ble.stopScan() } else { ble.scan() }
                                 } label: {
                                     Text(ble.scanning ? "停止扫描" : "扫描设备")
-                                        .padding(.horizontal, 14).padding(.vertical, 7)
+                                        .padding(.horizontal, 8).padding(.vertical, 4)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
                                 }
                                 Button { ble.connectLast() } label: {
                                     Text("恢复连接")
-                                        .padding(.horizontal, 14).padding(.vertical, 7)
+                                        .padding(.horizontal, 8).padding(.vertical, 4)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
                                 }
-                            }.buttonStyle(.plain).foregroundStyle(.white)
+                            }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 36)
                             if ble.scanning {
                                 Text("扫描中…").font(.caption).foregroundStyle(.secondary)
                             }
@@ -1160,10 +1160,10 @@ struct SettingsView: View {
                             HStack {
                                 Button { ble.disconnect() } label: {
                                     Text("断开连接")
-                                        .padding(.horizontal, 14).padding(.vertical, 7)
+                                        .padding(.horizontal, 8).padding(.vertical, 4)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
-                                }.buttonStyle(.plain).foregroundStyle(.white)
+                                }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 36)
                                 Spacer()
                             }
                         }
