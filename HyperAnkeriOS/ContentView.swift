@@ -342,7 +342,7 @@ struct SingleSeriesChart: View {
         let cap = fixedMax ?? 200
         let peak = min(values.max() ?? 0, cap)
         let tiers: [Double] = unit == "W" ? [30, 50, 80, 120, 160, 200]
-            : unit == "A" ? [2, 4, 7] : [12, 20, 28]
+            : unit == "A" ? [1, 2, 4, 7] : [5, 10, 15, 20, 28]
         return tiers.first { peak <= $0 * 0.92 } ?? cap
     }
     var clampedValues: [Double] { values.map { min(max($0, 0), maxValue) } }
