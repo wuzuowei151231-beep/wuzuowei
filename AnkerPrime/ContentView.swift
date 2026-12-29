@@ -479,12 +479,16 @@ struct DeviceView: View {
                     // 实时数据（官方样式）：标题行点进详细数据，卡片总输出 + 网格曲线
                     VStack(alignment: .leading, spacing: 10) {
                         NavigationLink { DetailDataView(ble: ble) } label: {
-                            HStack {
-                                Text("实时数据").font(.title3).foregroundStyle(.primary)
+                            HStack(spacing: 12) {
+                                Image(systemName: "chart.xyaxis.line").font(.title3).foregroundStyle(Theme.cyan)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("功率趋势").font(.headline).foregroundStyle(.primary)
+                                    Text("各端口功率、电流、电压详情").font(.caption).foregroundStyle(.secondary)
+                                }
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                            }.contentShape(Rectangle())
-                        }.buttonStyle(.plain)
+                            }.padding(16).contentShape(Rectangle())
+                        }.buttonStyle(.plain).officialCard()
                         VStack(alignment: .leading, spacing: 8) {
                             Text("总输出").foregroundStyle(.secondary)
                             Text(homeMetric == 0 ? "\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W"
