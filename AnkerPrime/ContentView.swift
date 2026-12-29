@@ -330,13 +330,17 @@ struct ContentView: View {
 // MARK: - 充电头造型（用户提供的官方图抠图，charger.png）
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
+    @AppStorage("lab_glow") private var glow = false
+    @State private var glowOn = false
     var body: some View {
         VStack(spacing: 10) {
             ZStack {
                 if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
-                        .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
+                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? Theme.cyan.opacity(glowOn ? 0.9 : 0.25) : .black.opacity(0.18), radius: glow ? 28 : 16, y: 10)
+                        .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glowOn)
+                        .onAppear { glowOn = true }
                 }
             }
             HStack {
@@ -1170,6 +1174,10 @@ struct SettingsView: View {
                         Divider()
                         settingsRow("运行日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "运行日志") }
                     }
+                    SectionTitle(text: "实验功能")
+                    settingsGroup {
+                        settingsRow("实验功能", icon: "flask", value: "") { LabFeaturesView(ble: ble) }
+                    }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
@@ -1525,7 +1533,9 @@ struct ScreensaverStyleView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: 210, height: 210).clipped()
                         .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                        .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
+                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? Theme.cyan.opacity(glowOn ? 0.9 : 0.25) : .black.opacity(0.18), radius: glow ? 28 : 16, y: 10)
+                        .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glowOn)
+                        .onAppear { glowOn = true }
                         .frame(maxWidth: .infinity)
                 } else if let current {
                     AsyncImage(url: URL(string: current.imageURL)) { img in
@@ -1533,7 +1543,9 @@ struct ScreensaverStyleView: View {
                     } placeholder: { Color.gray.opacity(0.3) }
                     .frame(width: 210, height: 210).clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                    .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
+                    .shadow(color: glow && ble.ports.contains(where: \.plugged) ? Theme.cyan.opacity(glowOn ? 0.9 : 0.25) : .black.opacity(0.18), radius: glow ? 28 : 16, y: 10)
+                        .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glowOn)
+                        .onAppear { glowOn = true }
                     .frame(maxWidth: .infinity)
                 } else if let pickedImage {
                     Image(uiImage: pickedImage).resizable().scaledToFill()

@@ -894,6 +894,44 @@ final class BLEManager: NSObject, ObservableObject {
             powerHistory.append(PowerSample(date: Date(), total: totalWatts, ports: ports.map(\.watts), volts: ports.map(\.volts), amps: ports.map(\.amps)))
             updateLiveActivity(total: totalWatts)
             if powerHistory.count > 90 { powerHistory.removeFirst(powerHistory.count - 90) }
+            labTick(total: totalWatts)
+        }
+    }
+}
+
+extension BLEManager {
+    func labTick(total: Double) {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "lab_record") {
+            if total > 0.5, d.object(forKey: "lab_session_start") == nil {
+                d.set(Date().timeIntervalSince1970, forKey: "lab_session_start")
+                d.set(0.0, forKey: "lab_session_peak"); d.set(0.0, forKey: "lab_session_wh")
+                d.set(Date().timeIntervalSince1970, forKey: "lab_last_tick")
+            }
+            if let start = d.object(forKey: "lab_session_start") as? Double {
+                let now = Date().timeIntervalSince1970
+                let last = d.double(forKey: "lab_last_tick")
+                d.set(d.double(forKey: "lab_session_wh") + total * max(now - last, 0) / 3600, forKey: "lab_session_wh")
+                d.set(now, forKey: "lab_last_tick")
+                d.set(max(d.double(forKey: "lab_session_peak"), total), forKey: "lab_session_peak")
+                if total <= 0.5 {
+                    var r = LabStore.records
+                    r.append(ChargeRecord(start: Date(timeIntervalSince1970: start), end: Date(),
+                                          peak: d.double(forKey: "lab_session_peak"),
+                                          energyWh: d.double(forKey: "lab_session_wh")))
+                    LabStore.records = Array(r.suffix(50))
+                    d.removeObject(forKey: "lab_session_start")
+                }
+            }
+        }
+        if d.bool(forKey: "lab_full_notify") {
+            if total > 10 { d.set(true, forKey: "lab_was_charging") }
+            if total < 5, d.bool(forKey: "lab_was_charging") {
+                d.set(false, forKey: "lab_was_charging"); LabStore.notifyFull()
+            }
+        }
+        if d.bool(forKey: "lab_widget") {
+            d.set(total, forKey: "widget_total_watts")
         }
     }
 }

@@ -8,8 +8,16 @@
 	<string>连接安克 Prime 160W 充电器查看功率和控制端口</string>
 	<key>UILaunchStoryboardName</key><string></string>
 	<key>UIApplicationSceneManifest</key>
-	<dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+	<dict><key>UIApplicationSupportsMultipleScenes</key><false/>	<key>CFBundleShortVersionString</key>
+	<string>2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+</dict>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>CFBundleShortVersionString</key>
+	<string>2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
 </dict>
 </plist>

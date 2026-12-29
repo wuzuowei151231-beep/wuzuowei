@@ -7,6 +7,7 @@
 /* Begin PBXBuildFile section */
 		BB0000000000000000000000 /* AnkerPrimeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000000 /* AnkerPrimeApp.swift */; };
 		BB0000000000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000001 /* ContentView.swift */; };
+		BB0000000000000000000099 /* LabFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000099 /* LabFeatures.swift */; };
 		BB0000000000000000000002 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* BLEManager.swift */; };
 		BB0000000000000000000003 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* Protocol.swift */; };
 		BB0000000000000000000005 /* AnkerAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* AnkerAccount.swift */; };
@@ -20,6 +21,7 @@
 /* Begin PBXFileReference section */
 		AA0000000000000000000000 /* AnkerPrimeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkerPrimeApp.swift; sourceTree = "<group>"; };
 		AA0000000000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000099 /* LabFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabFeatures.swift; sourceTree = "<group>"; };
 		AA0000000000000000000002 /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEManager.swift; sourceTree = "<group>"; };
 		AA0000000000000000000003 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
 		AA0000000000000000000005 /* AnkerAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkerAccount.swift; sourceTree = "<group>"; };
@@ -38,6 +40,7 @@
 		DD0000000000000000000002 /* AnkerPrime */ = {isa = PBXGroup; children = (
 				AA0000000000000000000000 /* AnkerPrimeApp.swift */,
 				AA0000000000000000000001 /* ContentView.swift */,
+				AA0000000000000000000099 /* LabFeatures.swift */,
 				AA0000000000000000000002 /* BLEManager.swift */,
 				AA0000000000000000000003 /* Protocol.swift */,
 				AA0000000000000000000005 /* AnkerAccount.swift */,
@@ -58,6 +61,7 @@
 		EE0000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 				BB0000000000000000000000 /* AnkerPrimeApp.swift in Sources */,
 				BB0000000000000000000001 /* ContentView.swift in Sources */,
+				BB0000000000000000000099 /* LabFeatures.swift in Sources */,
 				BB0000000000000000000002 /* BLEManager.swift in Sources */,
 				BB0000000000000000000003 /* Protocol.swift in Sources */,
 				BB0000000000000000000005 /* AnkerAccount.swift in Sources */,
@@ -78,10 +82,10 @@
 		FF0000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {EE0000000000000000000001 = {CreatedOnToolsVersion = 16.0; }; EE0000000000000000000003 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = FF0000000000000000000003; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = DD0000000000000000000001; productRefGroup = DD0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (EE0000000000000000000001, EE0000000000000000000003); };
 /* End PBXProject section */
 /* Begin XCBuildConfiguration section */
-		GG0000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = AnkerPrime/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Anker Prime"; INFOPLIST_KEY_CFBundleName = "Anker Prime"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
-		GG0000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = AnkerPrime/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Anker Prime"; INFOPLIST_KEY_CFBundleName = "Anker Prime"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
-		GG0000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = AnkerPrimeWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
-		GG0000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = AnkerPrimeWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		GG0000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = AnkerPrime/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Anker Prime"; INFOPLIST_KEY_CFBundleName = "Anker Prime"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; MARKETING_VERSION = 2.0; CURRENT_PROJECT_VERSION = 2; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		GG0000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = AnkerPrime/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Anker Prime"; INFOPLIST_KEY_CFBundleName = "Anker Prime"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; MARKETING_VERSION = 2.0; CURRENT_PROJECT_VERSION = 2; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		GG0000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = AnkerPrimeWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; MARKETING_VERSION = 2.0; CURRENT_PROJECT_VERSION = 2; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		GG0000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = AnkerPrimeWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; MARKETING_VERSION = 2.0; CURRENT_PROJECT_VERSION = 2; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
 /* End XCBuildConfiguration section */
 /* Begin XCConfigurationList section */
 		FF0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (GG0000000000000000000001, GG0000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };

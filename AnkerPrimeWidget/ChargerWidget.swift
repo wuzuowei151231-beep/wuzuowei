@@ -4,7 +4,7 @@ import WidgetKit
 
 @main
 struct ChargerWidgetBundle: WidgetBundle {
-    var body: some Widget { ChargerLiveActivity() }
+    var body: some Widget { ChargerLiveActivity(); ChargerHomeWidget() }
 }
 
 struct ChargerLiveActivity: Widget {
@@ -48,5 +48,31 @@ struct ChargerLiveActivity: Widget {
                 Image(systemName: "bolt.fill").foregroundStyle(.cyan)
             }
         }
+    }
+}
+
+struct ChargerEntry: TimelineEntry { let date: Date; let watts: Double }
+struct ChargerProvider: TimelineProvider {
+    func placeholder(in context: Context) -> ChargerEntry { ChargerEntry(date: Date(), watts: 0) }
+    func getSnapshot(in context: Context, completion: @escaping (ChargerEntry) -> Void) {
+        completion(ChargerEntry(date: Date(), watts: UserDefaults.standard.double(forKey: "widget_total_watts")))
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<ChargerEntry>) -> Void) {
+        let e = ChargerEntry(date: Date(), watts: UserDefaults.standard.double(forKey: "widget_total_watts"))
+        completion(Timeline(entries: [e], policy: .after(Date().addingTimeInterval(900))))
+    }
+}
+struct ChargerHomeWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ChargerHomeWidget", provider: ChargerProvider()) { entry in
+            VStack {
+                Image(systemName: "bolt.fill").foregroundStyle(.cyan)
+                Text(String(format: "%.1f W", entry.watts)).font(.title2.bold()).monospacedDigit()
+                Text("Anker Prime").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .configurationDisplayName("Anker Prime 功率")
+        .description("显示当前总功率")
+        .supportedFamilies([.systemSmall])
     }
 }
