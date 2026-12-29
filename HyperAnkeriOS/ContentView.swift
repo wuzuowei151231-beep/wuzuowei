@@ -158,12 +158,21 @@ struct AppearanceToggle: View {
 struct OfficialCardModifier: ViewModifier {
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
-    func body(content: Content) -> some View {
-        content.padding(18)
+    @ViewBuilder func body(content: Content) -> some View {
+        let base = content.padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemBackground).opacity(backgroundEnabled && !backgroundImageData.isEmpty ? 0.55 : 0.92),
-                        in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .shadow(color: .black.opacity(0.04), radius: 10, y: 3)
+        if #available(iOS 26.0, *) {
+            base.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
+        } else {
+            base.background(.ultraThinMaterial,
+                            in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(LinearGradient(colors: [.white.opacity(0.8), .white.opacity(0.15),
+                                                    .black.opacity(0.08)],
+                                           startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
+        }
     }
 }
 
