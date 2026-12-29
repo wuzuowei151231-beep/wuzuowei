@@ -238,7 +238,7 @@ struct SlideSegmented: View {
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
                         Text(name)
-                            .font(big ? .title3.bold()
+                            .font(big ? .headline
                                       : .subheadline.weight(selection == i ? .bold : .regular))
                             .foregroundStyle(selection == i ? .primary : .secondary)
                             .frame(width: w, height: big ? 48 : 42)
@@ -291,7 +291,7 @@ struct CheckCircle: View {
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text).font(.title3.weight(.medium)).foregroundStyle(.secondary)
+        Text(text).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -484,7 +484,7 @@ struct DeviceView: View {
                                         .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
                                                     in: Capsule())
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
-                                        .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
+                                        .font(.headline.monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
                                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
@@ -498,7 +498,7 @@ struct DeviceView: View {
                             Text(homeMetric == 0 ? "\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W"
                                  : homeMetric == 1 ? "\(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f") A"
                                  : "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f") V")
-                                .font(.title.bold().monospacedDigit())
+                                .font(.title2.bold().monospacedDigit())
                             SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                             if ble.powerHistory.count < 2 {
                                 Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
@@ -556,7 +556,7 @@ struct DeviceView: View {
                                     ble.setPort(portControlTab, on: !p.enabled)
                                 } label: {
                                     Image(systemName: "power")
-                                        .font(.title3.bold()).foregroundStyle(.white)
+                                        .font(.headline).foregroundStyle(.white)
                                         .frame(width: 44, height: 44)
                                         .background(ble.ports[portControlTab].enabled ? Theme.cyan : Color.gray.opacity(0.5),
                                                     in: Circle())
