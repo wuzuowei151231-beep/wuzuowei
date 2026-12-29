@@ -411,46 +411,29 @@ struct SingleSeriesChart: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-
-            Chart {
-                ForEach(Array(samples.enumerated()), id: \.offset) { i, s in
-                    if i < values.count {
-                        AreaMark(x: .value("时间", s.date), y: .value(unit, clampedValues[i]))
-                            .foregroundStyle(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.03)],
-                                                            startPoint: .top, endPoint: .bottom))
-                            .interpolationMethod(.catmullRom)
-                        LineMark(x: .value("时间", s.date), y: .value(unit, clampedValues[i]))
-                            .foregroundStyle(color)
-                            .lineStyle(StrokeStyle(lineWidth: 2.2))
-                            .interpolationMethod(.catmullRom)
-                    }
-                }
-                if selectedDate != nil, selectedIndex < samples.count, selectedIndex < values.count {
-                    RuleMark(x: .value("时间", samples[selectedIndex].date))
-                        .foregroundStyle(color.opacity(0.55))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    PointMark(x: .value("时间", samples[selectedIndex].date),
-                              y: .value(unit, values[selectedIndex]))
-                        .foregroundStyle(color).symbolSize(70)
-                }
+        Canvas { ctx, size in
+            let grid = Color.gray.opacity(0.25)
+            for i in 0...24 {
+                let x = size.width * CGFloat(i) / 24
+                ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: size.height)) }, with: .color(grid), lineWidth: 0.7)
             }
-            .chartYScale(domain: 0...maxValue)
-            .chartYAxis {
-                AxisMarks(position: .trailing, values: .stride(by: maxValue / 8)) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
-                    AxisValueLabel {
-                        if let v = value.as(Double.self) {
-                            Text(unit == "W" ? "\(Int(v)) W" : "\(v, specifier: "%.1f") \(unit)").font(.caption2)
-                        }
-                    }
-                }
+            for i in 0...10 {
+                let y = size.height * CGFloat(i) / 10
+                ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) }, with: .color(grid), lineWidth: 0.7)
             }
-            .chartXAxis { AxisMarks(values: .stride(by: 5)) { AxisGridLine(stroke: StrokeStyle(lineWidth: 0.4)) } }
-            .chartXSelection(value: $selectedDate)
-            .frame(height: height)
-            .animation(.easeInOut(duration: 0.4), value: samples.count)
+            guard clampedValues.count > 1 else { return }
+            var line = Path(); var area = Path()
+            for (i, v) in clampedValues.enumerated() {
+                let x = size.width * CGFloat(i) / CGFloat(clampedValues.count - 1)
+                let y = size.height * (1 - CGFloat(v / maxValue))
+                if i == 0 { line.move(to: CGPoint(x: x, y: y)); area.move(to: CGPoint(x: x, y: size.height)); area.addLine(to: CGPoint(x: x, y: y)) }
+                else { line.addLine(to: CGPoint(x: x, y: y)); area.addLine(to: CGPoint(x: x, y: y)) }
+            }
+            area.addLine(to: CGPoint(x: size.width, y: size.height)); area.closeSubpath()
+            ctx.fill(area, with: .color(color.opacity(0.10)))
+            ctx.stroke(line, with: .color(color), lineWidth: 2.2)
         }
+        .frame(height: height)
     }
 }
 
