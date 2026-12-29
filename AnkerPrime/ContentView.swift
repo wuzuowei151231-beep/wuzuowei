@@ -1165,6 +1165,7 @@ struct SettingsView: View {
                         }
                         Divider()
                         settingsRow("自定义背景", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "自定义背景") }
+                        settingsRow("卡片透明度", icon: "square.on.square", value: "") { LabView(ble: ble, section: "卡片透明度") }
                         Divider()
                         settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
                     }
@@ -1762,6 +1763,8 @@ struct LabView: View {
                         .tint(Theme.cyan)
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
+                }
+                if section == "卡片透明度" {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
                     Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan)
