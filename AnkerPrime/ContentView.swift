@@ -335,7 +335,8 @@ struct ChargerHeadView: View {
                 if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
-                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? (ble.totalWatts < 1 ? Color.green : Theme.cyan).opacity(glowBright) : .black.opacity(0.18), radius: glow ? 8 + min(max(glowRange, 0.01), 1) * 420 : 16, y: 10)
+                        .shadow(color: glow ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).opacity(0.3 + 0.7 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow ? 8 + min(max(glowRange, 0.01), 1) * 420 : 16, y: 10)
+                        .shadow(color: glow ? Theme.cyan.opacity(0.25 + 0.55 * min(max(glowBright, 0), 1)) : .clear, radius: glow ? 4 + min(max(glowRange, 0.01), 1) * 120 : 0)
                         
                         .onAppear { glowOn = true }
                 }
