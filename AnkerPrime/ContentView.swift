@@ -342,7 +342,7 @@ struct ChargerHeadView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.up").font(.caption.bold())
                     Text("输出").font(.caption.bold())
-                }.foregroundStyle(Theme.cyan)
+                }.foregroundStyle(Color(red: 0.20, green: 0.78, blue: 0.35))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Color.gray.opacity(0.12), in: Capsule())
                 }
