@@ -165,7 +165,7 @@ struct OfficialCardModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.93, green: 0.95, blue: 0.98).opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
+                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1113,7 +1113,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
                             HStack {
-                                Image(systemName: "person.crop.circle").foregroundStyle(Theme.cyan)
+                                Image(systemName: "person.crop.circle").foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
                                 Text("Anker 账号").foregroundStyle(.primary)
                                 Spacer()
                                 Text(account.loggedIn ? "已登录" : "未登录").foregroundStyle(.secondary)
@@ -1125,7 +1125,7 @@ struct SettingsView: View {
                             withAnimation(.easeInOut(duration: 0.25)) { showConnectMenu.toggle() }
                         } label: {
                             HStack {
-                                Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(Theme.cyan)
+                                Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
                                 Text("连接设备").foregroundStyle(.primary)
                                 Spacer()
                                 Text(ble.connected ? "已连接" : "未连接").foregroundStyle(.secondary)
@@ -1241,7 +1241,7 @@ struct SettingsView: View {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.93, green: 0.95, blue: 0.98).opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
+                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
