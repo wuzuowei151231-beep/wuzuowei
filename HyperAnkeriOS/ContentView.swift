@@ -208,45 +208,6 @@ struct AppBackgroundView: View {
 
 
 
-// 液态玻璃开关：浅色玻璃轨道（无刻度线），开启变蓝，滑钮保持系统椭圆
-struct FluidToggle: View {
-    @Binding var isOn: Bool
-    @State private var stretch: CGFloat = 1
-    var body: some View {
-        Button {
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.58)) { isOn.toggle() }
-            stretch = 1.35
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.42)) { stretch = 1 }
-        } label: {
-            ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule()
-                    .fill(LinearGradient(colors: isOn ? [Color(red: 0.25, green: 0.55, blue: 0.98),
-                                                          Color(red: 0.10, green: 0.42, blue: 0.92)]
-                                                       : [Color(red: 0.94, green: 0.96, blue: 0.99),
-                                                          Color(red: 0.88, green: 0.91, blue: 0.96)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(Capsule().stroke(Color(red: 0.72, green: 0.80, blue: 0.92).opacity(0.65), lineWidth: 1))
-                    .shadow(color: Color(red: 0.55, green: 0.65, blue: 0.85).opacity(0.25), radius: 5, y: 2)
-                Capsule()
-                    .fill(RadialGradient(colors: [.white, Color(red: 0.92, green: 0.95, blue: 0.99)],
-                                         center: .topLeading, startRadius: 2, endRadius: 28))
-                    .overlay(Capsule().stroke(Color(red: 0.70, green: 0.82, blue: 0.96).opacity(0.7), lineWidth: 0.8))
-                    .overlay(alignment: .top) {
-                        Capsule().fill(Color.white.opacity(0.9))
-                            .frame(width: 16, height: 5).padding(.top, 3).blur(radius: 1.2)
-                    }
-                    .frame(width: 34 * stretch, height: 28)
-                    .shadow(color: Color(red: 0.45, green: 0.60, blue: 0.90).opacity(0.30), radius: 4, y: 2)
-                    .padding(2)
-            }
-            .frame(width: 58, height: 32)
-            .contentShape(Capsule())
-        }.buttonStyle(.plain)
-    }
-}
-
-
-
 // 原版样子 + 滑动选择：滑块外观与原来一致，拖到哪格选哪格
 struct SlideSegmented: View {
     let options: [String]
@@ -301,7 +262,7 @@ struct GlassToggleRow: View {
         HStack {
             Text(title)
             Spacer()
-            FluidToggle(isOn: $isOn)
+            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan)
         }
     }
 }
@@ -1076,7 +1037,7 @@ struct LoginCardView: View {
             HStack {
                 Text("保持登录")
                 Spacer()
-                FluidToggle(isOn: $keepLogin)
+                Toggle("", isOn: $keepLogin).labelsHidden().tint(Theme.cyan)
             }
             if !account.loggedIn {
                 Button(account.busy ? "登录中…" : "登录") {
@@ -1750,13 +1711,13 @@ struct LabView: View {
                 HStack {
                     Text("灵动岛功率显示")
                     Spacer()
-                    FluidToggle(isOn: $liveActivityEnabled)
+                    Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan)
                 }
                 Divider()
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
-                    FluidToggle(isOn: $bleAutoConnect)
+                    Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan)
                 }
                 Divider()
                 GlassToggleRow(title: "自定义背景图片", isOn: $backgroundEnabled)
@@ -1810,7 +1771,7 @@ struct LabView: View {
                 HStack {
                     Text("运行日志")
                     Spacer()
-                    FluidToggle(isOn: $showLog)
+                    Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan)
                 }
                 if showLog {
                     HStack {
