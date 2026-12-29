@@ -1947,6 +1947,8 @@ struct AccountSettingsView: View {
     @AppStorage("keep_login") private var keepLogin = true
     @State private var showLogin = false
     @State private var showNickname = false
+    @State private var showPhone = false
+    @AppStorage("local_phone") private var localPhone = ""
     @State private var avatarItem: PhotosPickerItem? = nil
     var body: some View {
         ScrollView {
@@ -1964,7 +1966,9 @@ struct AccountSettingsView: View {
                         HStack { Text("昵称").foregroundStyle(.primary); Spacer(); Text(nickname.isEmpty ? "未设置" : nickname).foregroundStyle(.secondary); Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 14).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                     Divider()
-                    HStack { Text("电话号码"); Spacer(); Text(account.phone.isEmpty ? "未登录" : account.phone).foregroundStyle(.secondary) }.padding(.vertical, 14)
+                    Button { showPhone = true } label: {
+                        HStack { Text("电话号码").foregroundStyle(.primary); Spacer(); Text(localPhone.isEmpty ? (account.phone.isEmpty ? "未设置" : account.phone) : localPhone).foregroundStyle(.secondary); Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 14).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                     Divider()
                     HStack { Text("保持登录"); Spacer(); Toggle("", isOn: $keepLogin).labelsHidden().tint(Theme.cyan) }.padding(.vertical, 10)
                 }.padding(.horizontal, 16).officialCard()
@@ -1981,6 +1985,7 @@ struct AccountSettingsView: View {
         .navigationTitle("账户设置")
         .sheet(isPresented: $showLogin) { LoginCardView(ble: ble, account: account) { showLogin = false }.padding(16) }
         .alert("昵称", isPresented: $showNickname) { TextField("昵称", text: $nickname); Button("好", role: .cancel) {} }
+        .alert("电话号码", isPresented: $showPhone) { TextField("电话号码", text: $localPhone).keyboardType(.phonePad); Button("好", role: .cancel) {} }
         .onChange(of: avatarItem) { _, item in
             Task { if let data = try? await item?.loadTransferable(type: Data.self) { avatarData = data } }
         }
