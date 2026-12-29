@@ -16,7 +16,7 @@ enum Theme {
                      blue: d.double(forKey: "theme_accent_b"))
     }
     static let blue = Color(red: 0x38 / 255, green: 0x69 / 255, blue: 0xb8 / 255)
-    static let bg = Color(red: 0xed / 255, green: 0xf2 / 255, blue: 0xf6 / 255)
+    static let bg = Color(red: 0xf4 / 255, green: 0xf7 / 255, blue: 0xfa / 255)
     static let portColors: [Color] = [
         Color(red: 0x12 / 255, green: 0xb5 / 255, blue: 0xe5 / 255),
         Color(red: 0xe8 / 255, green: 0x8b / 255, blue: 0x2e / 255),
@@ -162,7 +162,7 @@ struct OfficialCardModifier: ViewModifier {
         let base = content.padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
         if #available(iOS 26.0, *) {
-            base.glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            base.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
@@ -1212,7 +1212,7 @@ struct SettingsView: View {
             .padding(.horizontal, 18).padding(.vertical, 6)
             .frame(maxWidth: .infinity)
         if #available(iOS 26.0, *) {
-            base.glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            base.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
