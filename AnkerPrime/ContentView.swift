@@ -455,21 +455,21 @@ struct DeviceView: View {
                     // 端口横排：一整块白卡拉通，三列
                     HStack(spacing: 0) {
                         VStack(spacing: 10) {
-                            Text("总功率").font(.title3.bold()).foregroundStyle(.white)
-                                .padding(.horizontal, 14).padding(.vertical, 5)
-                                .background(Theme.cyan, in: Capsule())
-                            Text("\(ble.totalWatts, specifier: "%.1f") W").font(.title3.bold().monospacedDigit())
-                            Text("总输出").font(.subheadline).foregroundStyle(.secondary)
+                            Text("总功率").font(.title3.bold().bold()).foregroundStyle(.white)
+                                .padding(.horizontal, 18).padding(.vertical, 5)
+                                .background(ifacePort == 0 ? Theme.cyan : Color.gray.opacity(0.55), in: Capsule())
+                            Text("\(ble.totalWatts, specifier: "%.1f") W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
+                            Text("\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        .background(ifacePort == 0 ? Theme.cyan.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 18))
+                        
                         .onTapGesture { ifacePort = 0 }
                         ForEach(ble.ports) { p in
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
                                         .font(.title3.bold().bold()).foregroundStyle(.white)
                                         .padding(.horizontal, 18).padding(.vertical, 5)
-                                        .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
+                                        .background(ifacePort == p.id ? Theme.cyan : p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
                                                     in: Capsule())
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
@@ -477,7 +477,7 @@ struct DeviceView: View {
                                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity).padding(.vertical, 6)
-                                .background(ifacePort == p.id ? Theme.cyan.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 18))
+                                
                                 .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
                         }
                     }.officialCard()
