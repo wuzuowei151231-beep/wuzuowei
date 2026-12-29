@@ -1211,7 +1211,7 @@ struct SettingsView: View {
             .overlay {
                 if showLoginSheet {
                     ZStack {
-                        Color.black.opacity(0.35).ignoresSafeArea()
+                        Color.clear.ignoresSafeArea()
                             .onTapGesture { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showLoginSheet = false } }
                         LoginCardView(ble: ble, account: account) {
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showLoginSheet = false }
