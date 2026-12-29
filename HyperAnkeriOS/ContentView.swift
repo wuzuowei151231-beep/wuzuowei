@@ -402,7 +402,7 @@ struct DeviceView: View {
                                     Text("C\(p.id)")
                                         .font(.headline.bold()).foregroundStyle(.white)
                                         .padding(.horizontal, 18).padding(.vertical, 5)
-                                        .background(p.plugged ? Color.green : Color.gray.opacity(0.55),
+                                        .background(p.plugged ? Theme.cyan : Color.gray.opacity(0.55),
                                                     in: RoundedRectangle(cornerRadius: 6))
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
@@ -412,60 +412,28 @@ struct DeviceView: View {
                                 .frame(maxWidth: .infinity).padding(.vertical, 18)
                         }
                     }.officialCard()
-                    // 实时曲线：单选一个口
+                    // 实时数据（官方样式）：标题行点进详细数据，卡片总输出 + 网格曲线
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(text: "实时曲线")
-                        VStack(alignment: .leading, spacing: 12) {
-                        // C1/C2/C3 三个单独按钮，点哪个进哪个口的二级曲线图
-                        HStack(spacing: 10) {
-                            ForEach(0..<3, id: \.self) { i in
-                                Button {
-                                    curvePort = i
-                                    curveNavPort = i
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "waveform.path.ecg")
-                                        Text("C\(i + 1)").font(.headline)
-                                    }
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 16).padding(.vertical, 7)
-                                    .background(Color.gray.opacity(0.55),
-                                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .frame(maxWidth: .infinity)
-                                }.buttonStyle(.plain)
+                        NavigationLink { DetailDataView(ble: ble) } label: {
+                            HStack {
+                                Text("实时数据").font(.title3).foregroundStyle(.primary)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("总输出").foregroundStyle(.secondary)
+                            Text("\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W")
+                                .font(.title.bold().monospacedDigit())
+                            if ble.powerHistory.count < 2 {
+                                Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
+                                    .frame(height: 150)
+                            } else {
+                                SingleSeriesChart(
+                                    samples: ble.powerHistory,
+                                    values: ble.powerHistory.map { $0.ports.reduce(0, +) },
+                                    color: Theme.cyan, unit: "W", fixedMax: 160, height: 150)
                             }
-                        }
-                        HStack(spacing: 0) {
-                            ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
-                                Button { homeMetric = i } label: {
-                                    Text(name)
-                                        .font(homeMetric == i ? .subheadline.bold() : .subheadline)
-                                        .foregroundStyle(homeMetric == i ? .primary : .secondary)
-                                        .padding(.horizontal, 22).padding(.vertical, 9)
-                                        .background(Color(.systemBackground).opacity(0.55),
-                                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .strokeBorder(homeMetric == i ? Color.secondary.opacity(0.5) : .clear, lineWidth: 1.2))
-                                        .frame(maxWidth: .infinity)
-                                }.buttonStyle(.plain)
-                            }
-                        }
-                        if ble.powerHistory.count < 2 {
-                            Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
-                        } else {
-                            // 首页是三口合计：总功率 / 总电流 / 总电压；单口点 C1C2C3 进二级页看各自的
-                            SingleSeriesChart(
-                                samples: ble.powerHistory,
-                                values: ble.powerHistory.map {
-                                    homeMetric == 0 ? $0.ports.reduce(0, +)
-                                        : homeMetric == 1 ? $0.amps.reduce(0, +)
-                                        : $0.volts.reduce(0, +)
-                                },
-                                color: Theme.cyan, unit: homeMetric == 0 ? "W" : homeMetric == 1 ? "A" : "V",
-                                fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28,
-                                volts: ble.powerHistory.map { $0.volts.reduce(0, +) },
-                                amps: ble.powerHistory.map { $0.amps.reduce(0, +) })
-                        }
                         }.officialCard()
                     }
                     // 端口控制（官方样式，不含充电模式行）
@@ -544,6 +512,88 @@ struct DeviceView: View {
 }
 
 // MARK: - 单口二级曲线图（点 C1/C2/C3 按钮进入）
+
+// 详细数据（官方样式）：总输出曲线 + 接口输出 C1/C2/C3 页签 + 功率/电流/电压
+struct DetailDataView: View {
+    @ObservedObject var ble: BLEManager
+    @State private var port = 0
+    @State private var metric = 0
+    var values: [Double] {
+        ble.powerHistory.map { s in
+            switch metric {
+            case 1: return port < s.amps.count ? s.amps[port] : 0
+            case 2: return port < s.volts.count ? s.volts[port] : 0
+            default: return port < s.ports.count ? s.ports[port] : 0
+            }
+        }
+    }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 6) {
+                    Text("总输出").font(.headline)
+                    Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    if ble.powerHistory.count < 2 {
+                        Text("无数据").foregroundStyle(.secondary).frame(height: 180)
+                    } else {
+                        SingleSeriesChart(samples: ble.powerHistory,
+                                          values: ble.powerHistory.map { $0.ports.reduce(0, +) },
+                                          color: Theme.cyan, unit: "W", fixedMax: 200, height: 180)
+                    }
+                }.officialCard()
+                HStack(spacing: 6) {
+                    Text("接口输出").font(.headline)
+                    Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 0) {
+                        ForEach(0..<3, id: \.self) { i in
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.35)) { port = i }
+                            } label: {
+                                Text("C\(i + 1)")
+                                    .font(port == i ? .title3.bold() : .title3)
+                                    .foregroundStyle(port == i ? .primary : .secondary)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+                                    .contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    HStack(spacing: 10) {
+                        ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.35)) { metric = i }
+                            } label: {
+                                Text(name)
+                                    .font(.subheadline.weight(metric == i ? .bold : .regular))
+                                    .foregroundStyle(metric == i ? .primary : .secondary)
+                                    .padding(.horizontal, 18).padding(.vertical, 9)
+                                    .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
+                                                in: RoundedRectangle(cornerRadius: 10))
+                                    .overlay(RoundedRectangle(cornerRadius: 10)
+                                        .stroke(metric == i ? Color.secondary.opacity(0.6) : .clear, lineWidth: 1))
+                            }.buttonStyle(.plain)
+                        }
+                        Spacer()
+                    }
+                    if ble.powerHistory.count < 2 {
+                        Text("无数据").foregroundStyle(.secondary).frame(height: 180)
+                    } else {
+                        SingleSeriesChart(samples: ble.powerHistory, values: values,
+                                          color: Theme.cyan, unit: ["W", "A", "V"][metric],
+                                          fixedMax: metric == 0 ? 160 : metric == 1 ? 7 : 28, height: 180)
+                    }
+                }.officialCard()
+            }.padding(16)
+        }
+        .pageBackground()
+        .navigationTitle("详细数据")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct PortCurveView: View {
     @ObservedObject var ble: BLEManager
     let portId: Int
