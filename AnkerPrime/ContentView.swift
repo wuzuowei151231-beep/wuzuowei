@@ -1455,9 +1455,9 @@ struct ScreensaverStyleView: View {
     @ObservedObject var account: AnkerAccount
     @State private var photoItem: PhotosPickerItem? = nil
     @State private var pickedImage: UIImage? = nil
-    @State private var selectedCloudId: Int? = { let v = UserDefaults.standard.integer(forKey: "selected_screensaver_id"); return v == 0 ? nil : v }()
+    @State private var selectedCloudId: Int? = { if UserDefaults.standard.data(forKey: "selected_local_screensaver") != nil { return nil }; let v = UserDefaults.standard.integer(forKey: "selected_screensaver_id"); return v == 0 ? nil : v }()
     @State private var localGallery: [Data] = (UserDefaults.standard.array(forKey: "local_screensavers") as? [Data]) ?? []
-    @State private var selectedLocal: Data? = nil
+    @State private var selectedLocal: Data? = UserDefaults.standard.data(forKey: "selected_local_screensaver")
 
     var current: AnkerAccount.CloudScreensaver? {
         account.cloudGallery.first { $0.id == (selectedCloudId ?? ble.currentScreensaverId) }
@@ -1505,7 +1505,7 @@ struct ScreensaverStyleView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 16) {
                                 ForEach(account.cloudGallery) { pic in
-                                    let checked = pic.id == (selectedCloudId ?? ble.currentScreensaverId)
+                                    let checked = selectedLocal == nil && pic.id == (selectedCloudId ?? ble.currentScreensaverId)
                                     Button {
                                         selectedCloudId = pic.id; selectedLocal = nil
                                         ble.selectScreensaver(pictureId: pic.id, hash: pic.hash,
@@ -1526,6 +1526,7 @@ struct ScreensaverStyleView: View {
                                     Button {
                                         selectedLocal = jpeg; selectedCloudId = nil
                                         UserDefaults.standard.set(jpeg, forKey: "selected_local_screensaver")
+                                        UserDefaults.standard.removeObject(forKey: "selected_screensaver_id")
                                         ble.uploadScreensaver(jpeg: jpeg)
                                     } label: {
                                         VStack(spacing: 8) {
@@ -1567,6 +1568,8 @@ struct ScreensaverStyleView: View {
                                     UserDefaults.standard.set(localGallery, forKey: "local_screensavers")
                                 }
                                 selectedLocal = jpeg; selectedCloudId = nil
+                                UserDefaults.standard.set(jpeg, forKey: "selected_local_screensaver")
+                                UserDefaults.standard.removeObject(forKey: "selected_screensaver_id")
                             }
                             else { ble.screensaverStatus = "图片处理失败，换一张试试" }
                         } label: {

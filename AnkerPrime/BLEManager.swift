@@ -596,7 +596,7 @@ final class BLEManager: NSObject, ObservableObject {
             }
         }
     }
-    func selectScreensaver(pictureId: Int, hash: UInt32, imageURL: String? = nil, retried: Bool = false) {
+    func selectScreensaver(pictureId: Int, hash: UInt32, imageURL: String? = nil, retried: Bool = false, keepLocal: Bool = false) {
         if screensaverUploading && !retried {
             screensaverStatus = "正在推送壁纸，等传完再切换"
             return
@@ -612,8 +612,12 @@ final class BLEManager: NSObject, ObservableObject {
         screensaverGuardUntil = Date().addingTimeInterval(12)
         pendingSelect = (pictureId, hash, imageURL, retried)
         currentScreensaverId = pictureId
-        UserDefaults.standard.set(pictureId, forKey: "selected_screensaver_id")
-        UserDefaults.standard.removeObject(forKey: "selected_local_screensaver")
+        if keepLocal {
+            UserDefaults.standard.removeObject(forKey: "selected_screensaver_id")
+        } else {
+            UserDefaults.standard.set(pictureId, forKey: "selected_screensaver_id")
+            UserDefaults.standard.removeObject(forKey: "selected_local_screensaver")
+        }
         UserDefaults.standard.set(pictureId, forKey: "screensaver_id")
         UserDefaults.standard.set(Int(hash), forKey: "screensaver_hash")
         screensaverStatus = "正在切换屏保图片…"
@@ -677,6 +681,7 @@ final class BLEManager: NSObject, ObservableObject {
         guard !screensaverUploading else { screensaverStatus = "正在推送壁纸，等传完再切换"; return }
         screensaverUploading = true
         pollSuspendedUntil = Date().addingTimeInterval(120)
+        let isLocalUpload = pictureId == nil
         let pictureId = pictureId ?? (Int(Date().timeIntervalSince1970) % 60000 + 1)
         let hash = hash ?? AnkerProtocol.crc32(jpeg)
         let chunkSize = 156
@@ -722,7 +727,7 @@ final class BLEManager: NSObject, ObservableObject {
             _ = reselectAfter
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             self.screensaverStatus = "上传完成，正在切换到这张图…"
-            self.selectScreensaver(pictureId: pictureId, hash: hash, retried: true)
+            self.selectScreensaver(pictureId: pictureId, hash: hash, retried: true, keepLocal: isLocalUpload)
         }
     }
 
