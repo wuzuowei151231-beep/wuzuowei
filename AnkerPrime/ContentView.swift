@@ -226,12 +226,17 @@ struct SlideSegmented: View {
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .fill(Color.secondary.opacity(0.08))
                 }
-                RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
-                    .fill(big ? Color(.systemBackground)
-                              : Color(.secondarySystemGroupedBackground).opacity(0.6))
-                    .overlay(RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
-                        .stroke(big ? Color.clear : Color.secondary.opacity(0.6), lineWidth: 1))
-                    .frame(width: w - (big ? 8 : 10), height: big ? 40 : 36)
+                Group {
+                    if #available(iOS 26.0, *) {
+                        RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
+                            .fill(Color.white.opacity(0.25))
+                            .glassEffect(.clear.interactive(), in: RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous))
+                    } else {
+                        RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    }
+                }
+                    .frame(width: (w - (big ? 8 : 10)) * (dragX == nil ? 1 : 1.12), height: big ? 40 : 36)
                     .offset(x: (dragX ?? CGFloat(selection) * w) + (big ? 4 : 5))
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
