@@ -743,7 +743,7 @@ struct ModeContentView: View {
             VStack(spacing: 16) {
                 if !ble.connected {
                     Text("未连接充电器，连接后才能切换模式")
-                        .foregroundStyle(.orange).officialCard()
+                        .foregroundStyle(Theme.cyan).officialCard()
                 }
                 if ble.modePending {
                     HStack { ProgressView(); Text(ble.modeStatus).foregroundStyle(.secondary) }
@@ -947,7 +947,7 @@ struct StandardModeView: View {
             VStack(spacing: 16) {
                 if !ble.connected {
                     Text("未连接充电器，连接后才能切换模式")
-                        .foregroundStyle(.orange).officialCard()
+                        .foregroundStyle(Theme.cyan).officialCard()
                 }
                 if ble.modePending {
                     HStack { ProgressView(); Text(ble.modeStatus).foregroundStyle(.secondary) }
@@ -1413,7 +1413,7 @@ struct ProtocolView: View {
                 Text("注意事项：\n1. 成功保存协议设置后，对应端口会断充，请谨慎开启。")
                     .foregroundStyle(.secondary)
                 if !ble.connected {
-                    Text("未连接充电器，连接后可保存").font(.caption).foregroundStyle(.orange)
+                    Text("未连接充电器，连接后可保存").font(.caption).foregroundStyle(Theme.cyan)
                 }
                 if !ble.protocolStatus.isEmpty {
                     Text(ble.protocolStatus).font(.subheadline).foregroundStyle(Theme.cyan)
