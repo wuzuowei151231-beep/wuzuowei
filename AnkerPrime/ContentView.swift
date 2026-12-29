@@ -326,6 +326,8 @@ struct ContentView: View {
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
     @AppStorage("lab_glow") private var glow = true
+    @AppStorage("glow_range") private var glowRange = 1.0
+    @AppStorage("glow_bright") private var glowBright = 0.75
     @State private var glowOn = false
     var body: some View {
         VStack(spacing: 10) {
@@ -333,7 +335,7 @@ struct ChargerHeadView: View {
                 if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
-                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? (ble.totalWatts < 1 ? Color.green : Theme.cyan).opacity(0.75) : .black.opacity(0.18), radius: glow ? 20 + min(ble.totalWatts / 160, 1) * 22 : 16, y: 10)
+                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? (ble.totalWatts < 1 ? Color.green : Theme.cyan).opacity(glowBright) : .black.opacity(0.18), radius: glow ? (20 + min(ble.totalWatts / 160, 1) * 22) * glowRange : 16, y: 10)
                         
                         .onAppear { glowOn = true }
                 }
