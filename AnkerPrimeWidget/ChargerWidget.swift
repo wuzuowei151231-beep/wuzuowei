@@ -11,7 +11,7 @@ struct ChargerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ChargerActivityAttributes.self) { context in
             HStack {
-                Image(systemName: "bolt.fill").foregroundStyle(themeColor(context.state))
+                Image(systemName: "bolt.fill").foregroundStyle(.cyan)
                 Text("Anker Prime").font(.headline)
                 Spacer()
                 Text(String(format: "%.1f W", context.state.totalWatts))
@@ -24,7 +24,7 @@ struct ChargerLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Label("Anker Prime", systemImage: "bolt.fill")
-                        .foregroundStyle(themeColor(context.state))
+                        .foregroundStyle(.cyan)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(String(format: "%.1f W", context.state.totalWatts))
@@ -40,12 +40,12 @@ struct ChargerLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: "bolt.fill").foregroundStyle(themeColor(context.state))
+                Image(systemName: "bolt.fill").foregroundStyle(.cyan)
             } compactTrailing: {
                 Text(String(format: "%.0fW", context.state.totalWatts))
-                    .monospacedDigit().foregroundStyle(themeColor(context.state))
+                    .monospacedDigit().foregroundStyle(.cyan)
             } minimal: {
-                Image(systemName: "bolt.fill").foregroundStyle(themeColor(context.state))
+                Image(systemName: "bolt.fill").foregroundStyle(.cyan)
             }
         }
     }
@@ -63,9 +63,6 @@ struct ChargerProvider: TimelineProvider {
     }
 }
 
-func themeColor(_ st: ChargerActivityAttributes.ContentState) -> Color {
-    st.r < 0 ? .cyan : Color(red: st.r, green: st.g, blue: st.b)
-}
 
 struct ChargerHomeWidget: Widget {
     var body: some WidgetConfiguration {
