@@ -189,35 +189,48 @@ struct AppBackgroundView: View {
 }
 
 
-// 液态玻璃流体开关（照 dinggao-ui 09-fluid-toggle：速度拉伸 + 果冻回弹）
+// 液态玻璃流体开关（照 dinggao-ui 09-fluid-toggle：浅色轨道 + 刻度 + 玻璃圆钮拉伸回弹）
 struct FluidToggle: View {
     @Binding var isOn: Bool
     @State private var stretch: CGFloat = 1
     var body: some View {
         Button {
-            withAnimation(.spring(response: 0.38, dampingFraction: 0.55)) { isOn.toggle() }
-            stretch = 1.45
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.42)) { stretch = 1 }
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.58)) { isOn.toggle() }
+            stretch = 1.5
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.4)) { stretch = 1 }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule()
-                    .fill(isOn ? Theme.cyan.opacity(0.85) : Color.gray.opacity(0.35))
-                    .overlay(Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
-                Capsule()
-                    .fill(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.55)],
+                    .fill(LinearGradient(colors: [Color(red: 0.93, green: 0.95, blue: 0.98),
+                                                  Color(red: 0.88, green: 0.91, blue: 0.96)],
                                          startPoint: .top, endPoint: .bottom))
-                    .overlay(Capsule().stroke(Color.white.opacity(0.9), lineWidth: 0.8))
-                    .overlay(alignment: .top) {
-                        Capsule().fill(Color.white.opacity(0.85))
-                            .frame(height: 7).padding(.horizontal, 7).padding(.top, 3)
-                            .blur(radius: 1.5)
+                    .overlay(Capsule().stroke(Color(red: 0.75, green: 0.82, blue: 0.92).opacity(0.7), lineWidth: 1))
+                    .overlay {
+                        HStack(spacing: 5) {
+                            ForEach(0..<7, id: \.self) { _ in
+                                Rectangle().fill(Color(red: 0.62, green: 0.70, blue: 0.82).opacity(0.55))
+                                    .frame(width: 1.2, height: 9)
+                            }
+                        }
                     }
-                    .frame(width: 34 * stretch, height: 26)
-                    .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
+                    .shadow(color: Color(red: 0.55, green: 0.65, blue: 0.85).opacity(0.25), radius: 5, y: 2)
+                Circle()
+                    .fill(RadialGradient(colors: [.white, Color(red: 0.90, green: 0.94, blue: 0.99)],
+                                         center: .topLeading, startRadius: 2, endRadius: 26))
+                    .overlay(Circle().stroke(Color(red: 0.65, green: 0.78, blue: 0.95).opacity(0.8), lineWidth: 1))
+                    .overlay(alignment: .top) {
+                        Ellipse().fill(Color.white.opacity(0.9))
+                            .frame(width: 14, height: 6).padding(.top, 3).blur(radius: 1.2)
+                    }
+                    .overlay {
+                        Rectangle().fill(Color(red: 0.62, green: 0.70, blue: 0.82).opacity(0.6))
+                            .frame(width: 1.2, height: 9)
+                    }
+                    .frame(width: 28 * stretch, height: 28)
+                    .shadow(color: Color(red: 0.45, green: 0.60, blue: 0.90).opacity(0.35), radius: 4, y: 2)
                     .padding(3)
             }
-            .frame(width: 58, height: 32)
+            .frame(width: 66, height: 34)
             .contentShape(Capsule())
         }.buttonStyle(.plain)
     }
