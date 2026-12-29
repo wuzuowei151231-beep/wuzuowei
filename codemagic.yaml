@@ -5,23 +5,23 @@ workflows:
     triggering:
       events: [push]
       branch_patterns:
-        - pattern: hyperanker-ios-build
+        - pattern: wuzuowei-ios-build
           include: true
     scripts:
       - name: Build unsigned
         script: |
           set -e
-          mkdir -p HyperAnkeriOS/Assets.xcassets/AppIcon.appiconset
-          base64 -D -i icon.b64 -o HyperAnkeriOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png
-          xcodebuild -project HyperAnkeriOS.xcodeproj -target HyperAnkeriOS -configuration Release -sdk iphoneos SYMROOT=$PWD/build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p wuzuowei/Assets.xcassets/AppIcon.appiconset
+          base64 -D -i icon.b64 -o wuzuowei/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          xcodebuild -project wuzuowei.xcodeproj -target wuzuowei -configuration Release -sdk iphoneos SYMROOT=$PWD/build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           APP=$(find build -name "*.app" -type d | head -1)
           echo "APP=$APP"
           test -n "$APP"
           mkdir -p Payload && cp -R "$APP" Payload/
-          zip -r HyperAnkeriOS-unsigned.ipa Payload
-          ls -lh HyperAnkeriOS-unsigned.ipa
+          zip -r wuzuowei-unsigned.ipa Payload
+          ls -lh wuzuowei-unsigned.ipa
     artifacts:
-      - HyperAnkeriOS-unsigned.ipa
+      - wuzuowei-unsigned.ipa
     publishing:
       email:
         recipients:
@@ -34,14 +34,14 @@ workflows:
           script: |
             #!/usr/bin/env bash
             set -x
-            IPA="$CM_BUILD_DIR/HyperAnkeriOS-unsigned.ipa"
+            IPA="$CM_BUILD_DIR/wuzuowei-unsigned.ipa"
             ls -lh "$IPA" || exit 0
             if [ -n "$GITHUB_TOKEN" ]; then
-              TAG="hyperanker-ipa-$BUILD_NUMBER"
-              gh release create "$TAG" "$IPA" --repo wuzuowei151231-beep/wuzuowei --title "HyperAnker IPA $BUILD_NUMBER" --notes "Unsigned IPA, sign with your own certificate." && exit 0
+              TAG="wuzuowei-ipa-$BUILD_NUMBER"
+              gh release create "$TAG" "$IPA" --repo wuzuowei151231-beep/wuzuowei --title "wuzuowei IPA $BUILD_NUMBER" --notes "Unsigned IPA, sign with your own certificate." && exit 0
               echo "gh release failed, falling back to git push"
             else
-              echo "No GITHUB_TOKEN, trying git push to hyperanker-ipa branch"
+              echo "No GITHUB_TOKEN, trying git push to wuzuowei-ipa branch"
             fi
             ORIGIN=$(git -C "$CM_BUILD_DIR" remote get-url origin)
             echo "origin host: $(echo "$ORIGIN" | sed -E 's#(https://)[^@/]*@#\1***@#')"
@@ -51,10 +51,10 @@ workflows:
             git init -q
             git config user.email "codemagic@local"
             git config user.name "Codemagic"
-            git add HyperAnkeriOS-unsigned.ipa
-            git commit -qm "HyperAnker IPA build $BUILD_NUMBER [skip ci]"
-            if git push --force "$ORIGIN" HEAD:hyperanker-ipa; then
-              echo "Pushed IPA to hyperanker-ipa branch"
+            git add wuzuowei-unsigned.ipa
+            git commit -qm "wuzuowei IPA build $BUILD_NUMBER [skip ci]"
+            if git push --force "$ORIGIN" HEAD:wuzuowei-ipa; then
+              echo "Pushed IPA to wuzuowei-ipa branch"
             else
               echo "git push failed (Codemagic clone is read-only); IPA still in artifacts/email"
             fi

@@ -1,0 +1,93 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		BB0000000000000000000000 /* wuzuoweiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000000 /* wuzuoweiApp.swift */; };
+		BB0000000000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000001 /* ContentView.swift */; };
+		BB0000000000000000000002 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* BLEManager.swift */; };
+		BB0000000000000000000003 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* Protocol.swift */; };
+		BB0000000000000000000005 /* AnkerAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* AnkerAccount.swift */; };
+		BB0000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000011 /* Assets.xcassets */; };
+		BB0000000000000000000006 /* ChargerImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000006 /* ChargerImage.swift */; };
+		BB0000000000000000000007 /* ChargerActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000007 /* ChargerActivity.swift */; };
+		BB0000000000000000000008 /* ChargerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000008 /* ChargerWidget.swift */; };
+		BB0000000000000000000009 /* ChargerActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000009 /* ChargerActivity.swift */; };
+		BB0000000000000000000010 /* wuzuoweiWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000002 /* wuzuoweiWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+/* Begin PBXFileReference section */
+		AA0000000000000000000000 /* wuzuoweiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = wuzuoweiApp.swift; sourceTree = "<group>"; };
+		AA0000000000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000002 /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEManager.swift; sourceTree = "<group>"; };
+		AA0000000000000000000003 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
+		AA0000000000000000000005 /* AnkerAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkerAccount.swift; sourceTree = "<group>"; };
+		AA0000000000000000000006 /* ChargerImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerImage.swift; sourceTree = "<group>"; };
+		AA0000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Info.plist; sourceTree = "<group>"; };
+		CC0000000000000000000001 /* wuzuowei.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wuzuowei.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000007 /* ChargerActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerActivity.swift; sourceTree = "<group>"; };
+		AA0000000000000000000008 /* ChargerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerWidget.swift; sourceTree = "<group>"; };
+		AA0000000000000000000009 /* ChargerActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerActivity.swift; sourceTree = "<group>"; };
+		AA0000000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA0000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CC0000000000000000000002 /* wuzuoweiWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = wuzuoweiWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+/* Begin PBXGroup section */
+		DD0000000000000000000001 = {isa = PBXGroup; children = (DD0000000000000000000002, DD0000000000000000000004, DD0000000000000000000003); sourceTree = "<group>"; };
+		DD0000000000000000000002 /* wuzuowei */ = {isa = PBXGroup; children = (
+				AA0000000000000000000000 /* wuzuoweiApp.swift */,
+				AA0000000000000000000001 /* ContentView.swift */,
+				AA0000000000000000000002 /* BLEManager.swift */,
+				AA0000000000000000000003 /* Protocol.swift */,
+				AA0000000000000000000005 /* AnkerAccount.swift */,
+				AA0000000000000000000006 /* ChargerImage.swift */,
+				AA0000000000000000000004 /* Info.plist */,
+				AA0000000000000000000007 /* ChargerActivity.swift */,
+				AA0000000000000000000011 /* Assets.xcassets */,
+			); path = wuzuowei; sourceTree = "<group>"; };
+		DD0000000000000000000004 /* wuzuoweiWidget */ = {isa = PBXGroup; children = (
+				AA0000000000000000000008 /* ChargerWidget.swift */,
+				AA0000000000000000000009 /* ChargerActivity.swift */,
+				AA0000000000000000000010 /* Info.plist */,
+			); path = wuzuoweiWidget; sourceTree = "<group>"; };
+		DD0000000000000000000003 /* Products */ = {isa = PBXGroup; children = (CC0000000000000000000001, CC0000000000000000000002); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+/* Begin PBXNativeTarget section */
+		EE0000000000000000000001 /* wuzuowei */ = {isa = PBXNativeTarget; buildConfigurationList = FF0000000000000000000002; buildPhases = (EE0000000000000000000002, EE0000000000000000000008, EE0000000000000000000004); buildRules = (); dependencies = (EE0000000000000000000005); name = wuzuowei; productName = wuzuowei; productReference = CC0000000000000000000001; productType = "com.apple.product-type.application"; };
+		EE0000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				BB0000000000000000000000 /* wuzuoweiApp.swift in Sources */,
+				BB0000000000000000000001 /* ContentView.swift in Sources */,
+				BB0000000000000000000002 /* BLEManager.swift in Sources */,
+				BB0000000000000000000003 /* Protocol.swift in Sources */,
+				BB0000000000000000000005 /* AnkerAccount.swift in Sources */,
+				BB0000000000000000000006 /* ChargerImage.swift in Sources */,
+				BB0000000000000000000007 /* ChargerActivity.swift in Sources */,
+			); runOnlyForDeploymentPostprocessing = 0; };
+		EE0000000000000000000003 /* wuzuoweiWidget */ = {isa = PBXNativeTarget; buildConfigurationList = FF0000000000000000000004; buildPhases = (EE0000000000000000000006); buildRules = (); dependencies = (); name = wuzuoweiWidget; productName = wuzuoweiWidget; productReference = CC0000000000000000000002; productType = "com.apple.product-type.app-extension"; };
+		EE0000000000000000000006 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				BB0000000000000000000008 /* ChargerWidget.swift in Sources */,
+				BB0000000000000000000009 /* ChargerActivity.swift in Sources */,
+			); runOnlyForDeploymentPostprocessing = 0; };
+		EE0000000000000000000004 /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (BB0000000000000000000010); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		EE0000000000000000000005 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = EE0000000000000000000003; targetProxy = EE0000000000000000000007; };
+		EE0000000000000000000007 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = FF0000000000000000000001; proxyType = 1; remoteGlobalIDString = EE0000000000000000000003; remoteInfo = wuzuoweiWidget; };
+		EE0000000000000000000008 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (BB0000000000000000000011); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXNativeTarget section */
+/* Begin PBXProject section */
+		FF0000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {EE0000000000000000000001 = {CreatedOnToolsVersion = 16.0; }; EE0000000000000000000003 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = FF0000000000000000000003; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = DD0000000000000000000001; productRefGroup = DD0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (EE0000000000000000000001, EE0000000000000000000003); };
+/* End PBXProject section */
+/* Begin XCBuildConfiguration section */
+		GG0000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = wuzuowei/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Anker Prime"; INFOPLIST_KEY_CFBundleName = "Anker Prime"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		GG0000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = wuzuowei/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Anker Prime"; INFOPLIST_KEY_CFBundleName = "Anker Prime"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "连接安克 Prime 160W 充电器查看功率和控制端口"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		GG0000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = wuzuoweiWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		GG0000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = wuzuoweiWidget/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = com.wuzuowei.AnkerPremie.widget; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+/* End XCBuildConfiguration section */
+/* Begin XCConfigurationList section */
+		FF0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (GG0000000000000000000001, GG0000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		FF0000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (GG0000000000000000000001, GG0000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		FF0000000000000000000004 = {isa = XCConfigurationList; buildConfigurations = (GG0000000000000000000003, GG0000000000000000000004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = FF0000000000000000000001;
+}
