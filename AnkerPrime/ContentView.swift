@@ -354,7 +354,7 @@ struct ChargerHeadView: View {
                 HStack(spacing: 4) {
                     BluetoothIcon(size: 15)
                     Text(ble.connected ? "已连接" : "未连接").font(.caption.bold())
-                }.foregroundStyle(ble.connected ? Theme.cyan : .secondary)
+                }.foregroundStyle(ble.connected ? Color.blue : .secondary)
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Color.gray.opacity(0.12), in: Capsule())
                 }
@@ -795,7 +795,7 @@ struct ModeContentView: View {
                     Button { ble.selectMode(ble.selectedMode == 2 ? 2 : 1) } label: {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
-                                modeIcon("rectangle.3.group", .purple)
+                                modeIcon("rectangle.3.group", Theme.cyan)
                                 Text("标准模式").font(.title3.bold()).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
@@ -834,7 +834,7 @@ struct ModeContentView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
-                                modeIcon("slider.horizontal.3", .orange)
+                                modeIcon("slider.horizontal.3", Theme.cyan)
                                 Text("自定义模式").font(.title3.bold()).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
