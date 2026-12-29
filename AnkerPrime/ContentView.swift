@@ -228,11 +228,11 @@ struct SlideSegmented: View {
                 }
                 Group {
                     if #available(iOS 26.0, *) {
-                        RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
+                        Capsule()
                             .fill(Color.white.opacity(0.25))
-                            .glassEffect(.clear.interactive(), in: RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous))
+                            .glassEffect(.clear.interactive(), in: Capsule())
                     } else {
-                        RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
+                        Capsule()
                             .fill(.ultraThinMaterial)
                     }
                 }
