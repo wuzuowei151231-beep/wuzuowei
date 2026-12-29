@@ -454,6 +454,16 @@ struct DeviceView: View {
                     ChargerHeadView(ble: ble)
                     // 端口横排：一整块白卡拉通，三列
                     HStack(spacing: 0) {
+                        VStack(spacing: 10) {
+                            Text("总功率").font(.title3.bold()).foregroundStyle(.white)
+                                .padding(.horizontal, 14).padding(.vertical, 5)
+                                .background(Theme.cyan, in: Capsule())
+                            Text("\(ble.totalWatts, specifier: "%.1f") W").font(.title3.bold().monospacedDigit())
+                            Text("总输出").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+                        .background(ifacePort == 0 ? Theme.cyan.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 18))
+                        .onTapGesture { ifacePort = 0 }
                         ForEach(ble.ports) { p in
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
@@ -472,15 +482,7 @@ struct DeviceView: View {
                         }
                     }.officialCard()
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(ifacePort == 0 ? "总功率" : "C\(ifacePort) 功率").foregroundStyle(.secondary)
-                            Spacer()
-                            Button("总功率") { ifacePort = 0 }
-                                .font(.subheadline.bold())
-                                .foregroundStyle(ifacePort == 0 ? .white : Theme.cyan)
-                                .padding(.horizontal, 14).padding(.vertical, 6)
-                                .background(ifacePort == 0 ? Theme.cyan : Theme.cyan.opacity(0.15), in: Capsule())
-                        }
+                        Text(ifacePort == 0 ? "总功率" : "C\(ifacePort) 功率").foregroundStyle(.secondary)
                         Text(homeMetric == 0 ? "\(ifacePort == 0 ? ble.totalWatts : ble.ports[ifacePort - 1].watts, specifier: "%.1f") W"
                              : homeMetric == 1 ? "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.amps } : ble.ports[ifacePort - 1].amps, specifier: "%.1f") A"
                              : "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.volts } : ble.ports[ifacePort - 1].volts, specifier: "%.1f") V")
