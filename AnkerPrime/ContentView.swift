@@ -463,7 +463,7 @@ struct DeviceView: View {
                             Text("总功率").font(.title3.bold().bold()).foregroundStyle(.white)
                                 .padding(.horizontal, 18).padding(.vertical, 5)
                                 .background(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55), in: Capsule())
-                                .overlay(Capsule().stroke(ifacePort == 0 ? Theme.cyan : .clear, lineWidth: 2.5))
+                                .glassEffect(.clear.interactive(), in: Capsule())
                             Text("\(ble.totalWatts, specifier: "%.1f") W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                             Text("\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
@@ -477,7 +477,7 @@ struct DeviceView: View {
                                         .padding(.horizontal, 18).padding(.vertical, 5)
                                         .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
                                                     in: Capsule())
-                                        .overlay(Capsule().stroke(ifacePort == p.id ? Theme.cyan : .clear, lineWidth: 2.5))
+                                        .glassEffect(.clear.interactive(), in: Capsule())
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
