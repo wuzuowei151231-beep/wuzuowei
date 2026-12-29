@@ -222,10 +222,9 @@ struct SlideSegmented: View {
         GeometryReader { geo in
             let w = geo.size.width / CGFloat(options.count)
             ZStack(alignment: .leading) {
-                if big {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(Color.secondary.opacity(0.08))
-                }
+                Capsule()
+                    .fill(Color.secondary.opacity(0.10))
+                    .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
                 Group {
                     if #available(iOS 26.0, *) {
                         Capsule()
