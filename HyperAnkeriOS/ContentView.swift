@@ -844,8 +844,8 @@ struct ModeContentView: View {
                         .disabled(!ble.connected || ble.modePending)
                     }
                     Text("三口合计：\(Int(customWatts.reduce(0, +)))W / 160W")
-                        .font(.subheadline.bold().monospacedDigit())
-                        .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .secondary)
+                        .font(.title3.bold().monospacedDigit())
+                        .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .primary)
                     Divider()
                     ForEach(0..<3, id: \.self) { i in
                         VStack(alignment: .leading, spacing: 4) {
@@ -915,7 +915,7 @@ struct ModeContentView: View {
     func modeIcon(_ name: String, _ color: Color) -> some View {
         Image(systemName: name).font(.headline).foregroundStyle(color)
             .frame(width: 38, height: 38)
-            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+            
     }
     func modeCard(icon: String, iconColor: Color, title: String, desc: String,
                   checked: Bool, action: @escaping () -> Void) -> some View {
@@ -986,7 +986,7 @@ struct StandardModeView: View {
                 HStack(spacing: 12) {
                     Image(systemName: icon).font(.headline).foregroundStyle(iconColor)
                         .frame(width: 38, height: 38)
-                        .background(iconColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                        
                     Text(title).font(.title3.bold()).foregroundStyle(.primary)
                     Spacer()
                     CheckCircle(checked: ble.selectedMode == selection)
