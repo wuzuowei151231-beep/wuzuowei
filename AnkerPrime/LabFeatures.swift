@@ -52,8 +52,8 @@ struct LabFeaturesView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     row("充电动画", "插线时首页充电头发光呼吸", $glow)
-                    HStack { Text("发光范围"); Slider(value: $glowRange, in: 0.3...2.5).tint(Theme.cyan); Text("\(Int(glowRange * 100))%").monospacedDigit() }
-                    HStack { Text("发光亮度"); Slider(value: $glowBright, in: 0.1...1).tint(Theme.cyan); Text("\(Int(glowBright * 100))%").monospacedDigit() }
+                    HStack { Text("发光范围"); Slider(value: $glowRange, in: 0.3...2.5).tint(Theme.cyan).liquidGlass(); Text("\(Int(glowRange * 100))%").monospacedDigit() }
+                    HStack { Text("发光亮度"); Slider(value: $glowBright, in: 0.1...1).tint(Theme.cyan).liquidGlass(); Text("\(Int(glowBright * 100))%").monospacedDigit() }
                 }.officialCard()
             }.padding(16)
         }
@@ -70,7 +70,7 @@ struct LabFeaturesView: View {
                 Text(sub).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Toggle("", isOn: isOn).labelsHidden().tint(Theme.cyan)
+            Toggle("", isOn: isOn).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
         }
     }
 }

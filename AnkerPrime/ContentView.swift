@@ -770,6 +770,7 @@ struct ModeContentView: View {
                                 .font(.headline).foregroundStyle(.white)
                                 .padding(.horizontal, 20).padding(.vertical, 9)
                                 .background(Theme.cyan, in: Capsule())
+                                .glassEffect(.clear.interactive(), in: Capsule())
                                 .shadow(color: Theme.cyan.opacity(0.35), radius: 6, y: 2)
                         }.buttonStyle(.plain)
                         .disabled(!ble.connected || ble.modePending)
@@ -795,13 +796,13 @@ struct ModeContentView: View {
                                         Image(systemName: "minus")
                                             .font(.body.bold()).foregroundStyle(Theme.cyan)
                                             .frame(width: 36, height: 36)
-                                            .background(Theme.cyan.opacity(0.12), in: Circle())
+                                            .background(Theme.cyan.opacity(0.12), in: Circle()).glassEffect(.clear.interactive(), in: Circle())
                                     }.buttonStyle(.plain)
                                     Button { customWatts[i] = min(140, customWatts[i] + 1) } label: {
                                         Image(systemName: "plus")
                                             .font(.body.bold()).foregroundStyle(.white)
                                             .frame(width: 36, height: 36)
-                                            .background(Theme.cyan, in: Circle())
+                                            .background(Theme.cyan, in: Circle()).glassEffect(.clear.interactive(), in: Circle())
                                     }.buttonStyle(.plain)
                                 }
                             }
@@ -810,7 +811,7 @@ struct ModeContentView: View {
                                     editingSlider = editing ? i : nil
                                 }
                             }
-                            .tint(Theme.blue).liquidGlass(active: editingSlider == i)
+                            .tint(Theme.blue).liquidGlass()
                             .scaleEffect(editingSlider == i && !reduceMotion ? 0.98 : 1)
                             .offset(y: editingSlider == i && !reduceMotion ? 2 : 0)
                             Text("0W（关闭）或 1W–140W · 每次微调 1W")
@@ -1188,7 +1189,7 @@ struct BrightnessView: View {
                 Slider(value: $ble.brightness, in: 25...100, step: 1) { isEditing in
                     editing = isEditing
                     if !isEditing { ble.setBrightness(Int(ble.brightness)) }
-                }.tint(Theme.cyan).liquidGlass(active: editing)
+                }.tint(Theme.cyan).liquidGlass()
                 HStack {
                     Image(systemName: "sun.min")
                     Spacer()
@@ -1668,14 +1669,14 @@ struct LabView: View {
                 HStack {
                     Text("灵动岛功率显示")
                     Spacer()
-                    Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan)
+                    Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
                 }
                 if section == "蓝牙自动连接" {
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
-                    Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan)
+                    Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
                 }
                 if section == "自定义背景" {
@@ -1683,7 +1684,7 @@ struct LabView: View {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 46)
-                        .background(Theme.cyan, in: Capsule())
+                        .background(Theme.cyan, in: Capsule()).glassEffect(.clear.interactive(), in: Capsule())
                 }.buttonStyle(.plain)
                 if !backgroundMessage.isEmpty {
                     Text(backgroundMessage).font(.caption).foregroundStyle(Theme.cyan)
@@ -1699,14 +1700,14 @@ struct LabView: View {
                 VStack(alignment: .leading) {
                     Text("背景透明度 \(Int(backgroundTransparency * 100))%")
                     Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
-                        .tint(Theme.cyan)
+                        .tint(Theme.cyan).liquidGlass()
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
                 if section == "自定义背景" {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
-                    Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan)
+                    Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan).liquidGlass()
                     Text("0% 卡片最白，100% 卡片最透").font(.caption).foregroundStyle(.secondary)
                 }
                 }
@@ -1736,7 +1737,7 @@ struct LabView: View {
                 HStack {
                     Text("运行日志")
                     Spacer()
-                    Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan)
+                    Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
                 if showLog {
                     HStack {
