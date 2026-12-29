@@ -339,8 +339,8 @@ struct ChargerHeadView: View {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
                         .shadow(color: glow && ble.ports.contains(where: \.plugged) ? Theme.cyan.opacity(glowOn ? 0.9 : 0.25) : .black.opacity(0.18), radius: glow ? 28 : 16, y: 10)
-                        .animation(glow ? .easeInOut(duration: 1.2).repeatForever(autoreverses: true) : .default, value: glowOn)
-                        .onAppear { if glow { glowOn = true } }
+                        .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glowOn)
+                        .onAppear { glowOn = true }
                 }
             }
             HStack {
