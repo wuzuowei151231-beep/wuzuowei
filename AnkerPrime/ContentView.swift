@@ -412,15 +412,7 @@ struct SingleSeriesChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if samples.count >= 2, selectedIndex < values.count {
-                // 官方样式青色读数牌
-                Text("\(values[selectedIndex], specifier: "%.1f") \(unit)")
-                    .font(.title3.bold().bold().monospacedDigit())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 8))
-                .animation(.easeInOut(duration: 0.4), value: selectedIndex)
-            }
+
             Chart {
                 ForEach(Array(samples.enumerated()), id: \.offset) { i, s in
                     if i < values.count {
@@ -445,7 +437,7 @@ struct SingleSeriesChart: View {
             }
             .chartYScale(domain: 0...maxValue)
             .chartYAxis {
-                AxisMarks(position: .trailing) { value in
+                AxisMarks(position: .trailing, values: .stride(by: maxValue / 8)) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
@@ -454,6 +446,7 @@ struct SingleSeriesChart: View {
                     }
                 }
             }
+            .chartXAxis { AxisMarks(values: .stride(by: 5)) { AxisGridLine(stroke: StrokeStyle(lineWidth: 0.4)) } }
             .chartXSelection(value: $selectedDate)
             .frame(height: height)
             .animation(.easeInOut(duration: 0.4), value: samples.count)
@@ -494,12 +487,13 @@ struct DeviceView: View {
                         }
                     }.officialCard()
                     VStack(alignment: .leading, spacing: 8) {
-                        SlideSegmented(options: ["总输出", "C1", "C2", "C3"], selection: $ifacePort, big: true)
+                        Text(ifacePort == 0 ? "Total Output" : "C\(ifacePort) Output").foregroundStyle(.secondary)
                         Text(homeMetric == 0 ? "\(ifacePort == 0 ? ble.totalWatts : ble.ports[ifacePort - 1].watts, specifier: "%.1f") W"
                              : homeMetric == 1 ? "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.amps } : ble.ports[ifacePort - 1].amps, specifier: "%.1f") A"
                              : "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.volts } : ble.ports[ifacePort - 1].volts, specifier: "%.1f") V")
                             .font(.title.bold().monospacedDigit())
                         SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
+                        SlideSegmented(options: ["总输出", "C1", "C2", "C3"], selection: $ifacePort, big: true)
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary).frame(height: 180)
                         } else {
