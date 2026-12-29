@@ -1392,6 +1392,7 @@ struct ProtocolView: View {
 
 // MARK: - 屏保设置 / 屏保样式（照官方）
 struct ScreensaverSettingsView: View {
+    @State private var coverTick = 0
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
 
@@ -1416,7 +1417,7 @@ struct ScreensaverSettingsView: View {
                         HStack {
                             Text("屏保样式").foregroundStyle(.primary)
                             Spacer()
-                            if let local = UserDefaults.standard.data(forKey: "selected_local_screensaver"), let ui = UIImage(data: local) {
+                            if coverTick >= 0, let local = UserDefaults.standard.data(forKey: "selected_local_screensaver"), let ui = UIImage(data: local) {
                                 Image(uiImage: ui).resizable().scaledToFill().frame(width: 84, height: 84).clipped().clipShape(RoundedRectangle(cornerRadius: 20))
                             } else if let current {
                                 AsyncImage(url: URL(string: current.imageURL)) { img in
@@ -1437,7 +1438,7 @@ struct ScreensaverSettingsView: View {
         }
         .pageBackground()
         .navigationTitle("屏保设置").navigationBarTitleDisplayMode(.inline)
-        .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
+        .onAppear { coverTick += 1; if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
     }
 }
 
@@ -1585,7 +1586,7 @@ struct ScreensaverStyleView: View {
         }
         .pageBackground()
         .navigationTitle("屏保样式").navigationBarTitleDisplayMode(.inline)
-        .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
+        .onAppear { coverTick += 1; if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
         .onChange(of: photoItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self),
