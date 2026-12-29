@@ -504,7 +504,7 @@ struct DeviceView: View {
                         VStack(spacing: 14) {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
                             HStack {
-                                Text(ble.ports[portControlTab].enabled && ble.ports[portControlTab].watts <= 0.05 ? "端口开关（0W 无输出）" : "端口开关").font(.title3).padding(.leading, 18)
+                                Text(ble.ports[portControlTab].watts <= 0.05 ? "端口开关（0W 无输出）" : "端口开关").font(.title3).padding(.leading, 18)
                                 Spacer()
                                 Menu {
                                     Button("关闭定时") { ble.setCountdown(portControlTab, seconds: 0) }
