@@ -847,6 +847,8 @@ struct ModeContentView: View {
                         ForEach([5, 10], id: \.self) { w in
                             Button {
                                 customWatts = [Double(w), 0, 0]
+                                var masks = ble.protocolMasks; masks[0] = 0
+                                ble.setProtocolMasks(masks)
                                 ble.applyCustomSplit(profile: 1, autoExit: false, watts: [w, 0, 0])
                             } label: {
                                 Text(w == 5 ? "5V 1A" : "5V 2A")
