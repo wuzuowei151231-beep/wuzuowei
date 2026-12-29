@@ -502,14 +502,9 @@ struct DeviceView: View {
                                 color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
                                 fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 180)
                         }
-                        if ifacePort > 0 {
-                            LabeledContent("线缆信息", value: ble.ports[ifacePort - 1].cableText)
-                            LabeledContent("充电协议", value: ble.ports[ifacePort - 1].chargeText)
-                        }
                     }.officialCard()
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(text: "端口控制")
                         VStack(spacing: 14) {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
                             HStack {
