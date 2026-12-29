@@ -114,6 +114,7 @@ struct ChargeRecordListView: View {
         }
         .pageBackground()
         .navigationTitle("充电记录")
+        .toolbar { Button("清除", role: .destructive) { UserDefaults.standard.removeObject(forKey: "charge_records"); records = [] } }
         .onAppear { records = LabStore.records }
     }
 }
