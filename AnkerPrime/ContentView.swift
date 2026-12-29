@@ -156,7 +156,7 @@ struct AppearanceToggle: View {
 }
 
 struct OfficialCardModifier: ViewModifier {
-    @AppStorage("card_opacity") private var cardOpacity = 0.45
+    @AppStorage("card_opacity") private var cardOpacity = 0.55
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
@@ -166,7 +166,7 @@ struct OfficialCardModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(cardOpacity))
+                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(1 - cardOpacity))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1066,7 +1066,7 @@ struct LoginCardView: View {
 
 // MARK: - 设置（分组整理：连接与账号 / 显示 / 功能）
 struct SettingsView: View {
-    @AppStorage("card_opacity") private var cardOpacity = 0.45
+    @AppStorage("card_opacity") private var cardOpacity = 0.55
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
     @AppStorage("screen_off_level") private var screenOffLevel = 0
@@ -1215,7 +1215,7 @@ struct SettingsView: View {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(cardOpacity))
+                    .fill(Color(red: 0.88, green: 0.90, blue: 0.93).opacity(1 - cardOpacity))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1716,7 +1716,7 @@ struct LabView: View {
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
     @AppStorage("ble_auto_connect") private var bleAutoConnect = true
-    @AppStorage("card_opacity") private var cardOpacity = 0.45
+    @AppStorage("card_opacity") private var cardOpacity = 0.55
     @State private var backgroundMessage = ""
     @State private var accentColor = Theme.cyan
 
@@ -1767,7 +1767,7 @@ struct LabView: View {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
                     Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan)
-                    Text("0% 卡片最透，100% 卡片最白").font(.caption).foregroundStyle(.secondary)
+                    Text("0% 卡片最白，100% 卡片最透").font(.caption).foregroundStyle(.secondary)
                 }
                 }
                 }
