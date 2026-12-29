@@ -167,7 +167,7 @@ struct OfficialCardModifier: ViewModifier {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(.ultraThinMaterial)
                     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Color.white.opacity(backgroundEnabled ? max(0.08, 0.75 - backgroundTransparency * 0.65) : 0.45)))
+                        .fill(Color.white.opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity"))))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1224,7 +1224,7 @@ struct SettingsView: View {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(.ultraThinMaterial)
                     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Color.white.opacity(backgroundEnabled ? max(0.08, 0.75 - backgroundTransparency * 0.65) : 0.45)))
+                        .fill(Color.white.opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity"))))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1725,6 +1725,7 @@ struct LabView: View {
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
     @AppStorage("ble_auto_connect") private var bleAutoConnect = true
+    @AppStorage("card_opacity") private var cardOpacity = 0.45
     @State private var backgroundMessage = ""
     @State private var accentColor = Theme.cyan
 
@@ -1771,6 +1772,11 @@ struct LabView: View {
                     Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
                         .tint(Theme.cyan)
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading) {
+                    Text("卡片透明度 \(Int(cardOpacity * 100))%")
+                    Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan)
+                    Text("0% 卡片最透，100% 卡片最白").font(.caption).foregroundStyle(.secondary)
                 }
                 }
                 }
