@@ -375,6 +375,7 @@ final class BLEManager: NSObject, ObservableObject {
         var s = seconds.littleEndian
         let extra = AnkerProtocol.tlv(0xA2, Data([0x01, UInt8(index)]))
                   + AnkerProtocol.tlv(0xA3, Data([0x04]) + Data(bytes: &s, count: 4))
+        ports[index].countdownSec = Int(seconds)
         send(command: 0x0209, tlvPayload: AnkerProtocol.actionPayload(extra))
     }
     func setBrightness(_ percent: Int) { // 0x0204, 25...100
