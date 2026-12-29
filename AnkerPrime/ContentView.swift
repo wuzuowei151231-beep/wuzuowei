@@ -1594,7 +1594,7 @@ struct ScreensaverStyleView: View {
         }
         .pageBackground()
         .navigationTitle("屏保样式").navigationBarTitleDisplayMode(.inline)
-        .onAppear { coverTick += 1; if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
+        .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
         .onChange(of: photoItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self),
