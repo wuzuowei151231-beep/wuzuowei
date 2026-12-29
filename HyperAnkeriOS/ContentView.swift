@@ -843,6 +843,21 @@ struct ModeContentView: View {
                         }.buttonStyle(.plain)
                         .disabled(!ble.connected || ble.modePending)
                     }
+                    HStack(spacing: 10) {
+                        ForEach([5, 10], id: \.self) { w in
+                            Button {
+                                customWatts = [Double(w), 0, 0]
+                                ble.applyCustomSplit(profile: 1, autoExit: false, watts: [w, 0, 0])
+                            } label: {
+                                Text(w == 5 ? "5V 1A" : "5V 2A")
+                                    .font(.subheadline.bold()).foregroundStyle(.white)
+                                    .padding(.horizontal, 16).padding(.vertical, 8)
+                                    .background(Theme.cyan, in: Capsule())
+                            }.buttonStyle(.plain).disabled(!ble.connected || ble.modePending)
+                        }
+                        Text("刮胡刀等小设备").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                    }
                     Text("三口合计：\(Int(customWatts.reduce(0, +)))W / 160W")
                         .font(.subheadline.bold().monospacedDigit())
                         .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .secondary)
