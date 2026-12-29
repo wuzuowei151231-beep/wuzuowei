@@ -343,7 +343,6 @@ struct ChargerHeadView: View {
                         
                         .onAppear { glowOn = true }
                 }
-                }
             }
             HStack {
                 if ble.ports.reduce(0, { $0 + $1.watts }) > 0.05 {
