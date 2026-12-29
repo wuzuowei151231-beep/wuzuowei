@@ -331,7 +331,7 @@ struct ChargerHeadView: View {
     var body: some View {
         VStack(spacing: 10) {
             ZStack {
-                if let ui = [ChargerImage1.uiImage, ChargerImage1.uiImage, ChargerImage2.uiImage, ChargerImage3.uiImage][min(ble.ports.filter(\.plugged).count, 3)] {
+                if let ui = [ChargerImage0.uiImage, ChargerImage1.uiImage, ChargerImage2.uiImage, ChargerImage3.uiImage][min(ble.ports.filter(\.plugged).count, 3)] {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
                         .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
