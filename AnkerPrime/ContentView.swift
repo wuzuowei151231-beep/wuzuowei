@@ -200,7 +200,7 @@ struct AppBackgroundView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(min(max(backgroundTransparency, 0), 1))
+                        .opacity(1)
                         .allowsHitTesting(false)
                 }
             }
@@ -1772,7 +1772,7 @@ struct LabView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
-                        .opacity(min(max(backgroundTransparency, 0), 1))
+                        .opacity(1)
                         .allowsHitTesting(false)
                         
                 }
