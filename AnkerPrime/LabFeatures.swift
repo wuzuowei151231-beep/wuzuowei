@@ -51,19 +51,13 @@ struct LabFeaturesView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     row("充电记录", "插拔时长、峰值、估算电量", $record)
                     Divider()
-                    row("充满提醒", "功率降到 5W 以下推送通知", $fullNotify)
-                    Divider()
-                    row("桌面小组件", "显示当前功率（需添加小组件）", $widget)
-                    Divider()
-                    row("快捷指令", "语音切换充电模式", $shortcut)
-                    Divider()
                     row("充电动画", "插线时首页充电头发光呼吸", $glow)
                 }.officialCard()
                 if record {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("充电记录").font(.headline)
                         if records.isEmpty {
-                            Text("暂无记录，插线充电后自动记").foregroundStyle(.secondary)
+                            Text(ble.totalWatts > 0.5 ? "正在充电 \(String(format: "%.1f", ble.totalWatts))W，拔线后生成记录" : "暂无记录，插线充电后自动记").foregroundStyle(.secondary)
                         }
                         ForEach(records.reversed()) { r in
                             HStack {
