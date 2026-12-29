@@ -5,7 +5,16 @@ import Charts
 
 // MARK: - 主题（复刻官方浅蓝灰底 + 青色强调，卡片白、圆角大、留白多）
 enum Theme {
-    static let cyan = Color(red: 0x12 / 255, green: 0xb5 / 255, blue: 0xe5 / 255)
+    // 强调色可在实验室里调（存 theme_accent_r/g/b，默认官方青）
+    static var cyan: Color {
+        let d = UserDefaults.standard
+        guard d.object(forKey: "theme_accent_r") != nil else {
+            return Color(red: 0x12 / 255, green: 0xb5 / 255, blue: 0xe5 / 255)
+        }
+        return Color(red: d.double(forKey: "theme_accent_r"),
+                     green: d.double(forKey: "theme_accent_g"),
+                     blue: d.double(forKey: "theme_accent_b"))
+    }
     static let blue = Color(red: 0x38 / 255, green: 0x69 / 255, blue: 0xb8 / 255)
     static let bg = Color(red: 0xed / 255, green: 0xf2 / 255, blue: 0xf6 / 255)
     static let portColors: [Color] = [
@@ -1645,6 +1654,7 @@ struct LabView: View {
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = false
     @AppStorage("ble_auto_connect") private var bleAutoConnect = true
     @State private var backgroundMessage = ""
+    @State private var accentColor = Theme.cyan
 
     var body: some View {
         ScrollView {
@@ -1687,6 +1697,27 @@ struct LabView: View {
                         .tint(Theme.cyan)
                     Text("0% 不透明（背景最浓），100% 纯透明（背景消失）").font(.caption).foregroundStyle(.secondary)
                 }
+                }
+                Divider()
+                HStack {
+                    Text("主题颜色")
+                    Spacer()
+                    Button("重置") {
+                        UserDefaults.standard.removeObject(forKey: "theme_accent_r")
+                        UserDefaults.standard.removeObject(forKey: "theme_accent_g")
+                        UserDefaults.standard.removeObject(forKey: "theme_accent_b")
+                        accentColor = Theme.cyan
+                    }.font(.caption).foregroundStyle(.secondary)
+                    ColorPicker("", selection: $accentColor, supportsOpacity: false)
+                        .labelsHidden()
+                        .onChange(of: accentColor) { _, c in
+                            let ui = UIColor(c)
+                            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                            ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+                            UserDefaults.standard.set(Double(r), forKey: "theme_accent_r")
+                            UserDefaults.standard.set(Double(g), forKey: "theme_accent_g")
+                            UserDefaults.standard.set(Double(b), forKey: "theme_accent_b")
+                        }
                 }
                 Divider()
                 HStack {
