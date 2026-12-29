@@ -303,6 +303,9 @@ struct ContentView: View {
     @StateObject var account = AnkerAccount()
     @StateObject var appearance = AppearanceStore()
     @State private var tab = 0
+    @AppStorage("theme_accent_r") private var themeR = -1.0
+    @AppStorage("theme_accent_g") private var themeG = 0.0
+    @AppStorage("theme_accent_b") private var themeB = 0.0
     var body: some View {
         ZStack {
             AppBackgroundView()
@@ -320,6 +323,7 @@ struct ContentView: View {
             .tint(Theme.cyan)
         }
         .environmentObject(appearance)
+            .id("\(themeR)-\(themeG)-\(themeB)")
         .preferredColorScheme(appearance.scheme)
     }
 }
