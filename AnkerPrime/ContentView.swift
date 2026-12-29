@@ -464,8 +464,8 @@ struct DeviceView: View {
                                 .padding(.horizontal, 18).padding(.vertical, 5)
                                 .background(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55), in: Capsule())
                                 .glassEffect(.clear.interactive(), in: Capsule())
-                            Text("\(ble.totalWatts, specifier: "%.1f") W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
-                            Text("\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                            Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
+                            Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         
