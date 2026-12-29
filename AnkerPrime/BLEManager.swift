@@ -21,7 +21,7 @@ struct PortState: Identifiable {
     var countdownSec: Int = 0
     /// 是否插了线缆：线缆码非「无线缆」，或已有电压/功率输出
     var plugged: Bool { cableCode != 3 || volts > 0.5 || watts > 0.05 }
-    var cableText: String { ["3A·60W Max","5A·100W Max","EPR·240W Max","无线缆"][min(Int(cableCode),3)] }
+    var cableText: String { ["3A·60W Max","5A·100W Max","EPR·240W Max","未检测到数据线"][min(Int(cableCode),3)] }
     /// AC/AD/AE byte11 充电协议码（对照 Charker ChargingProfile）：6=小米澎湃秒充
     var chargeText: String {
         switch chargeCode {
