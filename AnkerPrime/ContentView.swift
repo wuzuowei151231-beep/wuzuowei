@@ -466,8 +466,8 @@ struct DeviceView: View {
                                     Text("C\(p.id)")
                                         .font(.headline.bold()).foregroundStyle(.white)
                                         .padding(.horizontal, 18).padding(.vertical, 5)
-                                        .background(p.plugged ? Theme.cyan : Color.gray.opacity(0.55),
-                                                    in: RoundedRectangle(cornerRadius: 6))
+                                        .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
+                                                    in: Capsule())
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
