@@ -156,6 +156,7 @@ struct AppearanceToggle: View {
 }
 
 struct OfficialCardModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
@@ -165,7 +166,7 @@ struct OfficialCardModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color.white.opacity(1 - cardOpacity))
+                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
             )
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1014,6 +1015,7 @@ struct LoginCardView: View {
 
 // MARK: - 设置（分组整理：连接与账号 / 显示 / 功能）
 struct SettingsView: View {
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
@@ -1166,7 +1168,7 @@ struct SettingsView: View {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color.white.opacity(1 - cardOpacity))
+                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
             )
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
