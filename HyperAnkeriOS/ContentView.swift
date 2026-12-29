@@ -1070,13 +1070,13 @@ struct SettingsView: View {
                                     if ble.scanning { ble.stopScan() } else { ble.scan() }
                                 } label: {
                                     Text(ble.scanning ? "停止扫描" : "扫描设备")
-                                        .frame(width: 150).padding(.vertical, 8)
+                                        .frame(width: 110).padding(.vertical, 8)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
                                 }
                                 Button { ble.connectLast() } label: {
                                     Text("恢复连接")
-                                        .frame(width: 150).padding(.vertical, 8)
+                                        .frame(width: 110).padding(.vertical, 8)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
                                 }
@@ -1098,7 +1098,7 @@ struct SettingsView: View {
                             HStack {
                                 Button { ble.disconnect() } label: {
                                     Text("断开连接")
-                                        .frame(width: 150).padding(.vertical, 8)
+                                        .frame(width: 110).padding(.vertical, 8)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
                                 }.buttonStyle(.plain).foregroundStyle(.white)
