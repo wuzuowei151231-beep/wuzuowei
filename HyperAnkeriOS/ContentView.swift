@@ -157,12 +157,18 @@ struct AppearanceToggle: View {
 
 struct OfficialCardModifier: ViewModifier {
     @AppStorage("custom_background_enabled") private var backgroundEnabled = false
+    @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @ViewBuilder func body(content: Content) -> some View {
         let base = content.padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
         if #available(iOS 26.0, *) {
-            base.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            base.background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(Color.white.opacity(backgroundEnabled ? max(0.08, 0.75 - backgroundTransparency * 0.65) : 0.45)))
+            ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
@@ -1212,7 +1218,12 @@ struct SettingsView: View {
             .padding(.horizontal, 18).padding(.vertical, 6)
             .frame(maxWidth: .infinity)
         if #available(iOS 26.0, *) {
-            base.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            base.background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(Color.white.opacity(backgroundEnabled ? max(0.08, 0.75 - backgroundTransparency * 0.65) : 0.45)))
+            ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
