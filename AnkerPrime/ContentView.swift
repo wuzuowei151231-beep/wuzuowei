@@ -538,6 +538,14 @@ struct DeviceView: View {
                             .padding(.horizontal, 18).padding(.vertical, 16)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            HStack {
+                                Text("充电协议")
+                                Spacer()
+                                Text(ble.ports[portControlTab].chargeText).foregroundStyle(.secondary)
+                            }
+                            .padding(.horizontal, 18).padding(.vertical, 16)
+                            .background(Color.secondary.opacity(0.08),
+                                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         }.officialCard()
                     }
                 }
