@@ -460,10 +460,11 @@ struct DeviceView: View {
                     // 端口横排：一整块白卡拉通，三列
                     HStack(spacing: 0) {
                         VStack(spacing: 10) {
-                            Text("总功率").font(.title3.bold().bold()).foregroundStyle(.white)
+                            Text("总功率").font(.title3.bold().bold()).foregroundStyle(.primary)
                                 .padding(.horizontal, 18).padding(.vertical, 5)
-                                .background(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55), in: Capsule())
+                                .background(Color.gray.opacity(0.18), in: Capsule())
                                 .modifier(SelectedGlass(selected: ifacePort == 0))
+                                .overlay(alignment: .bottom) { Capsule().fill(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(width: 34, height: 4).offset(y: -4) }
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                             Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
@@ -473,11 +474,12 @@ struct DeviceView: View {
                         ForEach(ble.ports) { p in
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
-                                        .font(.title3.bold().bold()).foregroundStyle(.white)
+                                        .font(.title3.bold().bold()).foregroundStyle(.primary)
                                         .padding(.horizontal, 18).padding(.vertical, 5)
-                                        .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
+                                        .background(Color.gray.opacity(0.18),
                                                     in: Capsule())
                                         .modifier(SelectedGlass(selected: ifacePort == p.id))
+                                        .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(width: 34, height: 4).offset(y: -4) }
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
