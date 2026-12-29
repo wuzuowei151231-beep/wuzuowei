@@ -523,9 +523,9 @@ struct DeviceView: View {
                                     ble.setPort(portControlTab, on: !p.enabled)
                                 } label: {
                                     Image(systemName: "power")
-                                        .font(.title3.bold()).foregroundStyle(.white)
+                                        .font(.title3.bold()).foregroundStyle(ble.ports[portControlTab].enabled ? .white : .secondary)
                                         .frame(width: 44, height: 44)
-                                        .background(ble.ports[portControlTab].enabled ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.5),
+                                        .background(ble.ports[portControlTab].enabled ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.secondary.opacity(0.08),
                                                     in: Circle())
                                         .glassEffect(.clear.interactive(), in: Circle())
                                 }.buttonStyle(.plain)
