@@ -165,9 +165,7 @@ struct OfficialCardModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Color.white.opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity"))))
+                    .fill(Color.white.opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -1222,9 +1220,7 @@ struct SettingsView: View {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Color.white.opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity"))))
+                    .fill(Color.white.opacity(UserDefaults.standard.object(forKey: "card_opacity") == nil ? 0.45 : UserDefaults.standard.double(forKey: "card_opacity")))
             ).glassEffect(.clear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
