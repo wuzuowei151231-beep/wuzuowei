@@ -51,11 +51,6 @@ struct LabFeaturesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
-                    row("充电记录", "插拔时长、峰值、估算电量", $record)
-                    NavigationLink { ChargeRecordListView(ble: ble) } label: {
-                        HStack { Text("查看记录").foregroundStyle(.primary); Spacer(); Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }
-                    }
-                    Divider()
                     row("充电动画", "插线时首页充电头发光呼吸", $glow)
                     HStack { Text("发光范围"); Slider(value: $glowRange, in: 0.3...2.5).tint(Theme.cyan); Text("\(Int(glowRange * 100))%").monospacedDigit() }
                     HStack { Text("发光亮度"); Slider(value: $glowBright, in: 0.1...1).tint(Theme.cyan); Text("\(Int(glowBright * 100))%").monospacedDigit() }
