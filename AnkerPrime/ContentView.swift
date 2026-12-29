@@ -442,6 +442,13 @@ struct SingleSeriesChart: View {
     }
 }
 
+struct SelectedGlass: ViewModifier {
+    let selected: Bool
+    func body(content: Content) -> some View {
+        if selected { content.glassEffect(.clear.interactive(), in: Capsule()) } else { content }
+    }
+}
+
 // MARK: - 设备首页
 struct DeviceView: View {
     @ObservedObject var ble: BLEManager
@@ -463,7 +470,7 @@ struct DeviceView: View {
                             Text("总功率").font(.title3.bold().bold()).foregroundStyle(.white)
                                 .padding(.horizontal, 18).padding(.vertical, 5)
                                 .background(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55), in: Capsule())
-                                .glassEffect(.clear.interactive(), in: Capsule())
+                                .modifier(SelectedGlass(selected: ifacePort == 0))
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                             Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
@@ -477,7 +484,7 @@ struct DeviceView: View {
                                         .padding(.horizontal, 18).padding(.vertical, 5)
                                         .background(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.55),
                                                     in: Capsule())
-                                        .glassEffect(.clear.interactive(), in: Capsule())
+                                        .modifier(SelectedGlass(selected: ifacePort == p.id))
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
