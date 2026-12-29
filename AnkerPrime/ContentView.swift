@@ -164,10 +164,8 @@ struct OfficialCardModifier: ViewModifier {
         let base = content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
         if #available(iOS 26.0, *) {
-            base.background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
-            )
+            base
+                .glassEffect(.regular.tint((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity)).interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
