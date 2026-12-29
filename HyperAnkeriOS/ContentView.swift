@@ -246,6 +246,54 @@ struct FluidToggle: View {
 }
 
 
+
+// 原版样子 + 滑动选择：滑块外观与原来一致，拖到哪格选哪格
+struct SlideSegmented: View {
+    let options: [String]
+    @Binding var selection: Int
+    var big: Bool = false
+    @State private var dragX: CGFloat? = nil
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width / CGFloat(options.count)
+            ZStack(alignment: .leading) {
+                if big {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(Color.secondary.opacity(0.08))
+                }
+                RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
+                    .fill(big ? Color(.systemBackground)
+                              : Color(.secondarySystemGroupedBackground).opacity(0.6))
+                    .overlay(RoundedRectangle(cornerRadius: big ? 16 : 10, style: .continuous)
+                        .stroke(big ? Color.clear : Color.secondary.opacity(0.6), lineWidth: 1))
+                    .frame(width: w - (big ? 8 : 10), height: big ? 40 : 36)
+                    .offset(x: (dragX ?? CGFloat(selection) * w) + (big ? 4 : 5))
+                HStack(spacing: 0) {
+                    ForEach(Array(options.enumerated()), id: \.offset) { i, name in
+                        Text(name)
+                            .font(big ? .title3.bold()
+                                      : .subheadline.weight(selection == i ? .bold : .regular))
+                            .foregroundStyle(selection == i ? .primary : .secondary)
+                            .frame(width: w, height: big ? 48 : 42)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { selection = i }
+                            }
+                    }
+                }
+            }
+            .gesture(DragGesture(minimumDistance: 4)
+                .onChanged { v in dragX = min(max(v.location.x - w / 2, 0), geo.size.width - w) }
+                .onEnded { v in
+                    let idx = min(max(Int(v.location.x / w), 0), options.count - 1)
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) {
+                        selection = idx; dragX = nil
+                    }
+                })
+        }.frame(height: big ? 48 : 42)
+    }
+}
+
 struct GlassToggleRow: View {
     let title: String
     @Binding var isOn: Bool
@@ -459,21 +507,7 @@ struct DeviceView: View {
                                  : homeMetric == 1 ? "\(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f") A"
                                  : "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f") V")
                                 .font(.title.bold().monospacedDigit())
-                            HStack(spacing: 10) {
-                                ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
-                                    Button { withAnimation(.easeInOut(duration: 0.35)) { homeMetric = i } } label: {
-                                        Text(name)
-                                            .font(.subheadline.weight(homeMetric == i ? .bold : .regular))
-                                            .foregroundStyle(homeMetric == i ? .primary : .secondary)
-                                            .padding(.horizontal, 18).padding(.vertical, 9)
-                                            .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
-                                                        in: RoundedRectangle(cornerRadius: 10))
-                                            .overlay(RoundedRectangle(cornerRadius: 10)
-                                                .stroke(homeMetric == i ? Color.secondary.opacity(0.6) : .clear, lineWidth: 1))
-                                    }.buttonStyle(.plain)
-                                }
-                                Spacer()
-                            }
+                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                             if ble.powerHistory.count < 2 {
                                 Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
                                     .frame(height: 150)
@@ -494,21 +528,7 @@ struct DeviceView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionTitle(text: "端口控制")
                         VStack(spacing: 14) {
-                            HStack(spacing: 0) {
-                                ForEach(0..<3, id: \.self) { i in
-                                    Button { portControlTab = i } label: {
-                                        Text("C\(i + 1)")
-                                            .font(.title3.bold())
-                                            .foregroundStyle(portControlTab == i ? .primary : .secondary)
-                                            .frame(width: 88).padding(.vertical, 6)
-                                            .background(portControlTab == i ? Color(.systemBackground) : Color.clear,
-                                                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                    }.buttonStyle(.plain)
-                                }
-                            }
-                            .padding(4)
-                            .background(Color.secondary.opacity(0.08),
-                                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
                             HStack {
                                 Text("端口设置").font(.title3)
                                 Spacer()
