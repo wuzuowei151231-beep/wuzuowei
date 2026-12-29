@@ -445,16 +445,38 @@ struct DeviceView: View {
                         }.buttonStyle(.plain)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("总输出").foregroundStyle(.secondary)
-                            Text("\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W")
+                            Text(homeMetric == 0 ? "\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W"
+                                 : homeMetric == 1 ? "\(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f") A"
+                                 : "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f") V")
                                 .font(.title.bold().monospacedDigit())
+                            HStack(spacing: 10) {
+                                ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
+                                    Button { withAnimation(.easeInOut(duration: 0.35)) { homeMetric = i } } label: {
+                                        Text(name)
+                                            .font(.subheadline.weight(homeMetric == i ? .bold : .regular))
+                                            .foregroundStyle(homeMetric == i ? .primary : .secondary)
+                                            .padding(.horizontal, 18).padding(.vertical, 9)
+                                            .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
+                                                        in: RoundedRectangle(cornerRadius: 10))
+                                            .overlay(RoundedRectangle(cornerRadius: 10)
+                                                .stroke(homeMetric == i ? Color.secondary.opacity(0.6) : .clear, lineWidth: 1))
+                                    }.buttonStyle(.plain)
+                                }
+                                Spacer()
+                            }
                             if ble.powerHistory.count < 2 {
                                 Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
                                     .frame(height: 150)
                             } else {
                                 SingleSeriesChart(
                                     samples: ble.powerHistory,
-                                    values: ble.powerHistory.map { $0.ports.reduce(0, +) },
-                                    color: Theme.cyan, unit: "W", fixedMax: 160, height: 150)
+                                    values: ble.powerHistory.map {
+                                        homeMetric == 0 ? $0.ports.reduce(0, +)
+                                            : homeMetric == 1 ? $0.amps.reduce(0, +)
+                                            : $0.volts.reduce(0, +)
+                                    },
+                                    color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
+                                    fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 150)
                             }
                         }.officialCard()
                     }
