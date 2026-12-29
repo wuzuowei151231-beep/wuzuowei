@@ -754,6 +754,7 @@ struct ModeContentView: View {
     @State private var customWatts: [Double] = [65, 65, 30]
     @State private var customSynced = false
     @State private var overLimitAlert = false
+    @State private var customExpanded = false
     @State private var editingSlider: Int? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -813,12 +814,21 @@ struct ModeContentView: View {
                                 modeIcon("slider.horizontal.3", .orange)
                                 Text("自定义模式").font(.title3.bold()).foregroundStyle(.primary)
                                 Spacer()
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.3)) { customExpanded.toggle() }
+                                } label: {
+                                    Image(systemName: customExpanded ? "chevron.down" : "chevron.right")
+                                        .font(.caption.bold()).foregroundStyle(.secondary)
+                                        .frame(width: 32, height: 32)
+                                        .contentShape(Rectangle())
+                                }.buttonStyle(.plain)
                                 CheckCircle(checked: ble.selectedMode == 3)
                             }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
                     .disabled(!ble.connected || ble.modePending || customWatts.reduce(0, +) > 160)
+                    if customExpanded {
                     HStack(alignment: .center) {
                         Spacer()
                         Button {
@@ -877,6 +887,7 @@ struct ModeContentView: View {
                             Text("0W（关闭）或 1W–140W · 每次微调 1W")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
+                    }
                     }
                 }.officialCard()
             }
