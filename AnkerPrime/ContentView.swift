@@ -669,40 +669,8 @@ struct DetailDataView: View {
                 }.officialCard()
                 SectionTitle(text: "接口输出")
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 0) {
-                        ForEach(0..<3, id: \.self) { i in
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.4)) { port = i }
-                            } label: {
-                                Text("C\(i + 1)")
-                                    .font(.title3.bold())
-                                    .foregroundStyle(port == i ? .primary : .secondary)
-                                    .frame(width: 88).padding(.vertical, 6)
-                                    .background(port == i ? Color(.systemBackground).opacity(0.7) : Color.clear,
-                                                in: RoundedRectangle(cornerRadius: 14))
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                    .padding(4)
-                    .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
-                                in: RoundedRectangle(cornerRadius: 18))
-                    HStack(spacing: 10) {
-                        ForEach(Array(["功率", "电流", "电压"].enumerated()), id: \.offset) { i, name in
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.4)) { metric = i }
-                            } label: {
-                                Text(name)
-                                    .font(.subheadline.weight(metric == i ? .bold : .regular))
-                                    .foregroundStyle(metric == i ? .primary : .secondary)
-                                    .padding(.horizontal, 18).padding(.vertical, 9)
-                                    .background(Color(.secondarySystemGroupedBackground).opacity(0.6),
-                                                in: RoundedRectangle(cornerRadius: 10))
-                                    .overlay(RoundedRectangle(cornerRadius: 10)
-                                        .stroke(metric == i ? Color.secondary.opacity(0.6) : .clear, lineWidth: 1))
-                            }.buttonStyle(.plain)
-                        }
-                        Spacer()
-                    }
+                    SlideSegmented(options: ["C1", "C2", "C3"], selection: $port, big: true)
+                    SlideSegmented(options: ["功率", "电流", "电压"], selection: $metric)
                     if ble.powerHistory.count < 2 {
                         Text("连接后开始采样").foregroundStyle(.secondary)
                     } else {
