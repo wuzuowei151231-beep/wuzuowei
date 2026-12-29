@@ -484,6 +484,8 @@ struct DeviceView: View {
                                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity).padding(.vertical, 6)
+                                .background(ifacePort == p.id ? Theme.cyan.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 18))
+                                .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
                         }
                     }.officialCard()
                     VStack(alignment: .leading, spacing: 8) {
@@ -493,7 +495,6 @@ struct DeviceView: View {
                              : "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.volts } : ble.ports[ifacePort - 1].volts, specifier: "%.1f") V")
                             .font(.title.bold().monospacedDigit())
                         SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
-                        SlideSegmented(options: ["总输出", "C1", "C2", "C3"], selection: $ifacePort, big: true)
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary).frame(height: 180)
                         } else {
