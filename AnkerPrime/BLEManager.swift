@@ -894,8 +894,8 @@ final class BLEManager: NSObject, ObservableObject {
             powerHistory.append(PowerSample(date: Date(), total: totalWatts, ports: ports.map(\.watts), volts: ports.map(\.volts), amps: ports.map(\.amps)))
             updateLiveActivity(total: totalWatts)
             if powerHistory.count > 90 { powerHistory.removeFirst(powerHistory.count - 90) }
-            labTick(total: totalWatts)
         }
+        labTick(total: totalWatts)
     }
 }
 
