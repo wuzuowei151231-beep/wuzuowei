@@ -201,14 +201,16 @@ struct FluidToggle: View {
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule()
-                    .fill(LinearGradient(colors: [Color(red: 0.93, green: 0.95, blue: 0.98),
-                                                  Color(red: 0.88, green: 0.91, blue: 0.96)],
+                    .fill(LinearGradient(colors: isOn ? [Color(red: 0.25, green: 0.55, blue: 0.98),
+                                                          Color(red: 0.10, green: 0.42, blue: 0.92)]
+                                                       : [Color(red: 0.93, green: 0.95, blue: 0.98),
+                                                          Color(red: 0.88, green: 0.91, blue: 0.96)],
                                          startPoint: .top, endPoint: .bottom))
                     .overlay(Capsule().stroke(Color(red: 0.75, green: 0.82, blue: 0.92).opacity(0.7), lineWidth: 1))
                     .overlay {
                         HStack(spacing: 5) {
                             ForEach(0..<7, id: \.self) { _ in
-                                Rectangle().fill(Color(red: 0.62, green: 0.70, blue: 0.82).opacity(0.55))
+                                Rectangle().fill(isOn ? Color.white.opacity(0.65) : Color(red: 0.62, green: 0.70, blue: 0.82).opacity(0.55))
                                     .frame(width: 1.2, height: 9)
                             }
                         }
