@@ -728,12 +728,13 @@ final class BLEManager: NSObject, ObservableObject {
     // MARK: 灵动岛
     private var liveActivity: Activity<ChargerActivityAttributes>? = nil
     private func updateLiveActivity(total: Double) {
-        guard UserDefaults.standard.bool(forKey: "live_activity_enabled") else {
+        guard UserDefaults.standard.object(forKey: "live_activity_enabled") == nil || UserDefaults.standard.bool(forKey: "live_activity_enabled") else {
             if liveActivity != nil { endLiveActivity() }
             return
         }
         let d = UserDefaults.standard
         let state = ChargerActivityAttributes.ContentState(totalWatts: total, portWatts: ports.map(\.watts), r: d.object(forKey: "theme_accent_r") == nil ? -1 : d.double(forKey: "theme_accent_r"), g: d.double(forKey: "theme_accent_g"), b: d.double(forKey: "theme_accent_b"))
+        if liveActivity == nil { liveActivity = Activity<ChargerActivityAttributes>.activities.first }
         if let liveActivity {
             Task { await liveActivity.update(ActivityContent(state: state, staleDate: nil)) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {

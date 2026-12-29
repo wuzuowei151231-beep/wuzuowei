@@ -504,7 +504,7 @@ struct DeviceView: View {
                         VStack(spacing: 14) {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
                             HStack {
-                                Text(ble.ports[portControlTab].watts <= 0.05 ? "端口开关（0W 无输出）" : "端口开关").font(.title3).padding(.leading, 18)
+                                Text("端口开关").font(.title3).padding(.leading, 18)
                                 Spacer()
                                 Menu {
                                     Button("关闭定时") { ble.setCountdown(portControlTab, seconds: 0) }
@@ -1400,7 +1400,7 @@ struct ProtocolView: View {
 
 // MARK: - 屏保设置 / 屏保样式（照官方）
 struct ScreensaverSettingsView: View {
-    @State private var coverTick = 0
+    @AppStorage("selected_local_screensaver") private var localCover = Data()
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
 
@@ -1425,7 +1425,7 @@ struct ScreensaverSettingsView: View {
                         HStack {
                             Text("屏保样式").foregroundStyle(.primary)
                             Spacer()
-                            if coverTick >= 0, let local = UserDefaults.standard.data(forKey: "selected_local_screensaver"), let ui = UIImage(data: local) {
+                            if let ui = UIImage(data: localCover), !localCover.isEmpty {
                                 Image(uiImage: ui).resizable().scaledToFill().frame(width: 84, height: 84).clipped().clipShape(RoundedRectangle(cornerRadius: 20))
                             } else if let current {
                                 AsyncImage(url: URL(string: current.imageURL)) { img in
@@ -1446,7 +1446,7 @@ struct ScreensaverSettingsView: View {
         }
         .pageBackground()
         .navigationTitle("屏保设置").navigationBarTitleDisplayMode(.inline)
-        .onAppear { coverTick += 1; if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
+        .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
     }
 }
 
