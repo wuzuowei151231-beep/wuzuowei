@@ -1104,33 +1104,42 @@ struct SettingsView: View {
                         }.buttonStyle(.plain)
                         if showConnectMenu {
                         if !ble.connected {
-                            HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 10) {
                                 Button {
                                     if ble.scanning { ble.stopScan() } else { ble.scan() }
                                 } label: {
                                     Text(ble.scanning ? "停止扫描" : "扫描设备")
-                                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                                        .frame(width: 150).padding(.vertical, 8)
                                         .background(Theme.cyan, in: Capsule())
+                                        .contentShape(Capsule())
                                 }
                                 Button { ble.connectLast() } label: {
                                     Text("恢复连接")
-                                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                                        .frame(width: 150).padding(.vertical, 8)
                                         .background(Theme.cyan, in: Capsule())
+                                        .contentShape(Capsule())
                                 }
                             }.buttonStyle(.plain).foregroundStyle(.white)
-                            if !ble.devices.isEmpty {
-                                Menu("选择设备") {
-                                    ForEach(ble.devices, id: \.identifier) { d in
-                                        Button(d.name ?? "A2687") { ble.connect(d) }
-                                    }
-                                }.buttonStyle(.bordered).tint(Theme.cyan)
+                            if ble.scanning {
+                                Text("扫描中…").font(.caption).foregroundStyle(.secondary)
+                            }
+                            ForEach(ble.devices, id: \.identifier) { d in
+                                Button { ble.connect(d) } label: {
+                                    HStack {
+                                        Image(systemName: "bolt.circle.fill").foregroundStyle(Theme.cyan)
+                                        Text(d.name ?? "A2687").foregroundStyle(.primary)
+                                        Spacer()
+                                        Text("点按连接").font(.caption).foregroundStyle(.secondary)
+                                    }.contentShape(Rectangle())
+                                }.buttonStyle(.plain)
                             }
                         } else {
                             HStack {
                                 Button { ble.disconnect() } label: {
                                     Text("断开连接")
-                                        .padding(.horizontal, 18).padding(.vertical, 8)
+                                        .frame(width: 150).padding(.vertical, 8)
                                         .background(Theme.cyan, in: Capsule())
+                                        .contentShape(Capsule())
                                 }.buttonStyle(.plain).foregroundStyle(.white)
                                 Spacer()
                             }
