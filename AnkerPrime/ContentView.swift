@@ -1108,7 +1108,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SectionTitle(text: "连接与账号")
                     VStack(alignment: .leading, spacing: 12) {
-                        Button { showLoginSheet = true } label: {
+                        NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
                             HStack {
                                 Image(systemName: "person.crop.circle").foregroundStyle(Theme.cyan)
                                 Text("Anker 账号").foregroundStyle(.primary)
@@ -1933,5 +1933,53 @@ func chargerImageForPorts(_ p: [Bool]) -> UIImage? {
     case [false, true, true]: return ChargerImageC23.uiImage
     case [true, true, true]: return ChargerImage3.uiImage
     default: return ChargerImage0.uiImage
+    }
+}
+
+struct AccountSettingsView: View {
+    @ObservedObject var ble: BLEManager
+    @ObservedObject var account: AnkerAccount
+    @AppStorage("local_nickname") private var nickname = ""
+    @AppStorage("local_avatar") private var avatarData = Data()
+    @AppStorage("keep_login") private var keepLogin = true
+    @State private var showLogin = false
+    @State private var showNickname = false
+    @State private var avatarItem: PhotosPickerItem? = nil
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                PhotosPicker(selection: $avatarItem, matching: .images) {
+                    if let ui = UIImage(data: avatarData) {
+                        Image(uiImage: ui).resizable().scaledToFill().frame(width: 96, height: 96).clipShape(Circle())
+                    } else {
+                        Circle().fill(Theme.cyan.opacity(0.15)).frame(width: 96, height: 96)
+                            .overlay(Text(String((nickname.isEmpty ? "A" : nickname).prefix(1))).font(.largeTitle.bold()).foregroundStyle(Theme.cyan))
+                    }
+                }.buttonStyle(.plain)
+                VStack(spacing: 0) {
+                    Button { showNickname = true } label: {
+                        HStack { Text("昵称").foregroundStyle(.primary); Spacer(); Text(nickname.isEmpty ? "未设置" : nickname).foregroundStyle(.secondary); Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 14).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                    Divider()
+                    HStack { Text("电话号码"); Spacer(); Text(account.phone.isEmpty ? "未登录" : account.phone).foregroundStyle(.secondary) }.padding(.vertical, 14)
+                    Divider()
+                    HStack { Text("保持登录"); Spacer(); Toggle("", isOn: $keepLogin).labelsHidden().tint(Theme.cyan) }.padding(.vertical, 10)
+                }.padding(.horizontal, 16).officialCard()
+                if account.loggedIn {
+                    Button("登出", role: .destructive) { account.logout(); ble.applyLogout() }
+                        .frame(maxWidth: .infinity).frame(height: 50).officialCard()
+                } else {
+                    Button("登录") { showLogin = true }
+                        .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
+                        .background(Theme.cyan, in: Capsule())
+                }
+            }.padding(16)
+        }
+        .navigationTitle("账户设置")
+        .sheet(isPresented: $showLogin) { LoginCardView(ble: ble, account: account) { showLogin = false }.padding(16) }
+        .alert("昵称", isPresented: $showNickname) { TextField("昵称", text: $nickname); Button("好", role: .cancel) {} }
+        .onChange(of: avatarItem) { _, item in
+            Task { if let data = try? await item?.loadTransferable(type: Data.self) { avatarData = data } }
+        }
     }
 }
