@@ -1043,6 +1043,7 @@ struct LoginCardView: View {
                     .font(.headline).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(Theme.cyan, in: Capsule())
+                    .contentShape(Capsule())
                     .buttonStyle(.plain)
             } else {
                 Button("退出登录", role: .destructive) {
