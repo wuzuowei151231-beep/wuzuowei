@@ -493,45 +493,29 @@ struct DeviceView: View {
                                 .frame(maxWidth: .infinity).padding(.vertical, 6)
                         }
                     }.officialCard()
-                    // 实时数据（官方样式）：标题行点进详细数据，卡片总输出 + 网格曲线
-                    VStack(alignment: .leading, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("总输出").foregroundStyle(.secondary)
-                            Text(homeMetric == 0 ? "\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W"
-                                 : homeMetric == 1 ? "\(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f") A"
-                                 : "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f") V")
-                                .font(.title.bold().monospacedDigit())
-                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
-                            if ble.powerHistory.count < 2 {
-                                Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary)
-                                    .frame(height: 150)
-                            } else {
-                                SingleSeriesChart(
-                                    samples: ble.powerHistory,
-                                    values: ble.powerHistory.map {
-                                        homeMetric == 0 ? $0.ports.reduce(0, +)
-                                            : homeMetric == 1 ? $0.amps.reduce(0, +)
-                                            : $0.volts.reduce(0, +)
-                                    },
-                                    color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
-                                    fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 150)
-                            }
-                        }.officialCard()
-                    }
-                    SectionTitle(text: "接口输出")
-                    VStack(alignment: .leading, spacing: 14) {
-                        SlideSegmented(options: ["C1", "C2", "C3"], selection: $ifacePort, big: true)
-                        SlideSegmented(options: ["功率", "电流", "电压"], selection: $ifaceMetric)
+                    VStack(alignment: .leading, spacing: 8) {
+                        SlideSegmented(options: ["总输出", "C1", "C2", "C3"], selection: $ifacePort, big: true)
+                        Text(homeMetric == 0 ? "\(ifacePort == 0 ? ble.totalWatts : ble.ports[ifacePort - 1].watts, specifier: "%.1f") W"
+                             : homeMetric == 1 ? "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.amps } : ble.ports[ifacePort - 1].amps, specifier: "%.1f") A"
+                             : "\(ifacePort == 0 ? ble.ports.reduce(0) { $0 + $1.volts } : ble.ports[ifacePort - 1].volts, specifier: "%.1f") V")
+                            .font(.title.bold().monospacedDigit())
+                        SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                         if ble.powerHistory.count < 2 {
-                            Text("连接后开始采样").foregroundStyle(.secondary)
+                            Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary).frame(height: 180)
                         } else {
-                            SingleSeriesChart(samples: ble.powerHistory,
-                                              values: ble.powerHistory.map { s in ifaceMetric == 1 ? (ifacePort < s.amps.count ? s.amps[ifacePort] : 0) : ifaceMetric == 2 ? (ifacePort < s.volts.count ? s.volts[ifacePort] : 0) : (ifacePort < s.ports.count ? s.ports[ifacePort] : 0) },
-                                              color: Theme.cyan, unit: ["W", "A", "V"][ifaceMetric],
-                                              fixedMax: ifaceMetric == 0 ? 160 : ifaceMetric == 1 ? 7 : 28, height: 220)
+                            SingleSeriesChart(
+                                samples: ble.powerHistory,
+                                values: ble.powerHistory.map { s in
+                                    let arr = homeMetric == 0 ? s.ports : homeMetric == 1 ? s.amps : s.volts
+                                    return ifacePort == 0 ? arr.reduce(0, +) : (ifacePort - 1 < arr.count ? arr[ifacePort - 1] : 0)
+                                },
+                                color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
+                                fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 180)
                         }
-                        LabeledContent("线缆信息", value: ble.ports[ifacePort].cableText)
-                        LabeledContent("充电协议", value: ble.ports[ifacePort].chargeText)
+                        if ifacePort > 0 {
+                            LabeledContent("线缆信息", value: ble.ports[ifacePort - 1].cableText)
+                            LabeledContent("充电协议", value: ble.ports[ifacePort - 1].chargeText)
+                        }
                     }.officialCard()
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
