@@ -482,8 +482,8 @@ struct DeviceView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "chart.xyaxis.line").font(.title3).foregroundStyle(Theme.cyan)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("功率趋势").font(.headline).foregroundStyle(.primary)
-                                    Text("各端口功率、电流、电压详情").font(.caption).foregroundStyle(.secondary)
+                                    Text("各端口详情").font(.headline).foregroundStyle(.primary)
+                                    Text("C1、C2、C3 功率曲线").font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(.secondary)
