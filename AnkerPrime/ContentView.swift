@@ -111,12 +111,6 @@ struct AppearanceToggle: View {
                 }
                 // 太阳（右侧）+ 放射光芒
                 ZStack {
-                    ForEach(0..<12, id: \.self) { i in
-                        Capsule().fill(Color.orange.opacity(isDark ? 0 : 0.9))
-                            .frame(width: 2.4, height: 7)
-                            .offset(y: -16)
-                            .rotationEffect(.degrees(Double(i) * 30))
-                    }
                     Circle()
                         .fill(RadialGradient(colors: [.white, Color(red: 1, green: 0.85, blue: 0.35),
                                                       Color.orange],
