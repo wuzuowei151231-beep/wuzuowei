@@ -1170,6 +1170,13 @@ struct SettingsView: View {
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
             .pageBackground()
+            .onChange(of: ble.connected) { _, connected in
+                if connected {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        withAnimation(.easeInOut(duration: 0.3)) { showConnectMenu = false }
+                    }
+                }
+            }
             .overlay {
                 if showLoginSheet {
                     ZStack {
