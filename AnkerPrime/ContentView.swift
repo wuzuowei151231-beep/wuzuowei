@@ -331,7 +331,7 @@ struct ContentView: View {
 // MARK: - 充电头造型（用户提供的官方图抠图，charger.png）
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
-    @AppStorage("lab_glow") private var glow = false
+    @AppStorage("lab_glow") private var glow = true
     @State private var glowOn = false
     var body: some View {
         VStack(spacing: 10) {
@@ -339,17 +339,10 @@ struct ChargerHeadView: View {
                 if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
-                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? (ble.totalWatts < 1 ? Color.green : Theme.cyan).opacity(glowOn ? 0.35 + min(ble.totalWatts / 160, 1) * 0.6 : 0.2) : .black.opacity(0.18), radius: glow ? 20 + min(ble.totalWatts / 160, 1) * 22 : 16, y: 10)
-                        .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glowOn)
+                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? (ble.totalWatts < 1 ? Color.green : Theme.cyan).opacity(0.75) : .black.opacity(0.18), radius: glow ? 20 + min(ble.totalWatts / 160, 1) * 22 : 16, y: 10)
+                        
                         .onAppear { glowOn = true }
                 }
-                if glow && ble.totalWatts > 0.5 {
-                    ForEach(0..<6, id: \.self) { i in
-                        Image(systemName: "bolt.fill")
-                            .font(.caption).foregroundStyle(Theme.cyan.opacity(glowOn ? 0.9 : 0.15))
-                            .offset(x: CGFloat(i - 3) * 34, y: glowOn ? -110 : 70)
-                            .animation(.easeInOut(duration: 1.6 + Double(i) * 0.18).repeatForever(autoreverses: false), value: glowOn)
-                    }
                 }
             }
             HStack {
