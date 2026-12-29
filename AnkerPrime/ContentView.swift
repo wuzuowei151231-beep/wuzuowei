@@ -458,6 +458,8 @@ struct DeviceView: View {
     @State private var curvePort = 0   // 首页曲线显示的口
     @State private var portControlTab = 0
     @State private var homeMetric = 0   // 0功率 1电流 2电压（首页总曲线）
+    @State private var ifacePort = 0
+    @State private var ifaceMetric = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
 
     var body: some View {
@@ -484,17 +486,6 @@ struct DeviceView: View {
                     }.officialCard()
                     // 实时数据（官方样式）：标题行点进详细数据，卡片总输出 + 网格曲线
                     VStack(alignment: .leading, spacing: 10) {
-                        NavigationLink { DetailDataView(ble: ble) } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "chart.xyaxis.line").font(.title3).foregroundStyle(Theme.cyan)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("各端口详情").font(.headline).foregroundStyle(.primary)
-                                    Text("C1、C2、C3 功率曲线").font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                            }.padding(8).contentShape(Rectangle())
-                        }.buttonStyle(.plain).officialCard()
                         VStack(alignment: .leading, spacing: 8) {
                             Text("总输出").foregroundStyle(.secondary)
                             Text(homeMetric == 0 ? "\(ble.ports.reduce(0) { $0 + $1.watts }, specifier: "%.1f") W"
@@ -518,6 +509,21 @@ struct DeviceView: View {
                             }
                         }.officialCard()
                     }
+                    SectionTitle(text: "接口输出")
+                    VStack(alignment: .leading, spacing: 14) {
+                        SlideSegmented(options: ["C1", "C2", "C3"], selection: $ifacePort, big: true)
+                        SlideSegmented(options: ["功率", "电流", "电压"], selection: $ifaceMetric)
+                        if ble.powerHistory.count < 2 {
+                            Text("连接后开始采样").foregroundStyle(.secondary)
+                        } else {
+                            SingleSeriesChart(samples: ble.powerHistory,
+                                              values: ble.powerHistory.map { s in ifaceMetric == 1 ? (ifacePort < s.amps.count ? s.amps[ifacePort] : 0) : ifaceMetric == 2 ? (ifacePort < s.volts.count ? s.volts[ifacePort] : 0) : (ifacePort < s.ports.count ? s.ports[ifacePort] : 0) },
+                                              color: Theme.cyan, unit: ["W", "A", "V"][ifaceMetric],
+                                              fixedMax: ifaceMetric == 0 ? 160 : ifaceMetric == 1 ? 7 : 28, height: 220)
+                        }
+                        LabeledContent("线缆信息", value: ble.ports[ifacePort].cableText)
+                        LabeledContent("充电协议", value: ble.ports[ifacePort].chargeText)
+                    }.officialCard()
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
                         SectionTitle(text: "端口控制")
@@ -635,60 +641,6 @@ struct PortCurveView: View {
         }
         .pageBackground()
         .navigationTitle("C\(portId) 曲线")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-// MARK: - 详细数据（照官方：总输出曲线 + 接口输出切换）
-struct DetailDataView: View {
-    @ObservedObject var ble: BLEManager
-    @State private var port = 0
-    @State private var metric = 0   // 0功率 1电流 2电压
-
-    var metricValues: [Double] {
-        ble.powerHistory.map { s in
-            switch metric {
-            case 1: return port < s.amps.count ? s.amps[port] : 0
-            case 2: return port < s.volts.count ? s.volts[port] : 0
-            default: return port < s.ports.count ? s.ports[port] : 0
-            }
-        }
-    }
-    var metricUnit: String { ["W", "A", "V"][metric] }
-    var metricMax: Double? { metric == 0 ? 160 : metric == 1 ? 7 : 28 }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                SectionTitle(text: "总输出")
-                VStack(alignment: .leading, spacing: 8) {
-                    if ble.powerHistory.count < 2 {
-                        Text("连接后开始采样").foregroundStyle(.secondary)
-                    } else {
-                        SingleSeriesChart(samples: ble.powerHistory,
-                                          values: ble.powerHistory.map(\.total),
-                                          color: Theme.cyan, unit: "W", fixedMax: 200, height: 220)
-                    }
-                }.officialCard()
-                SectionTitle(text: "接口输出")
-                VStack(alignment: .leading, spacing: 14) {
-                    SlideSegmented(options: ["C1", "C2", "C3"], selection: $port, big: true)
-                    SlideSegmented(options: ["功率", "电流", "电压"], selection: $metric)
-                    if ble.powerHistory.count < 2 {
-                        Text("连接后开始采样").foregroundStyle(.secondary)
-                    } else {
-                        SingleSeriesChart(samples: ble.powerHistory, values: metricValues,
-                                          color: Theme.cyan, unit: metricUnit,
-                                          fixedMax: metricMax, height: 220)
-                    }
-                    LabeledContent("线缆信息", value: ble.ports[port].cableText)
-                    LabeledContent("充电协议", value: ble.ports[port].chargeText)
-                }.officialCard()
-            }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-        }
-        .pageBackground()
-        .navigationTitle("详细数据")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
