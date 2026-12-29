@@ -5,7 +5,7 @@ workflows:
     triggering:
       events: [push]
       branch_patterns:
-        - pattern: AnkerPrime-ios-build
+        - pattern: hyperanker-ios-build
           include: true
     scripts:
       - name: Build unsigned
