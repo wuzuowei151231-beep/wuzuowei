@@ -162,7 +162,7 @@ struct OfficialCardModifier: ViewModifier {
         let base = content.padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
         if #available(iOS 26.0, *) {
-            base.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            base.glassEffect(.regular.tint(.white.opacity(0.55)), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
@@ -1212,7 +1212,7 @@ struct SettingsView: View {
             .padding(.horizontal, 18).padding(.vertical, 6)
             .frame(maxWidth: .infinity)
         if #available(iOS 26.0, *) {
-            base.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            base.glassEffect(.regular.tint(.white.opacity(0.55)), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
             base.background(.ultraThinMaterial,
@@ -1228,7 +1228,6 @@ struct SettingsView: View {
                 Image(systemName: icon)
                     .font(.subheadline).foregroundStyle(Theme.cyan)
                     .frame(width: 32, height: 32)
-                    .background(Theme.cyan.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
                 Text(title).foregroundStyle(.primary)
                 Spacer()
                 if !value.isEmpty { Text(value).foregroundStyle(.secondary) }
