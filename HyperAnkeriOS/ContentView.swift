@@ -1781,6 +1781,7 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "theme_accent_b")
                         }
                 }
+                }
                 if section == "运行日志" {
                 HStack {
                     Text("运行日志")
