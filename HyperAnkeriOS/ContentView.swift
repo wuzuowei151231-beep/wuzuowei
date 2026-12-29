@@ -756,6 +756,7 @@ struct ModeContentView: View {
     @State private var customSynced = false
     @State private var overLimitAlert = false
     @State private var customExpanded = false
+    @State private var standardExpanded = false
     @State private var editingSlider: Int? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -786,10 +787,19 @@ struct ModeContentView: View {
                                 modeIcon("rectangle.3.group", .purple)
                                 Text("标准模式").font(.title3.bold()).foregroundStyle(.primary)
                                 Spacer()
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.3)) { standardExpanded.toggle() }
+                                } label: {
+                                    Image(systemName: standardExpanded ? "chevron.down" : "chevron.right")
+                                        .font(.caption.bold()).foregroundStyle(.secondary)
+                                        .frame(width: 32, height: 32)
+                                        .contentShape(Rectangle())
+                                }.buttonStyle(.plain)
                                 CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
                             }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(!ble.connected || ble.modePending)
+                    if standardExpanded {
                     NavigationLink { StandardModeView(ble: ble) } label: {
                         HStack {
                             Text(ble.selectedMode == 2 ? "C1端口优先" : "双笔电模式")
@@ -803,6 +813,7 @@ struct ModeContentView: View {
                                     in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
+                    }
                 }.officialCard()
                 // 自定义模式
                 VStack(alignment: .leading, spacing: 12) {
