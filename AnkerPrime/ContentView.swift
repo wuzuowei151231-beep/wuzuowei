@@ -1533,9 +1533,7 @@ struct ScreensaverStyleView: View {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: 210, height: 210).clipped()
                         .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                        .shadow(color: glow && ble.ports.contains(where: \.plugged) ? Theme.cyan.opacity(glowOn ? 0.9 : 0.25) : .black.opacity(0.18), radius: glow ? 28 : 16, y: 10)
-                        .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glowOn)
-                        .onAppear { glowOn = true }
+                        .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
                         .frame(maxWidth: .infinity)
                 } else if let current {
                     AsyncImage(url: URL(string: current.imageURL)) { img in
@@ -1543,9 +1541,7 @@ struct ScreensaverStyleView: View {
                     } placeholder: { Color.gray.opacity(0.3) }
                     .frame(width: 210, height: 210).clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                    .shadow(color: glow && ble.ports.contains(where: \.plugged) ? Theme.cyan.opacity(glowOn ? 0.9 : 0.25) : .black.opacity(0.18), radius: glow ? 28 : 16, y: 10)
-                        .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glowOn)
-                        .onAppear { glowOn = true }
+                        .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
                     .frame(maxWidth: .infinity)
                 } else if let pickedImage {
                     Image(uiImage: pickedImage).resizable().scaledToFill()
