@@ -1912,6 +1912,7 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "theme_accent_b")
                         }
                 }
+                Divider()
                 HStack {
                     Text("背景颜色")
                     Spacer()
@@ -1932,6 +1933,7 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "bg_color_b")
                         }
                 }
+                Divider()
                 GlassToggleRow(title: "使用自定义壁纸", isOn: $useWallpaper)
                 Text("自定义壁纸和背景颜色二选一：开=用壁纸，关=用背景颜色垫在小组件下面")
                     .font(.caption).foregroundStyle(.secondary)
