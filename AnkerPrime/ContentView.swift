@@ -833,13 +833,13 @@ struct ChargingRingWidget: View {
         guard charging, state == .charging else { return nil }
         let watts = ble.ports.reduce(0) { $0 + $1.watts }
         // 功率估算：约 19.5Wh 电池、综合效率约 55%（含机身耗电与涓流）
-        let powerRate: Double? = watts > 3 ? min(watts * 0.55 / 19.5 * 100 / 60, 3.2) : nil
+        let powerRate: Double? = watts > 0.3 ? min(watts * 0.55 / 19.5 * 100 / 60, 3.2) : nil
         var sampleRate: Double? = nil
         if samples.count >= 2, let first = samples.first, let last = samples.last {
             let minutes = last.0.timeIntervalSince(first.0) / 60
             if minutes >= 1.5, minutes <= 9 {
                 let v = (last.1 - first.1) * 100 / minutes
-                if v >= 0.4, v <= 4 { sampleRate = v }
+                if v >= 0.02, v <= 4 { sampleRate = v }
             }
         }
         switch (sampleRate, powerRate) {
@@ -973,8 +973,9 @@ struct ChargingRingWidget: View {
                         Text("已充满").font(.system(size: 34, weight: .bold, design: .rounded))
                     } else if let eta = etaMinutes {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text("\(eta)").font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
-                            Text("min").font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                            Text(eta >= 120 ? String(format: "%.1f", Double(eta) / 60) : "\(eta)")
+                                .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
+                            Text(eta >= 120 ? "h" : "min").font(.title3.weight(.medium)).foregroundStyle(.secondary)
                         }
                         Text("预计充满").font(.subheadline).foregroundStyle(.secondary)
                     } else {
@@ -997,7 +998,7 @@ struct ChargingRingWidget: View {
                 }.frame(maxWidth: .infinity)
                 Divider().frame(height: 36)
                 VStack(spacing: 2) {
-                    Text(speedPerMin.map { String(format: "+%.1f%%/min", $0) } ?? "–%/min")
+                    Text(speedPerMin.map { $0 < 0.1 ? String(format: "+%.2f%%/min", $0) : String(format: "+%.1f%%/min", $0) } ?? "–%/min")
                         .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
                     Text("充电速度").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity)
