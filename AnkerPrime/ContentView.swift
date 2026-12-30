@@ -225,6 +225,9 @@ struct CollapsingInlineTitle: ViewModifier {
                 progress = CGFloat(steps) / 20
             }
             .overlay(alignment: .top) {
+                // 忽略顶部安全区，让这一层从屏幕最顶端开始排：
+                // 否则 overlay 本身已在安全区下方，再加一遍
+                // safeAreaInsets.top 的留白，小标题会被推得太靠下。
                 GeometryReader { geo in
                     VStack(spacing: 0) {
                         Color.clear.frame(height: geo.safeAreaInsets.top)
@@ -245,6 +248,7 @@ struct CollapsingInlineTitle: ViewModifier {
                     .opacity(progress)
                     .animation(.easeOut(duration: 0.15), value: progress)
                 }
+                .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
