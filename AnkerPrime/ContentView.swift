@@ -561,7 +561,15 @@ struct SingleSeriesChart: View {
 struct SelectedGlass: ViewModifier {
     let selected: Bool
     func body(content: Content) -> some View {
-        if selected { content.glassEffect(.clear.interactive(), in: Capsule()) } else { content }
+        content
+            .glassEffect(.clear.interactive(), in: Capsule())
+            // 选中时玻璃外围一圈极细主题色环，准确表示正在应用这个功能区
+            .overlay {
+                if selected {
+                    Capsule().stroke(Theme.cyan, lineWidth: 1).padding(-3)
+                }
+            }
+            .animation(.easeInOut(duration: 0.18), value: selected)
     }
 }
 
@@ -591,7 +599,7 @@ struct DeviceView: View {
                             HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                 .frame(width: 76).padding(.vertical, 3)
                                 .background(Color.gray.opacity(0.18), in: Capsule())
-                                .modifier(SelectedGlass(selected: true))
+                                .modifier(SelectedGlass(selected: ifacePort == 0))
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
                             Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                         }
@@ -605,7 +613,7 @@ struct DeviceView: View {
                                         .frame(width: 58).padding(.vertical, 3)
                                         .background(Color.gray.opacity(0.18),
                                                     in: Capsule())
-                                        .modifier(SelectedGlass(selected: true))
+                                        .modifier(SelectedGlass(selected: ifacePort == p.id))
                                         .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(width: 34, height: 4).offset(y: -1) }
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
