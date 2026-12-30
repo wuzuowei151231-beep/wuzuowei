@@ -864,7 +864,7 @@ struct ModeContentView: View {
                     Text(ble.modeStatus).font(.subheadline).foregroundStyle(.secondary).officialCard()
                 }
                 VStack(spacing: 0) {
-                modeCard(icon: "cpu", iconColor: Theme.cyan, title: "AI模式",
+                modeCard(icon: "cpu", iconColor: .purple, title: "AI模式",
                          desc: "",
                          checked: ble.selectedMode == 0) {
                     ble.selectMode(0)
@@ -875,7 +875,7 @@ struct ModeContentView: View {
                     Button { ble.selectMode(ble.selectedMode == 2 ? 2 : 1) } label: {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
-                                modeIcon("rectangle.3.group", Theme.cyan)
+                                modeIcon("rectangle.3.group", .blue)
                                 Text("标准模式").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
@@ -915,7 +915,7 @@ struct ModeContentView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
-                                modeIcon("slider.horizontal.3", Theme.cyan)
+                                modeIcon("slider.horizontal.3", .orange)
                                 Text("自定义模式").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
@@ -1018,9 +1018,10 @@ struct ModeContentView: View {
     }
 
     func modeIcon(_ name: String, _ color: Color) -> some View {
-        Image(systemName: name).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
-            .frame(width: 28, height: 28)
-            
+        Image(systemName: name)
+            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
     func modeCard(icon: String, iconColor: Color, title: String, desc: String,
                   checked: Bool, action: @escaping () -> Void) -> some View {
@@ -1552,7 +1553,13 @@ struct ProtocolContentView: View {
 
     var body: some View {
             VStack(alignment: .leading, spacing: 16) {
-                Text("协议管理").font(.system(size: 15, weight: .bold))
+                HStack(spacing: 12) {
+                    Image(systemName: "bolt.horizontal")
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(Color.green.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    Text("协议管理").font(.system(size: 15, weight: .bold))
+                }
                 HStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { i in
                         Button {
