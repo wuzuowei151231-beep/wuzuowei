@@ -24,6 +24,22 @@ enum Theme {
     ]
 }
 
+extension Color {
+    // 颜色浓度：0 最淡（接近灰白），0.5 为原色，1 最浓（饱和加深）。
+    // 与发光亮度（透明度）分开：浓度只改颜色本身的饱和与深浅。
+    func concentrated(_ amount: Double) -> Color {
+        let a = min(max(amount, 0), 1)
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        UIColor(self).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        let saturationScale = a <= 0.5 ? 0.15 + 1.7 * a : 1 + 1.6 * (a - 0.5)
+        let brightnessScale = 1.08 - 0.16 * a
+        return Color(hue: Double(hue),
+                     saturation: min(1, Double(saturation) * saturationScale),
+                     brightness: min(1, Double(brightness) * brightnessScale),
+                     opacity: Double(alpha))
+    }
+}
+
 extension View {
     // 玻璃只贴开关本身，不拉长整行
     @ViewBuilder func liquidGlassCompact() -> some View {
@@ -408,6 +424,7 @@ struct ChargerHeadView: View {
     @AppStorage("lab_glow") private var glow = true
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
+    @AppStorage("glow_concentration") private var glowConcentration = 0.5
     @State private var glowOn = false
     var body: some View {
         VStack(spacing: 10) {
@@ -415,8 +432,8 @@ struct ChargerHeadView: View {
                 if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
-                        .shadow(color: glow ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).opacity(0.3 + 0.7 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow ? 8 + min(max(glowRange, 0.01), 1) * 420 : 16, y: 10)
-                        .shadow(color: glow ? Theme.cyan.opacity(0.25 + 0.55 * min(max(glowBright, 0), 1)) : .clear, radius: glow ? 4 + min(max(glowRange, 0.01), 1) * 120 : 0)
+                        .shadow(color: glow ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.3 + 0.7 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow ? 8 + min(max(glowRange, 0.01), 1) * 420 : 16, y: 10)
+                        .shadow(color: glow ? Theme.cyan.concentrated(glowConcentration).opacity(0.25 + 0.55 * min(max(glowBright, 0), 1)) : .clear, radius: glow ? 4 + min(max(glowRange, 0.01), 1) * 120 : 0)
                         
                         .onAppear { glowOn = true }
                 }
