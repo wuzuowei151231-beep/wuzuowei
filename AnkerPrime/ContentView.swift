@@ -834,57 +834,83 @@ struct ChargingRingWidget: View {
         }
     }
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Circle().fill(charging ? Theme.cyan : Color.secondary).frame(width: 7, height: 7)
-                Text(statusText).font(.subheadline.weight(.semibold))
-                Text(ble.totalWatts > 0.05 ? "· 充电器输出 \(ble.totalWatts, specifier: "%.1f") W" : "· 充电器输出 – W")
+        // 悬浮式：无卡片背景/边框/圆角，圆环直接浮在页面背景上
+        VStack(spacing: 10) {
+            HStack {
+                HStack(spacing: 7) {
+                    Image(systemName: "bolt.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Color(red: 0.16, green: 0.72, blue: 0.32))
+                        .frame(width: 30, height: 30)
+                        .background(Color(red: 0.30, green: 0.80, blue: 0.42).opacity(0.14), in: Circle())
+                    Text(statusText).font(.headline)
+                }
+                Spacer()
+                Text(ble.totalWatts > 0.05 ? "充电器输出 \(ble.totalWatts, specifier: "%.1f") W" : "充电器输出 – W")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             ZStack {
-                Circle().stroke(Color.secondary.opacity(0.15), lineWidth: 14)
+                Circle().stroke(Color.secondary.opacity(0.14), lineWidth: 12)
                 Circle()
                     .trim(from: 0, to: max(0.001, min(1, level >= 0 ? level : 0)))
-                    .stroke(LinearGradient(colors: [Color(red: 0.35, green: 0.90, blue: 0.45),
-                                                   Color(red: 0.10, green: 0.70, blue: 0.32)],
+                    .stroke(LinearGradient(colors: [Color(red: 0.40, green: 0.92, blue: 0.48),
+                                                   Color(red: 0.08, green: 0.72, blue: 0.30)],
                                            startPoint: .topLeading, endPoint: .bottomTrailing),
-                            style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                            style: StrokeStyle(lineWidth: 12, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: Color(red: 0.20, green: 0.80, blue: 0.38).opacity(charging ? 0.45 : 0.15),
-                            radius: 10)
+                    .shadow(color: Color(red: 0.20, green: 0.82, blue: 0.38).opacity(charging ? 0.35 : 0.10),
+                            radius: 12)
                     .animation(.easeInOut(duration: 0.8), value: level)
+                // 末端白色进度指示点
+                if level > 0 {
+                    GeometryReader { geo in
+                        let r = geo.size.width / 2
+                        let angle = (level * 360 - 90) * Double.pi / 180
+                        Circle().fill(.white)
+                            .frame(width: 13, height: 13)
+                            .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+                            .position(x: r + CGFloat(cos(angle)) * r,
+                                      y: r + CGFloat(sin(angle)) * r)
+                    }
+                    .animation(.easeInOut(duration: 0.8), value: level)
+                }
                 VStack(spacing: 2) {
                     if state == .full {
-                        Text("已充满").font(.system(size: 30, weight: .bold, design: .rounded))
+                        Text("已充满").font(.system(size: 34, weight: .bold, design: .rounded))
                     } else if let eta = etaMinutes {
-                        HStack(alignment: .firstTextBaseline, spacing: 3) {
-                            Text("\(eta)").font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit())
-                            Text("min").font(.headline).foregroundStyle(.secondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text("\(eta)").font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
+                            Text("min").font(.title3.weight(.medium)).foregroundStyle(.secondary)
                         }
-                        Text("预计充满（估算）").font(.caption).foregroundStyle(.secondary)
+                        Text("预计充满（估算）").font(.subheadline).foregroundStyle(.secondary)
                     } else {
-                        Text("– min").font(.system(size: 38, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text("–").font(.system(size: 56, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+                            Text("min").font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                        }
                         Text(charging ? "正在估算充满时间" : "预计充满（估算）")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
-            .frame(width: 158, height: 158)
-            HStack(spacing: 14) {
-                Text(percent.map { "\(Int($0.rounded()))%" } ?? "–%")
-                    .font(.title3.weight(.bold).monospacedDigit())
-                Text(speedPerMin.map { String(format: "+%.1f%%/min", $0) } ?? "–%/min")
-                    .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+            .frame(width: 196, height: 196)
+            .padding(.vertical, 4)
+            HStack(alignment: .center, spacing: 0) {
+                VStack(spacing: 2) {
+                    Text(percent.map { "\(Int($0.rounded()))%" } ?? "–%")
+                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
+                    Text("当前电量").font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity)
+                Divider().frame(height: 36)
+                VStack(spacing: 2) {
+                    Text(speedPerMin.map { String(format: "+%.1f%%/min", $0) } ?? "–%/min")
+                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
+                    Text("充电速度").font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(scheme == .dark ? Color(white: 0.14).opacity(0.55) : Color.white.opacity(0.55))
-        )
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .glassEffect(.clear.interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.vertical, 6)
         .onAppear { sample() }
         .onReceive(timer) { _ in sample() }
     }
