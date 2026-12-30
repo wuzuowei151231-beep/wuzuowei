@@ -1212,7 +1212,7 @@ struct SettingsView: View {
                                 Button {
                                     if ble.scanning { ble.stopScan() } else { ble.scan() }
                                 } label: {
-                                    Text(ble.scanning ? "停止扫描" : "扫描设备")
+                                    Text(ble.scanning ? "停止扫描" : "开始扫描")
                                         .padding(.horizontal, 8).padding(.vertical, 4)
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
