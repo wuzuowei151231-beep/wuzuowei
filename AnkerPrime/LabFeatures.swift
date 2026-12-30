@@ -56,14 +56,21 @@ struct LabFeaturesView: View {
                     row("充电特效", "插线时首页充电头发光", $glow)
                     if glow {
                         Divider()
-                        row("呼吸动画", "关掉后光效静止，像背景一样不呼吸", $breathing)
-                        HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0...1, step: 0.01); Text("\(Int(glowRange * 100))%").monospacedDigit() }
-                        HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0...1, step: 0.01); Text("\(Int(glowBright * 100))%").monospacedDigit() }
-                        HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1, step: 0.01); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
+                        row("呼吸动效", "光效呼吸变化，可调颜色深浅", $breathing)
+                        Divider()
+                        row("不呼吸动效", "光效静止，像背景一样", Binding(
+                            get: { !breathing },
+                            set: { breathing = !$0 }))
+                        if breathing {
+                            HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0...1, step: 0.01); Text("\(Int(glowRange * 100))%").monospacedDigit() }
+                            HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0...1, step: 0.01); Text("\(Int(glowBright * 100))%").monospacedDigit() }
+                            HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1, step: 0.01); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
+                        }
                     }
                 }.officialCard()
             }.padding(16)
             .animation(.easeInOut(duration: 0.25), value: glow)
+            .animation(.easeInOut(duration: 0.25), value: breathing)
         }
         .pageBackground()
         .navigationTitle("动画")
@@ -127,7 +134,8 @@ struct ChargeRecordListView: View {
                         .frame(maxWidth: .infinity)
                 }
             }.padding(16)
-            .animation(.easeInOut(duration: 0.25), value: glow).officialCard().padding(16)
+            .animation(.easeInOut(duration: 0.25), value: glow)
+            .animation(.easeInOut(duration: 0.25), value: breathing).officialCard().padding(16)
         }
         .pageBackground()
         .navigationTitle("充电记录")
