@@ -25,21 +25,22 @@ enum Theme {
 }
 
 extension View {
-    // 液态玻璃：iOS 26+ 系统 glassEffect，低版本毛玻璃胶囊。
-    // 按压开关用 .identity 切换玻璃变体，修饰符始终存在、视图结构不变；
-    // 旧写法在拖动中途增删 glassEffect 会改变视图身份、打断 Slider 跟踪，
-    // 导致松手回调丢失，玻璃胶囊滞留约一秒甚至卡住不消失。
-    // 不加任何淡出动画：松手瞬间切回 .identity，玻璃立即消失。
+    // 长滑杆液态玻璃，两态同为胶囊、只切换玻璃变体，视图结构不变：
+    // 拖动中 .regular 强液态；停止时与首页「总功率 / C1 / C2 / C3」同款，
+    // 即灰底 0.18 + .clear 清透玻璃。无动画，松手瞬间切回停止态。
+    // （旧写法拖动中途增删 glassEffect 会打断 Slider 跟踪，导致玻璃卡住。）
     @ViewBuilder func liquidGlass(active: Bool = true) -> some View {
         if #available(iOS 26.0, *) {
             self.padding(.horizontal, 4).frame(height: 32)
-                .glassEffect(active ? .regular.interactive() : .identity, in: Capsule())
+                .background(Color.gray.opacity(active ? 0 : 0.18), in: Capsule())
+                .glassEffect(active ? .regular.interactive() : .clear.interactive(), in: Capsule())
         } else {
             self.padding(.horizontal, 4).frame(height: 32)
+                .background(Color.gray.opacity(active ? 0 : 0.18), in: Capsule())
                 .background {
                     Capsule().fill(.ultraThinMaterial)
                         .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
-                        .opacity(active ? 1 : 0)
+                        .opacity(active ? 1 : 0.55)
                         .allowsHitTesting(false)
                 }
         }
