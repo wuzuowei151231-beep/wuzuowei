@@ -801,11 +801,11 @@ nonisolated extension Color {
     // 温度色标五档做成常量：每次现造动态 UIColor 会让 SwiftUI 的相等
     // 判断失效，背景辉光动画每秒重启（上游注释说明的坑）。
     private static let expTemperatureSteps = (
-        cold: Color.expMW(0x2C7BE5, 0x4DA3FF),
-        cool: Color.expMW(0x0E9B57, 0x3FE08C),
-        warm: Color.expMW(0xB08900, 0xF2D14B),
-        hot: Color.expMW(0xB86A00, 0xFFA340),
-        veryHot: Color.expMW(0xC5342B, 0xFF6058)
+        cold: Color.expMW(0x1B8CFF, 0x4DA3FF),
+        cool: Color.expMW(0x00C853, 0x3FE08C),
+        warm: Color.expMW(0xF5B800, 0xF2D14B),
+        hot: Color.expMW(0xFF8500, 0xFFA340),
+        veryHot: Color.expMW(0xFF2D20, 0xFF6058)
     )
 
     /// 温度色标：28 °C 以下蓝色，44 °C 以上红色。
@@ -834,7 +834,7 @@ nonisolated enum ExpMWTheme {
     static let cardPadding: CGFloat = 16
 
     static func gradient(_ color: Color) -> LinearGradient {
-        LinearGradient(colors: [color.opacity(0.55), color],
+        LinearGradient(colors: [color.opacity(0.85), color],
                        startPoint: .topLeading,
                        endPoint: .bottomTrailing)
     }
