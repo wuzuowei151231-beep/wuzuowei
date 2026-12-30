@@ -410,7 +410,7 @@ struct ContentView: View {
                     .tabItem { Label("模式", systemImage: "slider.horizontal.3") }.tag(1)
                 ExperimentalView()
                     .toolbarBackground(.hidden, for: .tabBar)
-                    .tabItem { Label("实验功能", systemImage: "flask") }.tag(3)
+                    .tabItem { Label("温度", systemImage: "thermometer.medium") }.tag(3)
                 SettingsView(ble: ble, account: account)
                     .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("设置", systemImage: "gearshape.fill") }.tag(2)
