@@ -739,7 +739,7 @@ struct SingleSeriesChart: View {
             for i in [0, 2, 4] {
                 let v = maxValue * Double(i) / 4
                 let y = size.height * (1 - CGFloat(i) / 4)
-                ctx.draw(Text(unit == "W" ? "\(Int(v)) W" : String(format: "%.1f %@", v, unit)).font(.caption2).foregroundStyle(.tertiary), at: CGPoint(x: 20, y: max(y - 7, 7)))
+                ctx.draw(Text(unit == "W" ? "\(Int(v)) W" : String(format: "%.1f %@", v, unit)).font(.caption2).foregroundStyle(.tertiary), at: CGPoint(x: size.width - 20, y: max(y - 7, 7)))
             }
             guard clampedValues.count > 1 else { return }
             let pts: [CGPoint] = clampedValues.enumerated().map { i, v in
@@ -790,6 +790,24 @@ struct SelectedGlass: ViewModifier {
     }
 }
 
+
+// 标准蓝牙符号（SF Symbols 无此图标，手绘）
+struct BluetoothGlyph: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            var path = Path()
+            path.move(to: CGPoint(x: w * 0.30, y: h * 0.22))
+            path.addLine(to: CGPoint(x: w * 0.78, y: h * 0.62))
+            path.addLine(to: CGPoint(x: w * 0.42, y: h * 0.88))
+            path.addLine(to: CGPoint(x: w * 0.42, y: h * 0.12))
+            path.addLine(to: CGPoint(x: w * 0.78, y: h * 0.38))
+            path.addLine(to: CGPoint(x: w * 0.30, y: h * 0.78))
+            ctx.stroke(path, with: .color(.primary.opacity(0.8)),
+                       style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
+        }
+    }
+}
 
 // MARK: - 环形充电监测组件（参考 PETL Circular Charging Dashboard）
 // 电量/状态走 iOS 原生 UIDevice，速度与充满时间由持续采样估算并标注估算；
@@ -860,7 +878,7 @@ struct ChargingRingWidget: View {
                 if ble.connected {
                     HStack(spacing: 6) {
                         Circle().fill(Color(red: 0.16, green: 0.78, blue: 0.34)).frame(width: 8, height: 8)
-                        Text("ᛒ").font(.subheadline.weight(.bold))
+                        BluetoothGlyph().frame(width: 11, height: 16)
                         Text("蓝牙已连接").font(.subheadline.weight(.medium))
                     }
                     .foregroundStyle(.primary.opacity(0.8))
@@ -1012,31 +1030,24 @@ struct DeviceView: View {
                                 .frame(width: 190)
                                 .onChange(of: powerPort) { _, v in ifacePort = v + 1 }
                         }
-                        HStack(alignment: .center, spacing: 12) {
-                            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
-                                Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
-                                    .font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit())
-                                    .foregroundStyle(w > 0.05 ? .primary : .secondary)
-                                Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
-                            }
-                            .padding(.leading, 38)
-                            Spacer()
-                            VStack(alignment: .leading, spacing: 5) {
-                                ForEach(ble.ports) { p in
-                                    HStack(spacing: 8) {
-                                        Text("C\(p.id)").font(.caption.weight(.bold))
-                                            .foregroundStyle(p.watts > 0.05 ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
-                                            .frame(width: 24, alignment: .leading)
-                                        Text(p.watts > 0.05 ? "\(p.watts, specifier: "%.1f") W" : "-- W")
-                                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                        HStack(alignment: .top, spacing: 0) {
+                            ForEach(ble.ports) { p in
+                                VStack(spacing: 4) {
+                                    Text("C\(p.id)").font(.subheadline.weight(.bold))
+                                        .foregroundStyle(powerPort == p.id - 1 ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
+                                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                                        Text(p.watts > 0.05 ? "\(p.watts, specifier: "%.1f")" : "--")
+                                            .font(.system(size: 27, weight: .bold, design: .rounded).monospacedDigit())
                                             .foregroundStyle(p.watts > 0.05 ? .primary : .secondary)
+                                        Text("W").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                                     }
                                 }
+                                .frame(maxWidth: .infinity)
+                                .contentShape(Rectangle())
+                                .onTapGesture { powerPort = p.id - 1; ifacePort = p.id }
                             }
-                            .padding(.trailing, 4)
                         }
-                        .padding(.top, 6)
+                        .padding(.top, 12)
                     }
                     .lightCard()
                     VStack(alignment: .leading, spacing: 10) {
