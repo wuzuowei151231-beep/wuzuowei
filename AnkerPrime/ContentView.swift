@@ -1063,7 +1063,7 @@ HStack(spacing: 4) {
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
                                 Text("W").font(.headline.weight(.semibold)).foregroundStyle(w > 0.05 ? .primary : .secondary)
                             }
-                            .padding(.leading, 62)
+                            .padding(.leading, 60)
                             Spacer()
                             HStack(alignment: .center, spacing: 0) {
                                 ForEach(ble.ports) { p in
