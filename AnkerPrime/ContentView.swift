@@ -829,8 +829,18 @@ struct ChargingRingWidget: View {
         level = Double(UIDevice.current.batteryLevel)
         state = UIDevice.current.batteryState
         if level >= 0 {
+            if samples.isEmpty {
+                // 载入上次持久化样本，避免每次打开都要等电量涨 1% 才能估算
+                let t = UserDefaults.standard.double(forKey: "ring_sample_time")
+                let l = UserDefaults.standard.double(forKey: "ring_sample_level")
+                if t > 0, l > 0, Date().timeIntervalSince1970 - t < 1800 {
+                    samples.append((Date(timeIntervalSince1970: t), l))
+                }
+            }
             samples.append((Date(), level))
             samples.removeAll { Date().timeIntervalSince($0.0) > 1800 }
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "ring_sample_time")
+            UserDefaults.standard.set(level, forKey: "ring_sample_level")
         }
     }
     var body: some View {
@@ -846,8 +856,13 @@ struct ChargingRingWidget: View {
                     Text(statusText).font(.headline)
                 }
                 Spacer()
-                Text(ble.totalWatts > 0.05 ? "充电器输出 \(ble.totalWatts, specifier: "%.1f") W" : "充电器输出 – W")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                if ble.connected {
+                    HStack(spacing: 5) {
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                            .font(.caption.weight(.semibold))
+                        Text("已连接").font(.subheadline.weight(.medium))
+                    }.foregroundStyle(.secondary)
+                }
             }
             ZStack {
                 Circle().stroke(Color.secondary.opacity(0.14), lineWidth: 12)
@@ -913,6 +928,8 @@ struct ChargingRingWidget: View {
         .padding(.vertical, 6)
         .onAppear { sample() }
         .onReceive(timer) { _ in sample() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in sample() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in sample() }
     }
 }
 
@@ -950,8 +967,6 @@ struct DeviceView: View {
                                 Circle().fill(Theme.cyan).frame(width: 7, height: 7)
                             }
                             Spacer()
-                            Text("TOTAL OUTPUT").font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
-                                .kerning(1.2)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f")" : "--")
