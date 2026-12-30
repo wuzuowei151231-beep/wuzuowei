@@ -899,34 +899,37 @@ struct ChargingRingWidget: View {
                     .shadow(color: Color(red: 0.20, green: 0.82, blue: 0.38).opacity(charging ? 0.35 : 0.10),
                             radius: 12)
                     .animation(.easeInOut(duration: 0.8), value: level)
-                // 精致微光：柔和呼吸光晕 + 末端少量粒子沿环流动（参考图复刻）
+                // 微光粒子环：呼吸光晕 + 内侧细亮线 + 粒子沿环流动（参考图）
                 if charging && !reduceMotion {
                     TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
                         let t = tl.date.timeIntervalSinceReferenceDate
                         let breath = 0.5 + 0.5 * sin(t * 2 * Double.pi / 3.6)
                         ZStack {
-                            Circle().stroke(Color(red: 0.35, green: 0.92, blue: 0.55), lineWidth: 16)
-                                .blur(radius: 18).opacity(0.10 + breath * 0.10)
-                            Circle().stroke(Color(red: 0.45, green: 0.95, blue: 0.60), lineWidth: 6)
-                                .blur(radius: 7).opacity(0.14 + breath * 0.12)
+                            Circle().stroke(Color(red: 0.30, green: 0.92, blue: 0.52), lineWidth: 18)
+                                .blur(radius: 20).opacity(0.22 + breath * 0.18)
+                            Circle().stroke(Color(red: 0.40, green: 0.95, blue: 0.58), lineWidth: 7)
+                                .blur(radius: 7).opacity(0.30 + breath * 0.22)
+                            Circle().stroke(Color.white.opacity(0.55), lineWidth: 1.2)
+                                .padding(5)
                             Canvas { ctx, size in
                                 let cx = size.width / 2, cy = size.height / 2
                                 let r = size.width / 2
-                                let endAngle = (max(0, level) * 360 - 90) * Double.pi / 180
-                                for i in 0..<5 {
-                                    let cycle = 2.8 + Double(i) * 0.55
-                                    let phase = (t / cycle + Double(i) * 0.23).truncatingRemainder(dividingBy: 1)
-                                    let ang = endAngle - 0.55 + phase * 0.85
-                                    let rad = r + CGFloat(sin(Double(i) * 2.1)) * 7
+                                for i in 0..<16 {
+                                    let speed = 0.05 + Double(i % 5) * 0.012
+                                    let base = Double(i) * 2.39996
+                                    let ang = base + t * speed * 2 * Double.pi
+                                    let rad = r + CGFloat(sin(Double(i) * 3.7)) * 13
                                     let x = cx + CGFloat(cos(ang)) * rad
                                     let y = cy + CGFloat(sin(ang)) * rad
-                                    let alpha = sin(phase * Double.pi) * 0.55
-                                    let pr = 1.1 + Double(i % 3) * 0.7
+                                    let tw = 0.55 + 0.45 * sin(t * (1.2 + Double(i % 4) * 0.5) + Double(i) * 1.7)
+                                    let pr = 1.0 + Double(i % 4) * 0.65
+                                    ctx.fill(Path(ellipseIn: CGRect(x: x - pr * 2.2, y: y - pr * 2.2, width: pr * 4.4, height: pr * 4.4)),
+                                             with: .color(Color(red: 0.35, green: 0.95, blue: 0.55).opacity(0.18 * tw)))
                                     ctx.fill(Path(ellipseIn: CGRect(x: x - pr, y: y - pr, width: pr * 2, height: pr * 2)),
-                                             with: .color(Color(red: 0.30, green: 0.90, blue: 0.50).opacity(alpha)))
+                                             with: .color(Color(red: 0.25, green: 0.90, blue: 0.48).opacity(0.95 * tw)))
                                 }
                             }
-                            .frame(width: 196, height: 196)
+                            .frame(width: 224, height: 224)
                         }
                     }
                     .frame(width: 212, height: 212)
