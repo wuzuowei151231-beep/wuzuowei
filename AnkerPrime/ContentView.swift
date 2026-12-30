@@ -185,6 +185,8 @@ final class AppearanceStore: ObservableObject {
 // 用它的页面同时要 .toolbar(.hidden, for: .navigationBar) 藏掉系统导航栏。
 struct ScrollingPageHeader: View {
     let title: String
+    // 设置页的深浅色开关移到了「我的账号」卡片里，标题行不再放
+    var showAppearanceToggle = true
     var body: some View {
         HStack(alignment: .center) {
             Text(title)
@@ -193,7 +195,9 @@ struct ScrollingPageHeader: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 12)
-            AppearanceToggle()
+            if showAppearanceToggle {
+                AppearanceToggle()
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -1299,27 +1303,34 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    ScrollingPageHeader(title: "设置")
-                    NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
-                        HStack(spacing: 14) {
-                            if let ui = UIImage(data: avatarData) {
-                                Image(uiImage: ui).resizable().scaledToFill()
-                                    .frame(width: 58, height: 58).clipShape(Circle())
-                            } else {
-                                ZStack {
-                                    Circle().fill(LinearGradient(colors: [Theme.cyan, Theme.blue],
-                                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    Image(systemName: "person.fill").font(.system(size: 28)).foregroundStyle(.white)
-                                }.frame(width: 58, height: 58)
-                            }
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(nickname.isEmpty ? "我的账号" : nickname).font(.title3.bold()).foregroundStyle(.primary)
-                                Text(account.loggedIn ? "已登录" : "未登录，点按登录").font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).officialCard()
+                    ScrollingPageHeader(title: "设置", showAppearanceToggle: false)
+                    // 「我的账号」卡片：深浅色开关放在卡片右边；
+                    // 进账号设置的交互区只留最左边头像+名字那一块，
+                    // 点右边开关（和中间空白）不会误触进账号设置。
+                    HStack(spacing: 14) {
+                        NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
+                            HStack(spacing: 14) {
+                                if let ui = UIImage(data: avatarData) {
+                                    Image(uiImage: ui).resizable().scaledToFill()
+                                        .frame(width: 58, height: 58).clipShape(Circle())
+                                } else {
+                                    ZStack {
+                                        Circle().fill(LinearGradient(colors: [Theme.cyan, Theme.blue],
+                                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        Image(systemName: "person.fill").font(.system(size: 28)).foregroundStyle(.white)
+                                    }.frame(width: 58, height: 58)
+                                }
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(nickname.isEmpty ? "我的账号" : nickname)
+                                        .font(.title3.bold()).foregroundStyle(.primary).lineLimit(1)
+                                    Text(account.loggedIn ? "已登录" : "未登录，点按登录")
+                                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        Spacer(minLength: 12)
+                        AppearanceToggle()
+                    }.officialCard()
                     VStack(alignment: .leading, spacing: 12) {
                         Button {
                             withAnimation(.easeInOut(duration: 0.25)) { showConnectMenu.toggle() }
