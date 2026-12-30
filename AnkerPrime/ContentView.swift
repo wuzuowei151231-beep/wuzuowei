@@ -274,11 +274,17 @@ struct OfficialCardModifier: ViewModifier {
 struct AppBackgroundView: View {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
+    @AppStorage("bg_color_r") private var bgR = -1.0
+    @AppStorage("bg_color_g") private var bgG = 0.0
+    @AppStorage("bg_color_b") private var bgB = 0.0
     @Environment(\.colorScheme) var scheme
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                if scheme == .dark {
+                if bgR >= 0 && backgroundImageData.isEmpty {
+                    // 没用自定义壁纸时，用选的背景颜色（只管背景，不管全局主题色）
+                    Color(red: bgR, green: bgG, blue: bgB)
+                } else if scheme == .dark {
                     LinearGradient(colors: [Color(red: 0.03, green: 0.05, blue: 0.09),
                                             Color(red: 0.06, green: 0.10, blue: 0.16)],
                                    startPoint: .top, endPoint: .bottom)
@@ -1821,6 +1827,13 @@ struct LabView: View {
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @State private var backgroundMessage = ""
     @State private var accentColor = Theme.cyan
+    @State private var bgColor: Color = {
+        let d = UserDefaults.standard
+        return d.object(forKey: "bg_color_r") == nil ? Theme.bg
+            : Color(red: d.double(forKey: "bg_color_r"),
+                    green: d.double(forKey: "bg_color_g"),
+                    blue: d.double(forKey: "bg_color_b"))
+    }()
 
     var body: some View {
         ScrollView {
@@ -1892,6 +1905,28 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "theme_accent_b")
                         }
                 }
+                HStack {
+                    Text("背景颜色")
+                    Spacer()
+                    Button("重置") {
+                        UserDefaults.standard.removeObject(forKey: "bg_color_r")
+                        UserDefaults.standard.removeObject(forKey: "bg_color_g")
+                        UserDefaults.standard.removeObject(forKey: "bg_color_b")
+                        bgColor = Theme.bg
+                    }.font(.caption).foregroundStyle(.secondary)
+                    ColorPicker("", selection: $bgColor, supportsOpacity: false)
+                        .labelsHidden()
+                        .onChange(of: bgColor) { _, c in
+                            let ui = UIColor(c)
+                            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                            ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+                            UserDefaults.standard.set(Double(r), forKey: "bg_color_r")
+                            UserDefaults.standard.set(Double(g), forKey: "bg_color_g")
+                            UserDefaults.standard.set(Double(b), forKey: "bg_color_b")
+                        }
+                }
+                Text("没用自定义壁纸时生效，只改变背景，不影响全局主题颜色")
+                    .font(.caption).foregroundStyle(.secondary)
                 }
                 if section == "日志" {
                 HStack {
