@@ -1275,6 +1275,7 @@ struct ExperimentalView: View {
         NavigationStack {
             ScrollView {
                     LazyVStack(spacing: 14) {
+                        ScrollingPageHeader(title: "温度")
                         statePanel
                         if snapshot.temperatures.isEmpty {
                             ExpPanel("传感器", systemImage: "sensor") {
@@ -1302,8 +1303,7 @@ struct ExperimentalView: View {
                     .padding(.bottom, 24)
             }
             .pageBackground()
-            .pageHeader("温度")
-            .navigationBarTitleDisplayMode(.large)
+            .toolbar(.hidden, for: .navigationBar)
         }
         .onAppear { monitor.start() }
         .onDisappear { monitor.stop() }

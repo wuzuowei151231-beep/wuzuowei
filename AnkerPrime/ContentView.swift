@@ -178,23 +178,25 @@ final class AppearanceStore: ObservableObject {
     }
 }
 
-struct PageHeader: ViewModifier {
+// 页面大标题（仿苹果设置）：必须放在 ScrollView 内容的最上面，
+// 往上滑时标题和下面的卡片是一个整体，一起被往上推走。
+// 不要用 safeAreaInset 把它固定悬浮在顶部，否则卡片滚动时
+// 会从透明的标题底下穿过去叠在一起（穿模），标题还留在原地。
+// 用它的页面同时要 .toolbar(.hidden, for: .navigationBar) 藏掉系统导航栏。
+struct ScrollingPageHeader: View {
     let title: String
-    func body(content: Content) -> some View {
-        content
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                HStack(alignment: .center) {
-                    Text(title).font(.system(size: 34, weight: .bold)).foregroundStyle(.primary)
-                    Spacer()
-                    AppearanceToggle()
-                }
-                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
-            }
+    var body: some View {
+        HStack(alignment: .center) {
+            Text(title)
+                .font(.system(size: 34, weight: .bold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 12)
+            AppearanceToggle()
+        }
+        .frame(maxWidth: .infinity)
     }
-}
-extension View {
-    func pageHeader(_ title: String) -> some View { modifier(PageHeader(title: title)) }
 }
 
 struct AppearanceToggle: View {
@@ -610,6 +612,7 @@ struct DeviceView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    ScrollingPageHeader(title: "160W Prime Charger")
                     ChargerHeadView(ble: ble)
                     // 端口横排：四列中心等距，首尾贴边，下方数字与胶囊同中心
                     GeometryReader { geo in
@@ -718,7 +721,7 @@ struct DeviceView: View {
                         }.officialCard()
                     }
                 }
-                .padding(.horizontal, 16).padding(.vertical, 12)
+                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
             }
             .navigationDestination(item: $curveNavPort) { i in
                 PortCurveView(ble: ble, portId: i + 1)
@@ -750,7 +753,7 @@ struct DeviceView: View {
                     curvePort = plugged.id - 1
                 }
             }
-            .pageHeader("160W Prime Charger")
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 }
@@ -870,6 +873,7 @@ struct ModeContentView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                ScrollingPageHeader(title: "控制")
                 if !ble.connected {
                     Text("未连接充电器，连接后才能切换模式")
                         .foregroundStyle(Theme.cyan).officialCard()
@@ -1011,7 +1015,7 @@ struct ModeContentView: View {
                 ProtocolContentView(ble: ble, account: account)
                     .officialCard()
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
         }
         .pageBackground()
         .onChange(of: ble.deviceCustomWatts) { _, watts in
@@ -1030,7 +1034,7 @@ struct ModeContentView: View {
         } message: {
             Text("三口合计 \(Int(customWatts.reduce(0, +)))W，请把任意一口调低后再应用。")
         }
-        .pageHeader("控制")
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     func modeIcon(_ name: String, _ color: Color) -> some View {
@@ -1242,6 +1246,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
+                    ScrollingPageHeader(title: "设置")
                     NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
                         HStack(spacing: 14) {
                             if let ui = UIImage(data: avatarData) {
@@ -1342,7 +1347,7 @@ struct SettingsView: View {
                         settingsRow("关于", icon: "info.circle", color: .blue, value: "") { AboutView() }
                     }
                 }
-                .padding(.horizontal, 16).padding(.vertical, 12)
+                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
             }
             .pageBackground()
             .onChange(of: ble.connected) { _, connected in
@@ -1365,7 +1370,8 @@ struct SettingsView: View {
                     }
                 }
             }
-            .pageHeader("设置")
+            // 标题已在 ScrollView 里跟随滚动，这里只藏掉系统导航栏。
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
