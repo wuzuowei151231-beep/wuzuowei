@@ -991,7 +991,7 @@ struct ChargingRingWidget: View {
             .padding(.vertical, 4)
             HStack(alignment: .center, spacing: 0) {
                 VStack(spacing: 2) {
-                    Text(percent.map { "\(Int($0.rounded()))%" } ?? "–%")
+                    Text(percent.map { "\(Int($0))%" } ?? "–%")
                         .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
                     Text("当前电量").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity)
