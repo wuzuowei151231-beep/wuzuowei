@@ -1855,7 +1855,7 @@ struct LabView: View {
                 }
                 if section == "蓝牙" {
                 HStack {
-                    Text("蓝牙")
+                    Text("蓝牙自动连接")
                     Spacer()
                     Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
