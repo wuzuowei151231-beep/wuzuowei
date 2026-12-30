@@ -1,18 +1,20 @@
 import SwiftUI
 import UIKit
+import Charts
 import Combine
 
-// MARK: - 实验功能（移植自 MiniWatts）
+// MARK: - 实验功能：MiniWatts「发热」页 1:1 复刻
 //
-// 传感器读取层与功率/温度/适配器/充电预估的计算逻辑移植自开源项目
-// MiniWatts（https://github.com/ResistanceTo/MiniWatts），Apache License 2.0。
-// 私有 API（IOKit / IOHIDEventSystemClient）全部用 dlopen/dlsym 在运行时解析，
-// 不链接私有框架；仅适合自签名侧载，无法通过 App Store 审核。
-// 已知限制（MiniWatts 上游记录）：iPhone 18 Pro 系列（iPhone19,x）在高功率
-// 有线充电时，输入/电池电流传感器可能只读到约一半，页面会给出提示；
-// 读不到的数据一律显示“—”，不编造数值。
+// 本页完整移植自开源项目 MiniWatts（https://github.com/ResistanceTo/MiniWatts）
+// 的 Thermal 页：系统发热状态、热力图、最高温 3 分钟趋势、传感器分区列表，
+// 以及其网格纸背景、配色与中文文案（取自上游 Localizable.xcstrings 的 zh-Hans）。
+// Apache License 2.0。私有 API（IOKit / IOHIDEventSystemClient）全部用
+// dlopen/dlsym 在运行时解析，不链接私有框架；仅适合自签名侧载，
+// 无法通过 App Store 审核。
+// 与上游的已知差异：温度单位固定跟随系统地区设置（无设置页切换）；
+// 监控只在本页打开期间采样（上游全 App 常驻），趋势图从进页面开始积累。
 
-// MARK: - IOKit 电池/适配器读取（移植自 MiniWatts IOKitBattery）
+// MARK: - IOKit 注册表 / powerd 读取（移植自 MiniWatts IOKitBattery，仅发热所需）
 
 nonisolated final class ExpIOKitBattery {
     private typealias ServiceMatchingFn =
@@ -26,7 +28,6 @@ nonisolated final class ExpIOKitBattery {
     private typealias CopyPowerSourcesListFn = @convention(c) (CFTypeRef) -> Unmanaged<CFArray>?
     private typealias GetPowerSourceDescriptionFn =
         @convention(c) (CFTypeRef, CFTypeRef) -> Unmanaged<CFDictionary>?
-    private typealias CopyAdapterDetailsFn = @convention(c) () -> Unmanaged<CFDictionary>?
 
     private let serviceMatching: ServiceMatchingFn
     private let getMatchingService: GetMatchingServiceFn
@@ -35,7 +36,6 @@ nonisolated final class ExpIOKitBattery {
     private let copyPowerSourcesInfo: CopyPowerSourcesInfoFn?
     private let copyPowerSourcesList: CopyPowerSourcesListFn?
     private let powerSourceDescription: GetPowerSourceDescriptionFn?
-    private let copyAdapterDetails: CopyAdapterDetailsFn?
 
     init?() {
         guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW) else { return nil }
@@ -54,11 +54,10 @@ nonisolated final class ExpIOKitBattery {
         copyPowerSourcesInfo = sym("IOPSCopyPowerSourcesInfo", CopyPowerSourcesInfoFn.self)
         copyPowerSourcesList = sym("IOPSCopyPowerSourcesList", CopyPowerSourcesListFn.self)
         powerSourceDescription = sym("IOPSGetPowerSourceDescription", GetPowerSourceDescriptionFn.self)
-        copyAdapterDetails = sym("IOPSCopyExternalPowerAdapterDetails", CopyAdapterDetailsFn.self)
     }
 
     /// IOPMPowerSource 注册表属性（iOS 沙盒下通常只剩 BatteryInstalled /
-    /// ExternalConnected 两个键）。
+    /// ExternalConnected 两个键；模拟器上还有 Temperature 等）。
     func readRegistryProperties() -> [String: Any]? {
         guard let matching = serviceMatching("IOPMPowerSource") else { return nil }
         let service = getMatchingService(0 /* kIOMainPortDefault */, matching.takeUnretainedValue())
@@ -70,18 +69,13 @@ nonisolated final class ExpIOKitBattery {
         return dictionary as? [String: Any]
     }
 
-    /// powerd 的电源描述（电量百分比、充电标志等）。
+    /// powerd 的电源描述（外部电源连接状态等）。
     func readPowerSources() -> [[String: Any]] {
         guard let copyPowerSourcesInfo, let copyPowerSourcesList, let powerSourceDescription,
               let blob = copyPowerSourcesInfo()?.takeRetainedValue(),
               let list = copyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef]
         else { return [] }
         return list.compactMap { powerSourceDescription(blob, $0)?.takeUnretainedValue() as? [String: Any] }
-    }
-
-    /// 已连接适配器的描述，含 USB-PD 广播档位菜单。
-    func readAdapterDetails() -> [String: Any]? {
-        copyAdapterDetails?()?.takeRetainedValue() as? [String: Any]
     }
 }
 
@@ -229,25 +223,65 @@ nonisolated final class ExpHIDSensors {
     }
 }
 
-// MARK: - 温度分区（移植自 MiniWatts SensorCatalog，按关键词归类）
+// MARK: - 机身形态（移植自 MiniWatts DeviceForm）
+
+nonisolated enum ExpDeviceForm: Sendable {
+    case phone
+    case tablet
+    case duo   // iPhone Duo — 折叠屏，展开后接近方形
+
+    /// 机型标识，如 "iPhone19,7"；模拟器里取被模拟的机型。
+    static let modelIdentifier: String = {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
+            return simulated
+        }
+        var info = utsname()
+        guard uname(&info) == 0 else { return "unknown" }
+        return Mirror(reflecting: info.machine).children.reduce(into: "") { result, element in
+            guard let byte = element.value as? Int8, byte != 0 else { return }
+            result.append(Character(UnicodeScalar(UInt8(byte))))
+        }
+    }()
+
+    static let current: ExpDeviceForm = {
+        let m = modelIdentifier
+        if m.hasPrefix("iPad") { return .tablet }
+        if m == "iPhone19,4" { return .duo }
+        return .phone
+    }()
+}
+
+// MARK: - 温度分区（移植自 MiniWatts SensorCatalog）
 
 nonisolated enum ExpThermalZone: String, CaseIterable, Identifiable {
-    case battery, charger, wirelessCoil, soc, storage, radio, display, camera, surface, other
+    case battery
+    case charger
+    case wirelessCoil
+    case soc
+    case storage
+    case radio
+    case display
+    case camera
+    case surface
+    case other
+
     var id: String { rawValue }
+
     var title: String {
         switch self {
         case .battery: return "电池"
         case .charger: return "充电芯片"
-        case .wirelessCoil: return "无线线圈"
-        case .soc: return "芯片"
+        case .wirelessCoil: return "无线充电线圈"
+        case .soc: return "SoC 芯片"
         case .storage: return "存储"
-        case .radio: return "射频"
+        case .radio: return "射频模块"
         case .display: return "屏幕"
         case .camera: return "相机"
         case .surface: return "机身"
         case .other: return "其他传感器"
         }
     }
+
     var symbol: String {
         switch self {
         case .battery: return "battery.100"
@@ -258,14 +292,68 @@ nonisolated enum ExpThermalZone: String, CaseIterable, Identifiable {
         case .radio: return "antenna.radiowaves.left.and.right"
         case .display: return "square.on.square"
         case .camera: return "camera"
-        case .surface: return "iphone"
+        case .surface: return ExpDeviceForm.current == .tablet ? "ipad" : "iphone"
         case .other: return "sensor"
         }
     }
+
+    /// 热力图示意位置（单位坐标，0,0 左上）：iOS 只报传感器名字和数值、
+    /// 没有坐标，所以各区按近年 iPhone 的常见布局固定绘制；iPad 按
+    /// iPad Pro 11 英寸布局（主板居中、两块电芯分居两侧）。
+    func position(on form: ExpDeviceForm) -> CGPoint {
+        switch form {
+        case .phone, .duo:
+            switch self {
+            case .camera: return CGPoint(x: 0.28, y: 0.11)
+            case .radio: return CGPoint(x: 0.63, y: 0.12)
+            case .soc: return CGPoint(x: 0.37, y: 0.24)
+            case .display: return CGPoint(x: 0.70, y: 0.31)
+            case .storage: return CGPoint(x: 0.31, y: 0.35)
+            case .wirelessCoil: return CGPoint(x: 0.52, y: 0.50)
+            case .battery: return CGPoint(x: 0.44, y: 0.65)
+            case .surface: return CGPoint(x: 0.73, y: 0.71)
+            case .charger: return CGPoint(x: 0.50, y: 0.87)
+            case .other: return CGPoint(x: 0.26, y: 0.83)
+            }
+        case .tablet:
+            switch self {
+            case .camera: return CGPoint(x: 0.18, y: 0.08)
+            case .radio: return CGPoint(x: 0.66, y: 0.08)
+            case .soc: return CGPoint(x: 0.50, y: 0.27)
+            case .display: return CGPoint(x: 0.82, y: 0.22)
+            case .storage: return CGPoint(x: 0.50, y: 0.45)
+            case .wirelessCoil: return CGPoint(x: 0.50, y: 0.62)
+            case .battery: return CGPoint(x: 0.21, y: 0.56)
+            case .surface: return CGPoint(x: 0.80, y: 0.78)
+            case .charger: return CGPoint(x: 0.50, y: 0.89)
+            case .other: return CGPoint(x: 0.20, y: 0.86)
+            }
+        }
+    }
+
+    /// 发光位置：与标记同处，唯 iPad 电池是两块电芯、两侧都发光。
+    func glowPositions(on form: ExpDeviceForm) -> [CGPoint] {
+        let pin = position(on: form)
+        guard form == .tablet, self == .battery else { return [pin] }
+        return [pin, CGPoint(x: 1 - pin.x, y: pin.y)]
+    }
+
+    /// 显示顺序，最受关注的在前。
     var order: Int { ExpThermalZone.allCases.firstIndex(of: self) ?? 99 }
 }
 
 nonisolated enum ExpSensorCatalog {
+    /// 认得的温度传感器的中文名；认不得的保留硬件原名。
+    private static let labels: [String: String] = [
+        "gas gauge battery": "电芯",
+        "Charger TQ0j": "充电芯片结温",
+        "Charger TQ0d": "充电芯片核心温度",
+    ]
+
+    static func label(for name: String) -> String? {
+        labels[name]
+    }
+
     /// 按整词前缀归类（子串匹配会误判，如 surface 含 rf、cellular 含 cell）。
     static func zone(for name: String) -> ExpThermalZone {
         let words = Self.words(in: name)
@@ -310,43 +398,56 @@ nonisolated enum ExpSensorCatalog {
     }
 }
 
-// MARK: - PD 档位 / 协商合同（移植自 MiniWatts PowerSnapshot）
+// MARK: - 温度单位（移植自 MiniWatts TemperatureDisplayUnit，跟随系统地区设置）
 
-nonisolated struct ExpPDProfile: Identifiable, Hashable {
-    enum Kind: Hashable { case fixed, sprAVS, eprAVS }
-    let index: Int
-    let voltageMillivolts: Int
-    let currentMilliamps: Int
-    var kind: Kind = .fixed
-    var id: Int { index }
-    var isAdjustable: Bool { kind != .fixed }
-    var volts: Double { Double(voltageMillivolts) / 1000 }
-    var amps: Double { Double(currentMilliamps) / 1000 }
-    var watts: Double { volts * amps }
-    var label: String {
-        switch kind {
-        case .fixed: return String(format: "%.1f V × %.2f A", volts, amps)
-        case .sprAVS: return String(format: "9–%.0f V × %.2f A", volts, amps)
-        case .eprAVS: return String(format: "15–%.0f V × %.2f A", volts, amps)
-        }
+nonisolated enum ExpTemperatureUnit: Sendable {
+    case celsius
+    case fahrenheit
+
+    var symbol: String { self == .celsius ? "°C" : "°F" }
+
+    func value(fromCelsius celsius: Double) -> Double {
+        self == .celsius ? celsius : celsius * 9 / 5 + 32
     }
-    var kindText: String {
-        switch kind {
-        case .fixed: return "固定"
-        case .sprAVS: return "SPR AVS 可调"
-        case .eprAVS: return "EPR AVS 可调"
-        }
+
+    /// 只有数字："36.4"
+    func number(_ celsius: Double, decimals: Int = 1) -> String {
+        String(format: "%.\(decimals)f", value(fromCelsius: celsius))
+    }
+
+    /// 数字带单位："36.4 °C"
+    func reading(_ celsius: Double, decimals: Int = 1) -> String {
+        "\(number(celsius, decimals: decimals)) \(symbol)"
+    }
+
+    /// 地区要求的单位（含设置里温度单位的覆盖）。没有 API 直接给，
+    /// 用 weather 用法的格式样式探：100 °C 在华氏地区写成 212。
+    static let regional: ExpTemperatureUnit = {
+        let digits = FloatingPointFormatStyle<Double>.number
+            .precision(.fractionLength(0))
+            .locale(Locale(identifier: "en_US_POSIX"))
+        let text = Measurement(value: 100, unit: UnitTemperature.celsius)
+            .formatted(.measurement(width: .narrow, usage: .weather, numberFormatStyle: digits)
+                .locale(.current))
+        return text.contains("212") ? .fahrenheit : .celsius
+    }()
+}
+
+nonisolated enum ExpFormatting {
+    /// "1h 04m"、"4m 12s"、"38s"（移植自 MiniWatts Formatting.duration）
+    static func duration(_ seconds: TimeInterval) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "—" }
+        let total = Int(seconds.rounded())
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let secs = total % 60
+        if hours > 0 { return String(format: "%dh %02dm", hours, minutes) }
+        if minutes > 0 { return String(format: "%dm %02ds", minutes, secs) }
+        return "\(secs)s"
     }
 }
 
-nonisolated struct ExpPDContract: Hashable {
-    let voltageMillivolts: Int
-    let currentMilliamps: Int
-    var volts: Double { Double(voltageMillivolts) / 1000 }
-    var amps: Double { Double(currentMilliamps) / 1000 }
-    var watts: Double { volts * amps }
-    var label: String { String(format: "%.1f V × %.2f A", volts, amps) }
-}
+// MARK: - 发热快照（移植自 MiniWatts PowerSnapshot 的温度部分）
 
 nonisolated struct ExpZoneTemperatures: Identifiable, Hashable {
     let zone: ExpThermalZone
@@ -355,120 +456,48 @@ nonisolated struct ExpZoneTemperatures: Identifiable, Hashable {
     var id: ExpThermalZone { zone }
 }
 
-// MARK: - 功率快照（移植自 MiniWatts PowerSnapshot，删远程配对/遥测分支）
-
-nonisolated struct ExpPowerSnapshot {
+nonisolated struct ExpThermalSnapshot {
     let date: Date
-    let registry: [String: Any]
-    let powerSource: [String: Any]?
-    let adapterDetails: [String: Any]?
-    /// HID 原始读数（未合并），原始数据页用。
-    let sensors: [ExpHIDSensors.Reading]
-    /// 同一 SMC key 的副本取平均后的读数，所有派生值都从这里算。
-    let readings: [ExpHIDSensors.Reading]
+    let externalConnected: Bool
+    /// 全部温度读数（已合并副本、已过滤哨兵值）。
     let temperatures: [ExpHIDSensors.Reading]
     let temperaturesByZone: [ExpZoneTemperatures]
     let hottestSensor: ExpHIDSensors.Reading?
+    /// 被排除在推算温度之外的读数说明（上游原文，英文）。
+    let temperatureWarnings: [String]
     let batteryTemperatureReadings: [ExpHIDSensors.Reading]
-
-    let usbInputVoltage: Double?
-    let usbInputCurrent: Double?
-    let wirelessInputVoltage: Double?
-    let wirelessInputCurrent: Double?
-    let batteryRailVoltage: Double?
-    let batteryRailCurrent: Double?
-
-    /// 适配器输入功率（端口或线圈处电压×电流）。
-    /// 进电池功率明显大于它时说明输入传感器只看到一部分路径，此时为 nil，
-    /// 原始乘积放在 partialInputWatts 里只作说明，不参与派生计算。
-    let inputWatts: Double?
-    let partialInputWatts: Double?
-    /// 进电池功率（+）/ 放电功率（−）。
-    let batteryWatts: Double?
+    /// 注册表温度（模拟器/未过滤环境才有），百分之一度。
+    let registryTemperature: Double?
 
     private let zoneHottest: [ExpThermalZone: ExpHIDSensors.Reading]
 
     init(date: Date = Date(),
          registry: [String: Any] = [:],
          powerSource: [String: Any]? = nil,
-         adapterDetails: [String: Any]? = nil,
          sensors: [ExpHIDSensors.Reading] = []) {
         self.date = date
-        self.registry = registry
-        self.powerSource = powerSource
-        self.adapterDetails = adapterDetails
-        self.sensors = sensors
         let externalConnected = Self.externalConnected(registry: registry, powerSource: powerSource)
+        self.externalConnected = externalConnected
         let readings = Self.mergingCopies(sensors)
-        self.readings = readings
 
-        var byName: [String: ExpHIDSensors.Reading] = [:]
-        var byKey: [String: ExpHIDSensors.Reading] = [:]
         var temperatures: [ExpHIDSensors.Reading] = []
+        var temperatureWarnings: [String] = []
         for reading in readings {
-            if byName[reading.name] == nil { byName[reading.name] = reading }
-            if !reading.key.isEmpty, byKey[reading.key] == nil { byKey[reading.key] = reading }
             guard reading.kind == .temperature else { continue }
-            guard ExpHIDSensors.plausibleCelsius.contains(reading.value) else { continue }
-            if Self.isRejectedTemperature(reading, allSensors: readings, externalConnected: externalConnected) { continue }
+            guard ExpHIDSensors.plausibleCelsius.contains(reading.value) else {
+                temperatureWarnings.append(Self.temperatureWarning(for: reading, reason: "outside the plausible Celsius range"))
+                continue
+            }
+            if let reason = Self.derivedTemperatureRejectionReason(for: reading,
+                                                                    allSensors: readings,
+                                                                    externalConnected: externalConnected) {
+                temperatureWarnings.append(Self.temperatureWarning(for: reading, reason: reason))
+                continue
+            }
             temperatures.append(reading)
         }
         self.temperatures = temperatures
-
-        func sensor(_ key: String, _ name: String) -> Double? {
-            (byKey[key] ?? byName[name])?.value
-        }
-        func rail(_ kind: ExpHIDSensors.Kind, _ fragments: [String]) -> Double? {
-            readings.first { reading in
-                reading.kind == kind && fragments.contains { reading.name.localizedCaseInsensitiveContains($0) }
-            }?.value
-        }
-
-        let usbVoltage = sensor("VQ0u", "Charger VQ0u") ?? rail(.voltage, ["VQ0u"])
-        let usbCurrent = sensor("IQ0u", "Charger IQ0u") ?? rail(.current, ["IQ0u"])
-        let coilVoltage = byKey["VQ1u"]?.value ?? rail(.voltage, ["Q1u"])
-        let coilCurrent = byKey["IQ1u"]?.value ?? rail(.current, ["Q1u"])
-        let cellCurrent = sensor("IQ0B", "Charger IQ0B") ?? rail(.current, ["IQ0B"])
-        let cellVoltage = sensor("VQ0l", "Charger VQ0l")
-            ?? sensor("VP0u", "PMU VP0u")
-            ?? rail(.voltage, ["VQ0l", "VP0u"])
-
-        usbInputVoltage = usbVoltage
-        usbInputCurrent = usbCurrent
-        wirelessInputVoltage = coilVoltage
-        wirelessInputCurrent = coilCurrent
-        batteryRailVoltage = cellVoltage
-        batteryRailCurrent = cellCurrent
-
-        let sensedInputWatts: Double?
-        if let voltage = usbVoltage, let current = usbCurrent, voltage > 0.5 {
-            sensedInputWatts = voltage * current
-        } else if let voltage = coilVoltage, let current = coilCurrent, voltage > 0.5 {
-            sensedInputWatts = voltage * current
-        } else {
-            sensedInputWatts = nil
-        }
-
-        let registryVoltage = Self.int("Voltage", in: registry).map { Double($0) / 1000 }
-        let registryCurrent = Self.int("InstantAmperage", in: registry).map { Double($0) / 1000 }
-        let railAnswers = cellCurrent.map { externalConnected || $0 != 0 || registryCurrent == nil } ?? false
-        let cellWatts: Double?
-        if railAnswers, let current = cellCurrent, let voltage = cellVoltage ?? registryVoltage {
-            cellWatts = current * voltage
-        } else if let current = registryCurrent, let voltage = registryVoltage ?? cellVoltage {
-            cellWatts = voltage * current
-        } else {
-            cellWatts = nil
-        }
-        batteryWatts = cellWatts
-
-        if let sensed = sensedInputWatts, let cell = cellWatts, Self.exceedsInput(cell: cell, input: sensed) {
-            inputWatts = nil
-            partialInputWatts = sensed
-        } else {
-            inputWatts = sensedInputWatts
-            partialInputWatts = nil
-        }
+        self.temperatureWarnings = temperatureWarnings
 
         var grouped: [ExpThermalZone: [ExpHIDSensors.Reading]] = [:]
         var hottestByZone: [ExpThermalZone: ExpHIDSensors.Reading] = [:]
@@ -505,196 +534,19 @@ nonisolated struct ExpPowerSnapshot {
                 )
             }
             .sorted { $0.zone.order < $1.zone.order }
+
+        registryTemperature = Self.int("Temperature", in: registry)
+            .map { Double($0) / 100 }
+            .flatMap { ExpHIDSensors.plausibleCelsius.contains($0) ? $0 : nil }
     }
 
-    // MARK: 充电状态
-
-    var isCharging: Bool {
-        if registry["IsCharging"] != nil { return bool("IsCharging", in: registry) }
-        return bool("Is Charging", in: powerSource)
+    var batteryTemperature: Double? {
+        registryTemperature ?? Self.median(batteryTemperatureReadings.map { $0.value })
     }
-    var externalConnected: Bool {
-        Self.externalConnected(registry: registry, powerSource: powerSource)
-    }
-    var fullyCharged: Bool {
-        if registry["FullyCharged"] != nil { return bool("FullyCharged", in: registry) }
-        return bool("Is Charged", in: powerSource)
-    }
-    var percent: Int? { int("CurrentCapacity", in: registry) ?? int("Current Capacity", in: powerSource) }
-    var timeRemainingMinutes: Int? {
-        if let value = int("TimeRemaining", in: registry), value > 0, value != 65535 { return value }
-        let key = isCharging ? "Time to Full Charge" : "Time to Empty"
-        if let value = int(key, in: powerSource), value > 0 { return value }
-        return nil
-    }
-    var registryVoltage: Double? { int("Voltage", in: registry).map { Double($0) / 1000 } }
-    var registryCurrent: Double? { int("InstantAmperage", in: registry).map { Double($0) / 1000 } }
-    var batteryVoltage: Double? { batteryRailVoltage ?? registryVoltage }
-    var batteryCurrent: Double? { batteryRailCurrent ?? registryCurrent }
-    var batteryTemperature: Double? { Self.median(batteryTemperatureReadings.map { $0.value }) }
     var chargerTemperature: Double? { zoneHottest[.charger]?.value }
-    var socTemperature: Double? { zoneHottest[.soc]?.value }
-    var isWirelessInput: Bool { (wirelessInputVoltage ?? 0) > 1 && (usbInputVoltage ?? 0) < 1 }
 
-    /// 输入功率里真正进电池的占比（%），其余含手机自身负载+转换损耗。
-    var chargePathEfficiency: Double? {
-        guard let inputWatts, inputWatts > 0.5, let batteryWatts, batteryWatts > 0 else { return nil }
-        return min(batteryWatts / inputWatts, 1) * 100
-    }
-    /// 输入与进电池之差（负载+损耗混合，不是纯发热）。
-    var unaccountedPowerWatts: Double? {
-        guard let inputWatts, let batteryWatts, inputWatts > batteryWatts else { return nil }
-        return inputWatts - batteryWatts
-    }
-
-    // MARK: iPhone 18 Pro 高功率读数减半提示
-
-    static let modelIdentifier: String = {
-        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
-            return simulated
-        }
-        var info = utsname()
-        guard uname(&info) == 0 else { return "unknown" }
-        return Mirror(reflecting: info.machine).children.reduce(into: "") { result, element in
-            guard let byte = element.value as? Int8, byte != 0 else { return }
-            result.append(Character(UnicodeScalar(UInt8(byte))))
-        }
-    }()
-
-    /// iPhone 18 Pro 系列有线充电超过约 30W 时，传感器可能只读到约一半
-    /// （MiniWatts 上游用串联功率计实测确认）。只是提醒，不是检测。
-    var mayReadHalfInput: Bool {
-        guard Self.modelIdentifier.hasPrefix("iPhone19,"), externalConnected, !adapterIsWireless,
-              let watts = activeProfile?.watts ?? negotiatedContract?.watts else { return false }
-        return watts > 30
-    }
-
-    // MARK: 适配器
-
-    var adapter: [String: Any]? {
-        (registry["AdapterDetails"] as? [String: Any])
-            ?? (registry["AppleRawAdapterDetails"] as? [String: Any])
-            ?? adapterDetails
-    }
-    var adapterName: String? {
-        (adapter?["Name"] as? String) ?? (adapter?["Description"] as? String)
-    }
-    var adapterManufacturer: String? { adapter?["Manufacturer"] as? String }
-    var adapterIsWireless: Bool { bool("IsWireless", in: adapter) || isWirelessInput }
-    var adapterVoltageMillivolts: Int? {
-        int("Voltage", in: adapter) ?? int("AdapterVoltage", in: adapter)
-    }
-    var adapterCurrentMilliamps: Int? { int("Current", in: adapter) }
-    /// 适配器额定功率（铭牌），读不到时退回协商上限。
-    var adapterRatedWatts: Double? {
-        if let watts = int("Watts", in: adapter) { return Double(watts) }
-        return negotiatedContract?.watts
-    }
-    var adapterUtilisation: Double? {
-        guard let inputWatts, let rated = adapterRatedWatts, rated > 0 else { return nil }
-        return min(inputWatts / rated, 1)
-    }
-
-    private var adapterMenu: [(index: Int, millivolts: Int, milliamps: Int)] {
-        guard let menu = adapter?["UsbHvcMenu"] as? [[String: Any]] else { return [] }
-        return menu.enumerated().compactMap { offset, entry in
-            guard let voltage = int("MaxVoltage", in: entry),
-                  let current = int("MaxCurrent", in: entry) else { return nil }
-            return (int("Index", in: entry) ?? offset, voltage, current)
-        }
-        .sorted { $0.index < $1.index }
-    }
-
-    /// 适配器广播的全部档位。可调档位（AVS）在菜单里只给范围上限，
-    /// 按 USB PD 规定的顺序推断：固定档在前且电压递增，
-    /// 不递增的 15/20V 条目是 SPR AVS，20V 以上的重复条目是 EPR AVS。
-    var adapterProfiles: [ExpPDProfile] {
-        var highestFixed = 0
-        var pastFixed = false
-        var profiles: [ExpPDProfile] = []
-        for entry in adapterMenu {
-            if entry.millivolts == 0xFFFF || entry.milliamps == 0xFFFF {
-                pastFixed = true
-                continue
-            }
-            guard entry.millivolts > 0, entry.milliamps > 0 else { continue }
-            let rises = entry.millivolts > highestFixed
-            let kind: ExpPDProfile.Kind
-            if entry.millivolts > 20_000 {
-                kind = rises ? .fixed : .eprAVS
-            } else if pastFixed || !rises, entry.millivolts == 15_000 || entry.millivolts == 20_000 {
-                kind = .sprAVS
-                pastFixed = true
-            } else {
-                kind = .fixed
-            }
-            if kind == .fixed { highestFixed = max(highestFixed, entry.millivolts) }
-            profiles.append(ExpPDProfile(index: entry.index,
-                                         voltageMillivolts: entry.millivolts,
-                                         currentMilliamps: entry.milliamps,
-                                         kind: kind))
-        }
-        return profiles.sorted {
-            ($0.voltageMillivolts, $0.isAdjustable ? 1 : 0, $0.index)
-                < ($1.voltageMillivolts, $1.isAdjustable ? 1 : 0, $1.index)
-        }
-    }
-
-    /// 菜单里以 65535×65535 占位的条目（多半是 PPS 等可调档，iOS 不给范围）。
-    var adapterUnreportedProfileIndices: [Int] {
-        adapterMenu.filter { $0.millivolts == 0xFFFF || $0.milliamps == 0xFFFF }.map { $0.index }
-    }
-    var negotiatedProfileIndex: Int? { int("UsbHvcHvcIndex", in: adapter) }
-    var activeProfile: ExpPDProfile? {
-        guard let active = negotiatedProfileIndex else { return nil }
-        return adapterProfiles.first { $0.index == active }
-    }
-    var isOnUnreportedProfile: Bool {
-        guard let active = negotiatedProfileIndex else { return false }
-        return adapterUnreportedProfileIndices.contains(active)
-    }
-    /// 当前协商的电压/电流上限（不是实时测量值）。
-    var negotiatedContract: ExpPDContract? {
-        if let voltage = adapterVoltageMillivolts, let current = adapterCurrentMilliamps,
-           voltage > 0, current > 0 {
-            return ExpPDContract(voltageMillivolts: voltage, currentMilliamps: current)
-        }
-        return activeProfile.map {
-            ExpPDContract(voltageMillivolts: $0.voltageMillivolts, currentMilliamps: $0.currentMilliamps)
-        }
-    }
-    var usesPowerDelivery: Bool? {
-        guard externalConnected, !adapterIsWireless, let adapter else { return nil }
-        let description = (adapter["Description"] as? String)?.lowercased() ?? ""
-        if description.hasPrefix("pd") || adapterMenu.count > 1 { return true }
-        return description.hasPrefix("usb") ? false : nil
-    }
-
-    // MARK: 线缆路径电阻（单样本估算）
-
-    /// 协商电压 − 端口实测电压。固定档位下电源稳压到协商值，
-    /// 差值即线缆+插头上的压降；可调档位/占位档位时不成立，返回 nil。
-    var inputVoltageDropVolts: Double? {
-        guard !isWirelessInput, !isOnUnreportedProfile, activeProfile?.isAdjustable != true,
-              let measured = usbInputVoltage, measured > 0.5,
-              let contract = adapterVoltageMillivolts, contract > 0 else { return nil }
-        return Double(contract) / 1000 - measured
-    }
-    /// 压降 ÷ 输入电流。电流太小时压降淹没在噪声里，不给数。
-    var inputPathMilliohms: Double? {
-        guard partialInputWatts == nil, !mayReadHalfInput, let drop = inputVoltageDropVolts, drop > 0,
-              let current = usbInputCurrent, current >= 0.15
-        else { return nil }
-        return drop / current * 1000
-    }
-    /// 实际取流占适配器提供电流的比例。
-    var inputCurrentUtilisation: Double? {
-        guard !isWirelessInput, partialInputWatts == nil, !mayReadHalfInput, let current = usbInputCurrent,
-              let ceiling = adapterCurrentMilliamps, ceiling > 0 else { return nil }
-        return current / (Double(ceiling) / 1000)
-    }
-
-    // MARK: 内部工具
+    /// 某区最热的实时传感器（给读数标注来源用）。
+    func hottestSensor(in zone: ExpThermalZone) -> ExpHIDSensors.Reading? { zoneHottest[zone] }
 
     /// 同一 SMC key 的多份副本取平均（iOS 27 每 key 两份，是同一信号，
     /// 不能相加）。
@@ -726,29 +578,7 @@ nonisolated struct ExpPowerSnapshot {
         !reading.name.localizedCaseInsensitiveContains("tcal")
     }
 
-    /// 进电池功率明显大于输入 = 输入传感器只看到一部分路径。
-    private static func exceedsInput(cell: Double, input: Double) -> Bool {
-        cell > input * 1.2 && cell - input > 1.5
-    }
-
-    /// 哨兵温度值过滤：恰好 0.0（未上电传感器）、tdev 极低温、
-    /// 充电芯片 die 高得离谱且无对应结温佐证。
-    private static func isRejectedTemperature(_ reading: ExpHIDSensors.Reading,
-                                              allSensors: [ExpHIDSensors.Reading],
-                                              externalConnected: Bool) -> Bool {
-        if reading.value == 0 { return true }
-        let name = reading.name.lowercased()
-        if name.contains("tdev"), reading.value < -10 { return true }
-        guard let rail = chargeDieRail(in: name), reading.value > 85 else { return false }
-        let junction = allSensors.first {
-            $0.kind == .temperature
-                && $0.name.localizedCaseInsensitiveContains("tq\(rail)j")
-                && ExpHIDSensors.plausibleCelsius.contains($0.value)
-        }?.value
-        guard externalConnected, let junction, junction >= 60 else { return true }
-        return false
-    }
-
+    /// 充电芯片 die 传感器名字里的轨号："Charger TQ0d" 里的 "0"。
     private static func chargeDieRail(in lowercasedName: String) -> Substring? {
         guard let prefix = lowercasedName.range(of: "tq") else { return nil }
         let tail = lowercasedName[prefix.upperBound...]
@@ -756,6 +586,37 @@ nonisolated struct ExpPowerSnapshot {
         let rest = tail.dropFirst(digits.count)
         guard !digits.isEmpty, rest.first == "d", !(rest.dropFirst().first?.isLetter ?? false) else { return nil }
         return digits
+    }
+
+    /// 哨兵温度值过滤（移植自上游 derivedTemperatureRejectionReason）：
+    /// 恰好 0.0（未上电传感器）、tdev 极低温、充电芯片 die 高得离谱
+    /// 且无对应结温佐证。被排除的读数在页面上以警告形式列出。
+    private static func derivedTemperatureRejectionReason(
+        for reading: ExpHIDSensors.Reading,
+        allSensors: [ExpHIDSensors.Reading],
+        externalConnected: Bool
+    ) -> String? {
+        if reading.value == 0 {
+            return "exactly 0.0 °C, which is what an unpowered sensor reports"
+        }
+        let name = reading.name.lowercased()
+        if name.contains("tdev"), reading.value < -10 {
+            return "below the plausible temperature of a powered die"
+        }
+        guard let rail = Self.chargeDieRail(in: name), reading.value > 85 else { return nil }
+        let junction = allSensors.first {
+            $0.kind == .temperature
+                && $0.name.localizedCaseInsensitiveContains("tq\(rail)j")
+                && ExpHIDSensors.plausibleCelsius.contains($0.value)
+        }?.value
+        guard externalConnected, let junction, junction >= 60 else {
+            return "high charge-IC die value without a matching live junction reading"
+        }
+        return nil
+    }
+
+    private static func temperatureWarning(for reading: ExpHIDSensors.Reading, reason: String) -> String {
+        "[\(reading.index)] \(reading.name) = \(reading.formatted) — excluded from derived temperatures: \(reason)"
     }
 
     private static func median(_ values: [Double]) -> Double? {
@@ -796,110 +657,88 @@ nonisolated struct ExpPowerSnapshot {
         if let number = dictionary[key] as? NSNumber { return number.boolValue }
         return false
     }
-    private func bool(_ key: String, in dictionary: [String: Any]?) -> Bool {
-        Self.bool(key, in: dictionary)
-    }
+
 }
 
-// MARK: - 充电预估（移植自 MiniWatts ChargeForecast）
-//
-// 按电量实际上升速度推算到 80%/100% 的时间。80% 以下近似恒流，
-// 以上按典型锂电涓流曲线给每 1% 加权（80–90: 2 倍，90–95: 3 倍，95+: 4.5 倍），
-// 所以 80% 之后是模型估算，会随实测速率自我修正。
-// 至少需要两次电量变化才有结果。
+// MARK: - 系统发热状态文案（移植自 MiniWatts ThermalMonitor，中文取自上游本地化）
 
-nonisolated struct ExpChargeForecast: Hashable, Sendable {
-    let percent: Int
-    let reachedAt: Date
-    let step: Int
-    let secondsPerUnit: Double
-    let measuredRise: Int
-    let measuredSpan: TimeInterval
-
-    static let taperStart = 80
-
-    static func weight(_ percent: Int) -> Double {
-        switch percent {
-        case ..<taperStart: return 1
-        case ..<90: return 2
-        case ..<95: return 3
-        default: return 4.5
+extension ProcessInfo.ThermalState {
+    var expTitle: String {
+        switch self {
+        case .nominal: return "正常"
+        case .fair: return "轻度发热"
+        case .serious: return "严重发热"
+        case .critical: return "严重过热"
+        @unknown default: return "未知"
         }
     }
 
-    private static func units(from start: Int, to end: Int) -> Double {
-        guard end > start else { return 0 }
-        return (start..<end).reduce(0) { $0 + weight($1) }
+    var expChargingEffect: String {
+        switch self {
+        case .nominal: return "系统没有升高的热压力。"
+        case .fair: return "设备正在升温，iOS 可能降低性能或充电电流。"
+        case .serious: return "系统热压力较高，iOS 可能限制充电电流和处理器频率。"
+        case .critical: return "系统热压力达到临界值，iOS 可能暂停充电，直到设备冷却。"
+        @unknown default: return "无法识别的系统发热状态。"
+        }
     }
 
-    init?(levelChanges: [(date: Date, percent: Int)]) {
-        guard levelChanges.count >= 2, let first = levelChanges.first, let last = levelChanges.last else { return nil }
-        let span = last.date.timeIntervalSince(first.date)
-        let rise = last.percent - first.percent
-        guard span > 0, rise > 0 else { return nil }
-        percent = last.percent
-        reachedAt = last.date
-        secondsPerUnit = span / Self.units(from: first.percent, to: last.percent)
-        step = Self.step(in: levelChanges.map { $0.percent })
-        measuredRise = rise
-        measuredSpan = span
+    var expSymbol: String {
+        switch self {
+        case .nominal: return "checkmark.circle"
+        case .fair: return "thermometer.medium"
+        case .serious: return "thermometer.high"
+        case .critical: return "exclamationmark.triangle.fill"
+        @unknown default: return "questionmark.circle"
+        }
     }
 
-    private static func step(in levels: [Int]) -> Int {
-        zip(levels, levels.dropFirst()).map { $1 - $0 }.filter { $0 > 0 }.min() ?? 1
+    /// 系统已在主动限制功率。
+    var expIsThrottling: Bool {
+        self == .serious || self == .critical
     }
 
-    func secondsRemaining(to target: Int, from currentPercent: Int, at now: Date) -> TimeInterval {
-        guard target > currentPercent else { return 0 }
-        let whole = secondsPerUnit * Self.units(from: currentPercent, to: target)
-        guard currentPercent == percent else { return whole }
-        let beyondStep = secondsPerUnit * Self.units(from: min(currentPercent + step, target), to: target)
-        let elapsed = max(now.timeIntervalSince(reachedAt), 0)
-        return max(whole - elapsed, beyondStep)
+    /// 0…1，严重程度进度条用。
+    var expSeverity: Double {
+        switch self {
+        case .nominal: return 0.15
+        case .fair: return 0.45
+        case .serious: return 0.75
+        case .critical: return 1.0
+        @unknown default: return 0
+        }
     }
 }
 
-// MARK: - 充电历史（App 打开期间记录，本地持久化）
+// MARK: - 监控器：每秒刷新一次（移植自 MiniWatts PowerMonitor 的发热部分）
 
-struct ExpChargeSession: Identifiable, Codable, Hashable {
-    var id = UUID()
-    var start: Date
-    var end: Date
-    var startPercent: Int?
-    var endPercent: Int?
-    var peakInputWatts: Double?
-    /// 按输入功率积分的电量（Wh）；输入读不到时为 0 并在界面注明。
-    var energyWh: Double = 0
-    var duration: TimeInterval { end.timeIntervalSince(start) }
+nonisolated struct ExpLiveSample: Identifiable, Hashable {
+    let date: Date
+    let hottestTemperature: Double?
+    var id: Date { date }
 }
-
-// MARK: - 监控器：每秒刷新一次
 
 @MainActor
-final class ExpPowerMonitor: ObservableObject {
-    @Published private(set) var snapshot: ExpPowerSnapshot?
-    @Published private(set) var forecast: ExpChargeForecast?
-    @Published private(set) var sessions: [ExpChargeSession] = []
+final class ExpThermalMonitor: ObservableObject {
+    /// 全 App 只建一个：沙盒进程只能创建一个 IOHIDEventSystemClient，
+    /// 且热状态持续时间/趋势采样在切走 Tab 后回来还能延续。
+    static let shared = ExpThermalMonitor()
+
+    @Published private(set) var snapshot = ExpThermalSnapshot()
+    @Published private(set) var live: [ExpLiveSample] = []
     @Published private(set) var thermalState: ProcessInfo.ThermalState = ProcessInfo.processInfo.thermalState
-    @Published private(set) var lowPowerMode: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    /// 进入当前热状态的时刻，界面显示已持续多久。
+    @Published private(set) var thermalStateSince: Date = .now
+
+    let unit = ExpTemperatureUnit.regional
 
     private let ioKit = ExpIOKitBattery()
     private let hid = ExpHIDSensors()
     private var timer: Timer?
     private var tickCount = 0
-    private var levelChanges: [(date: Date, percent: Int)] = []
-    private var lastPercent: Int?
-    private var currentSession: ExpChargeSession?
-    private var lastTickDate: Date?
 
-    private static let sessionsKey = "exp_charge_sessions"
-
-    init() {
-        if let data = UserDefaults.standard.data(forKey: Self.sessionsKey),
-           let decoded = try? JSONDecoder().decode([ExpChargeSession].self, from: data) {
-            sessions = decoded
-        }
-    }
+    /// 最近 3 分钟（每秒一个样本）。
+    private static let liveWindow = 180
 
     func start() {
         guard timer == nil else { return }
@@ -914,478 +753,814 @@ final class ExpPowerMonitor: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
-        finishSession(at: Date())
-    }
-
-    func clearSessions() {
-        sessions = []
-        saveSessions()
     }
 
     private func tick() {
         tickCount += 1
-        // 充电器传感器插电后才出现；每 5 秒重扫一次（枚举很便宜）。
+        // 充电器相关传感器插电后才出现；每 5 秒重扫一次（枚举很便宜）。
         if tickCount % 5 == 0 { hid?.rescan() }
         let now = Date()
-        let registry = ioKit?.readRegistryProperties() ?? [:]
-        let powerSource = ioKit?.readPowerSources().first
-        let adapter = ioKit?.readAdapterDetails()
-        let sensors = hid?.read() ?? []
-        let snap = ExpPowerSnapshot(date: now, registry: registry, powerSource: powerSource,
-                                    adapterDetails: adapter, sensors: sensors)
+        let snap = ExpThermalSnapshot(date: now,
+                                      registry: ioKit?.readRegistryProperties() ?? [:],
+                                      powerSource: ioKit?.readPowerSources().first,
+                                      sensors: hid?.read() ?? [])
         snapshot = snap
-        thermalState = ProcessInfo.processInfo.thermalState
-        lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-        updateForecast(snap, now: now)
-        updateSession(snap, now: now)
-        lastTickDate = now
+        live.append(ExpLiveSample(date: snap.date,
+                                  hottestTemperature: snap.hottestSensor?.value))
+        if live.count > Self.liveWindow {
+            live.removeFirst(live.count - Self.liveWindow)
+        }
+        let current = ProcessInfo.processInfo.thermalState
+        if current != thermalState {
+            thermalState = current
+            thermalStateSince = now
+        }
+    }
+}
+
+// MARK: - 配色与排版（移植自 MiniWatts Theme）
+
+nonisolated extension Color {
+    static func expMW(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(UIColor { traits in
+            UIColor(expHex: traits.userInterfaceStyle == .dark ? dark : light)
+        })
     }
 
-    private func updateForecast(_ snap: ExpPowerSnapshot, now: Date) {
-        guard snap.externalConnected, snap.isCharging, let percent = snap.percent else {
-            if !snap.externalConnected {
-                levelChanges = []
-                lastPercent = nil
-                forecast = nil
-            }
-            return
+    static let expCanvas = Color.expMW(0xEEF1F6, 0x06070A)
+    static let expCanvasTop = Color.expMW(0xF7F9FC, 0x0C1018)
+    static let expCard = Color.expMW(0xFFFFFF, 0x14171F)
+    static let expCardStroke = Color.expMW(0x0A0A0A, 0xFFFFFF).opacity(0.08)
+    static let expGrid = Color.expMW(0x2B3A55, 0x6C8CC7).opacity(0.10)
+
+    static let expAccent = Color.expMW(0x0086B3, 0x35DFFF)
+    static let expBattery = Color.expMW(0x0E9B57, 0x3FE08C)
+    static let expLoss = Color.expMW(0xB86A00, 0xFFB443)
+    static let expDanger = Color.expMW(0xC5342B, 0xFF6058)
+    static let expMuted = Color.expMW(0x60687A, 0x8C93A6)
+
+    // 温度色标五档做成常量：每次现造动态 UIColor 会让 SwiftUI 的相等
+    // 判断失效，背景辉光动画每秒重启（上游注释说明的坑）。
+    private static let expTemperatureSteps = (
+        cold: Color.expMW(0x2C7BE5, 0x4DA3FF),
+        cool: Color.expMW(0x0E9B57, 0x3FE08C),
+        warm: Color.expMW(0xB08900, 0xF2D14B),
+        hot: Color.expMW(0xB86A00, 0xFFA340),
+        veryHot: Color.expMW(0xC5342B, 0xFF6058)
+    )
+
+    /// 温度色标：28 °C 以下蓝色，44 °C 以上红色。
+    static func expTemperature(_ celsius: Double) -> Color {
+        switch celsius {
+        case ..<28: return expTemperatureSteps.cold
+        case ..<34: return expTemperatureSteps.cool
+        case ..<39: return expTemperatureSteps.warm
+        case ..<44: return expTemperatureSteps.hot
+        default: return expTemperatureSteps.veryHot
         }
-        if let last = lastPercent, percent != last {
-            if percent > last {
-                levelChanges.append((date: now, percent: percent))
-                if levelChanges.count > 30 { levelChanges.removeFirst(levelChanges.count - 30) }
-            } else {
-                levelChanges = []
-            }
-        }
-        lastPercent = percent
-        forecast = ExpChargeForecast(levelChanges: levelChanges)
+    }
+}
+
+nonisolated extension UIColor {
+    convenience init(expHex hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: 1)
+    }
+}
+
+nonisolated enum ExpMWTheme {
+    static let cardRadius: CGFloat = 18
+    static let cardPadding: CGFloat = 16
+
+    static func gradient(_ color: Color) -> LinearGradient {
+        LinearGradient(colors: [color.opacity(0.55), color],
+                       startPoint: .topLeading,
+                       endPoint: .bottomTrailing)
+    }
+}
+
+extension View {
+    /// 卡片标题的小号大写标签。
+    func expCaption() -> some View {
+        font(.system(size: 11, weight: .semibold, design: .rounded))
+            .textCase(.uppercase)
+            .tracking(0.9)
+            .foregroundStyle(Color.expMuted)
     }
 
-    private func updateSession(_ snap: ExpPowerSnapshot, now: Date) {
-        let active = snap.externalConnected && (snap.isCharging || (snap.inputWatts ?? 0) > 0.5)
-        if active {
-            if currentSession == nil {
-                currentSession = ExpChargeSession(start: now, end: now,
-                                                  startPercent: snap.percent,
-                                                  endPercent: snap.percent,
-                                                  peakInputWatts: snap.inputWatts)
+    /// 大号等宽数字读数，每秒刷新不抖动、不滚动。
+    func expReadout(size: CGFloat, weight: Font.Weight = .semibold) -> some View {
+        font(.system(size: size, weight: weight, design: .rounded))
+            .monospacedDigit()
+            .contentTransition(.identity)
+    }
+
+    func expMono(size: CGFloat = 13, weight: Font.Weight = .regular) -> some View {
+        font(.system(size: size, weight: weight, design: .monospaced))
+    }
+}
+
+// MARK: - 背景与卡片（移植自 MiniWatts Backdrop / Panel 等）
+
+/// 页面背景：冷色渐变 + 淡测量网格 + 一团柔光。
+struct ExpBackdrop: View {
+    var glow: Color = .expAccent
+
+    private let spacing: CGFloat = 28
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [.expCanvasTop, .expCanvas],
+                           startPoint: .top,
+                           endPoint: .bottom)
+
+            Canvas { context, size in
+                var path = Path()
+                var x: CGFloat = 0
+                while x <= size.width {
+                    path.move(to: CGPoint(x: x, y: 0))
+                    path.addLine(to: CGPoint(x: x, y: size.height))
+                    x += spacing
+                }
+                var y: CGFloat = 0
+                while y <= size.height {
+                    path.move(to: CGPoint(x: 0, y: y))
+                    path.addLine(to: CGPoint(x: size.width, y: y))
+                    y += spacing
+                }
+                context.stroke(path, with: .color(.expGrid), lineWidth: 0.5)
             }
-            if var session = currentSession {
-                session.end = now
-                session.endPercent = snap.percent ?? session.endPercent
-                if let watts = snap.inputWatts {
-                    session.peakInputWatts = max(session.peakInputWatts ?? 0, watts)
-                    if let last = lastTickDate {
-                        let dt = now.timeIntervalSince(last)
-                        if dt > 0, dt < 10 { session.energyWh += watts * dt / 3600 }
+            .drawingGroup()
+
+            RadialGradient(colors: [glow.opacity(0.22), .clear],
+                           center: .init(x: 0.5, y: 0.18),
+                           startRadius: 0,
+                           endRadius: 420)
+                .blendMode(.plusLighter)
+                .animation(.easeInOut(duration: 0.8), value: glow)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// 带标题的卡片，本页所有内容都在里面。
+struct ExpPanel<Content: View>: View {
+    var title: String?
+    var systemImage: String?
+    var trailing: Text?
+    @ViewBuilder var content: () -> Content
+
+    init(_ title: String? = nil,
+         systemImage: String? = nil,
+         trailing: Text? = nil,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.systemImage = systemImage
+        self.trailing = trailing
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if title != nil || trailing != nil {
+                HStack(spacing: 6) {
+                    if let systemImage {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Color.expMuted)
+                    }
+                    if let title {
+                        Text(title).expCaption()
+                    }
+                    Spacer(minLength: 8)
+                    if let trailing {
+                        trailing
+                            .expMono(size: 11)
+                            .foregroundStyle(Color.expMuted)
                     }
                 }
-                currentSession = session
             }
-        } else if currentSession != nil {
-            finishSession(at: now)
+            content()
         }
-    }
-
-    private func finishSession(at date: Date) {
-        guard var session = currentSession else { return }
-        session.end = date
-        currentSession = nil
-        // 太短的（误插拔）不记。
-        guard session.duration >= 30 else { return }
-        sessions.insert(session, at: 0)
-        if sessions.count > 50 { sessions = Array(sessions.prefix(50)) }
-        saveSessions()
-    }
-
-    private func saveSessions() {
-        if let data = try? JSONEncoder().encode(sessions) {
-            UserDefaults.standard.set(data, forKey: Self.sessionsKey)
-        }
-    }
-
-    /// 当前正在进行的会话（界面展示用）。
-    var liveSession: ExpChargeSession? { currentSession }
-
-    /// 原始数据文本（可复制/分享）。
-    func rawDataText() -> String {
-        guard let snap = snapshot else { return "暂无数据" }
-        var lines: [String] = []
-        lines.append("安克 Prime 实验功能 · 原始数据")
-        lines.append("时间: \(snap.date.formatted(.dateTime.year().month().day().hour().minute().second()))")
-        lines.append("机型: \(ExpPowerSnapshot.modelIdentifier)")
-        lines.append("电量: \(snap.percent.map { "\($0)%" } ?? "—")  外部电源: \(snap.externalConnected ? "已连接" : "未连接")  充电中: \(snap.isCharging ? "是" : "否")")
-        lines.append("")
-        lines.append("[HID 传感器 \(snap.sensors.count) 个]")
-        for reading in snap.sensors {
-            let key = reading.key.isEmpty ? "" : " [\(reading.key)]"
-            lines.append("\(reading.name)\(key) = \(reading.formatted)")
-        }
-        lines.append("")
-        lines.append("[适配器]")
-        if let adapter = snap.adapter {
-            for key in adapter.keys.sorted() {
-                if key == "UsbHvcMenu" { continue }
-                lines.append("\(key) = \(String(describing: adapter[key] ?? ""))")
-            }
-            for profile in snap.adapterProfiles {
-                lines.append("档位#\(profile.index) \(profile.label) \(String(format: "%.1f W", profile.watts)) \(profile.kindText)\(profile.index == snap.negotiatedProfileIndex ? " ← 当前" : "")")
-            }
-        } else {
-            lines.append("—")
-        }
-        lines.append("")
-        lines.append("[注册表]")
-        for key in snap.registry.keys.sorted() {
-            lines.append("\(key) = \(String(describing: snap.registry[key] ?? ""))")
-        }
-        lines.append("")
-        lines.append("[powerd 电源]")
-        if let source = snap.powerSource {
-            for key in source.keys.sorted() {
-                lines.append("\(key) = \(String(describing: source[key] ?? ""))")
-            }
-        } else {
-            lines.append("—")
-        }
-        return lines.joined(separator: "\n")
+        .padding(ExpMWTheme.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
+                .fill(Color.expCard)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
+                .strokeBorder(Color.expCardStroke, lineWidth: 1)
+        )
     }
 }
 
-// MARK: - 界面
-
-private func expWatts(_ value: Double?) -> String {
-    guard let value else { return "—" }
-    return String(format: abs(value) < 10 ? "%.2f W" : "%.1f W", value)
-}
-private func expVolts(_ value: Double?) -> String {
-    guard let value else { return "—" }
-    return String(format: "%.2f V", value)
-}
-private func expAmps(_ value: Double?) -> String {
-    guard let value else { return "—" }
-    return String(format: "%.2f A", value)
-}
-private func expTemp(_ value: Double?) -> String {
-    guard let value else { return "—" }
-    return String(format: "%.1f °C", value)
-}
-private func expDuration(_ seconds: TimeInterval) -> String {
-    guard seconds.isFinite, seconds >= 0 else { return "—" }
-    let total = Int(seconds.rounded())
-    let hours = total / 3600
-    let minutes = (total % 3600) / 60
-    let secs = total % 60
-    if hours > 0 { return "\(hours) 小时 \(minutes) 分" }
-    if minutes > 0 { return "\(minutes) 分 \(secs) 秒" }
-    return "\(secs) 秒"
-}
-
-private struct ExpRow: View {
-    let title: String
+/// 标题、数字、单位——卡片里的基本读数块。
+struct ExpMetric: View {
+    let caption: String
     let value: String
+    var unit: String?
+    var tint: Color = .primary
+    var footnote: Text?
+    var size: CGFloat = 24
+
+    private var isPlaceholder: Bool { value == "—" }
+
     var body: some View {
-        HStack {
-            Text(title).foregroundStyle(.primary)
-            Spacer()
-            Text(value).foregroundStyle(.secondary).monospacedDigit()
+        VStack(alignment: .leading, spacing: 3) {
+            Text(caption).expCaption()
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value)
+                    .expReadout(size: isPlaceholder ? size * 0.7 : size)
+                    .foregroundStyle(isPlaceholder ? Color.expMuted.opacity(0.55) : tint)
+                if let unit {
+                    Text(unit)
+                        .font(.system(size: size * 0.48, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color.expMuted)
+                }
+            }
+            if let footnote {
+                footnote
+                    .font(.caption2)
+                    .foregroundStyle(Color.expMuted)
+                    .lineLimit(2)
+            }
         }
-        .font(.subheadline)
-        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+/// 带标签的横向温度条（传感器分组列表用）。
+struct ExpBarRow: View {
+    let title: Text
+    let detail: String
+    /// 0…1
+    let fraction: Double
+    let tint: Color
+    var subtitle: Text?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 1) {
+                    title
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                    if let subtitle {
+                        subtitle
+                            .expMono(size: 10)
+                            .foregroundStyle(Color.expMuted)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 8)
+                Text(detail)
+                    .expReadout(size: 14, weight: .semibold)
+                    .foregroundStyle(tint)
+            }
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.expMuted.opacity(0.15))
+                    Capsule()
+                        .fill(ExpMWTheme.gradient(tint))
+                        .frame(width: max(3, geometry.size.width * min(max(fraction, 0), 1)))
+                }
+            }
+            .frame(height: 5)
+        }
+    }
+}
+
+/// 探针确实没数据时的说明行。
+struct ExpEmptyNote: View {
+    let text: String
+    var systemImage: String = "info.circle"
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: systemImage)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.expMuted)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(Color.expMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - 热力图（移植自 MiniWatts DeviceHeatMap）
+
+struct ExpDeviceHeatMap: View {
+    /// 每区一个读数，摄氏度。
+    let readings: [(zone: ExpThermalZone, celsius: Double)]
+    var form: ExpDeviceForm = .current
+    var unit: ExpTemperatureUnit = .celsius
+    var height: CGFloat = 250
+
+    private var width: CGFloat {
+        switch form {
+        case .phone: return height * 0.49
+        case .tablet: return height * 0.71
+        case .duo: return height * 0.92
+        }
+    }
+    private var cornerRadius: CGFloat {
+        switch form {
+        case .phone: return width * 0.16
+        case .tablet: return width * 0.075
+        case .duo: return width * 0.10
+        }
+    }
+    private var glowDiameter: CGFloat {
+        switch form {
+        case .phone: return width * 0.85
+        case .tablet: return width * 0.6
+        case .duo: return width * 0.6
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+
+            shape
+                .fill(Color.expMuted.opacity(0.08))
+                .overlay(shape.strokeBorder(Color.expCardStroke, lineWidth: 1))
+
+            if form == .tablet {
+                RoundedRectangle(cornerRadius: cornerRadius * 0.6, style: .continuous)
+                    .strokeBorder(Color.expCardStroke.opacity(0.8), lineWidth: 0.5)
+                    .padding(width * 0.045)
+            }
+
+            // 热晕，裁在机身轮廓内。
+            ZStack {
+                ForEach(readings, id: \.zone) { reading in
+                    ForEach(Array(reading.zone.glowPositions(on: form).enumerated()), id: \.offset) { _, point in
+                        Circle()
+                            .fill(
+                                RadialGradient(colors: [Color.expTemperature(reading.celsius).opacity(0.85), .clear],
+                                               center: .center,
+                                               startRadius: 0,
+                                               endRadius: glowDiameter / 2)
+                            )
+                            .frame(width: glowDiameter, height: glowDiameter)
+                            .position(x: width * point.x, y: height * point.y)
+                    }
+                }
+            }
+            .frame(width: width, height: height)
+            .blur(radius: 14)
+            .blendMode(.plusLighter)
+            .clipShape(shape)
+
+            // 传感器标记。
+            ZStack {
+                ForEach(readings, id: \.zone) { reading in
+                    let point = reading.zone.position(on: form)
+                    VStack(spacing: 2) {
+                        Image(systemName: reading.zone.symbol)
+                            .font(.system(size: 9, weight: .bold))
+                        Text(verbatim: unit.number(reading.celsius, decimals: 0) + "°")
+                            .expMono(size: 9, weight: .semibold)
+                    }
+                    .foregroundStyle(Color.expTemperature(reading.celsius))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.expCard.opacity(0.82)))
+                    .overlay(Capsule().strokeBorder(Color.expTemperature(reading.celsius).opacity(0.5), lineWidth: 0.5))
+                    .position(x: width * point.x, y: height * point.y)
+                }
+            }
+            .frame(width: width, height: height)
+
+            landmarks
+        }
+        .frame(width: width, height: height)
+        .clipped()
+    }
+
+    @ViewBuilder
+    private var landmarks: some View {
+        switch form {
+        case .phone:
+            // 灵动岛。
+            Capsule()
+                .fill(Color.expCanvas)
+                .frame(width: width * 0.3, height: height * 0.035)
+                .position(x: width / 2, y: height * 0.055)
+        case .tablet:
+            Circle()
+                .fill(Color.expMuted.opacity(0.45))
+                .frame(width: 4, height: 4)
+                .position(x: width / 2, y: width * 0.0225)
+            Capsule()
+                .fill(Color.expMuted.opacity(0.45))
+                .frame(width: width * 0.1, height: 3)
+                .position(x: width / 2, y: height - width * 0.0225)
+        case .duo:
+            Rectangle()
+                .fill(Color.expCardStroke.opacity(0.55))
+                .frame(width: 1, height: height * 0.88)
+                .position(x: width / 2, y: height / 2)
+            Capsule()
+                .fill(Color.expCanvas)
+                .frame(width: width * 0.2, height: height * 0.028)
+                .position(x: width / 2, y: height * 0.05)
+        }
+    }
+}
+
+/// 热力图的色标。
+struct ExpTemperatureScale: View {
+    var unit: ExpTemperatureUnit = .celsius
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach([25.0, 31.0, 36.0, 41.0, 46.0], id: \.self) { celsius in
+                HStack(spacing: 3) {
+                    Circle()
+                        .fill(Color.expTemperature(celsius))
+                        .frame(width: 6, height: 6)
+                    Text(verbatim: unit.number(celsius, decimals: 0) + (celsius >= 46 ? "+" : ""))
+                        .expMono(size: 9)
+                        .foregroundStyle(Color.expMuted)
+                }
+            }
+            Text(verbatim: unit.symbol).expMono(size: 9).foregroundStyle(Color.expMuted)
+        }
+    }
+}
+
+// MARK: - 最高温趋势图（移植自 MiniWatts LiveTemperatureChart）
+
+struct ExpLiveTemperatureChart: View {
+    let samples: [ExpLiveSample]
+    var unit: ExpTemperatureUnit = .celsius
+    var height: CGFloat = 110
+
+    private var points: [ExpLiveSample] {
+        samples.filter { ($0.hottestTemperature ?? .nan).isFinite }
+    }
+
+    private var domain: ClosedRange<Double> {
+        let values = points.compactMap { $0.hottestTemperature }.map { unit.value(fromCelsius: $0) }
+        guard let low = values.min(), let high = values.max(), low.isFinite, high.isFinite else {
+            return unit.value(fromCelsius: 20)...unit.value(fromCelsius: 50)
+        }
+        let padding = max((high - low) * 0.3, 1.5)
+        return (low - padding)...(high + padding)
+    }
+
+    var body: some View {
+        Chart(points) { sample in
+            AreaMark(x: .value("Time", sample.date),
+                     y: .value("Temperature", unit.value(fromCelsius: sample.hottestTemperature ?? 0)))
+                .foregroundStyle(LinearGradient(colors: [Color.expLoss.opacity(0.35), Color.expLoss.opacity(0.02)],
+                                                startPoint: .top,
+                                                endPoint: .bottom))
+                .interpolationMethod(.monotone)
+            LineMark(x: .value("Time", sample.date),
+                     y: .value("Temperature", unit.value(fromCelsius: sample.hottestTemperature ?? 0)))
+                .foregroundStyle(Color.expLoss)
+                .lineStyle(StrokeStyle(lineWidth: 2))
+                .interpolationMethod(.monotone)
+        }
+        .chartYScale(domain: domain)
+        .chartXAxis(.hidden)
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                AxisGridLine().foregroundStyle(Color.expGrid)
+                AxisValueLabel {
+                    if let degrees = value.as(Double.self) {
+                        Text(verbatim: String(format: "%.0f°", degrees)).expMono(size: 9).foregroundStyle(Color.expMuted)
+                    }
+                }
+            }
+        }
+        .frame(height: height)
+        .clipped()
+    }
+}
+
+// MARK: - 发热页（移植自 MiniWatts ThermalView；SoC 分组按需求改为可收起）
 
 struct ExperimentalView: View {
-    @StateObject private var monitor = ExpPowerMonitor()
-    @State private var copied = false
-    @State private var showClearConfirm = false
+    @StateObject private var monitor = ExpThermalMonitor.shared
+    /// SoC 分组默认只展示最高温 2 个，其余收进「展示更多」（用户补充要求）。
+    @State private var socExpanded = false
+
+    private var snapshot: ExpThermalSnapshot { monitor.snapshot }
+    private var unit: ExpTemperatureUnit { monitor.unit }
+    private let form = ExpDeviceForm.current
+
+    /// 每区一个读数供热力图绘制：最热的实时读数，电池用中位数。
+    private var zoneReadings: [(zone: ExpThermalZone, celsius: Double)] {
+        snapshot.temperaturesByZone.compactMap { group in
+            group.representative.map { (group.zone, $0) }
+        }
+    }
+
+    private var glowColor: Color {
+        snapshot.hottestSensor.map { Color.expTemperature($0.value) } ?? .expAccent
+    }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    if let snap = monitor.snapshot {
-                        powerCard(snap)
-                        forecastCard(snap)
-                        adapterCard(snap)
-                        thermalCard(snap)
-                        historyCard
-                        rawCard(snap)
-                    } else {
-                        Text("正在读取传感器…").foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity).padding(.vertical, 40)
+            ZStack {
+                ExpBackdrop(glow: glowColor)
+                ScrollView {
+                    LazyVStack(spacing: 14) {
+                        statePanel
+                        if snapshot.temperatures.isEmpty {
+                            ExpPanel("传感器", systemImage: "sensor") {
+                                ExpEmptyNote(text: snapshot.temperatureWarnings.isEmpty
+                                             ? "未发现温度传感器。模拟器不提供温度传感器；在真机上，应用读取 HID 服务列表后即可显示。"
+                                             : "温度传感器有响应，但所有数值都被排除在推算读数之外。详见下方的过滤说明。",
+                                             systemImage: "exclamationmark.triangle")
+                            }
+                            if !snapshot.temperatureWarnings.isEmpty {
+                                temperatureWarningsPanel
+                            }
+                        } else {
+                            mapPanel
+                            trendPanel
+                            if !snapshot.temperatureWarnings.isEmpty {
+                                temperatureWarningsPanel
+                            }
+                            ForEach(snapshot.temperaturesByZone) { group in
+                                zonePanel(group)
+                            }
+                            modelNote
+                        }
                     }
-                    Text("数据来自手机自身电源传感器（移植自开源项目 MiniWatts，Apache-2.0）。读不到的项显示“—”。")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 16).padding(.vertical, 12)
             }
-            .navigationTitle("实验功能")
-            .pageBackground()
+            .navigationTitle("发热")
+            .navigationBarTitleDisplayMode(.large)
         }
         .onAppear { monitor.start() }
         .onDisappear { monitor.stop() }
     }
 
-    // MARK: 功率
-
-    private func powerCard(_ snap: ExpPowerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(text: "功率")
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(snap.inputWatts.map { String(format: abs($0) < 10 ? "%.2f" : "%.1f", $0) } ?? "—")
-                    .font(.system(size: 40, weight: .bold).monospacedDigit())
-                    .foregroundStyle(Theme.cyan)
-                Text("W 充电器输入").font(.subheadline).foregroundStyle(.secondary)
-                Spacer()
-                Text(statusText(snap)).font(.subheadline.bold())
-                    .foregroundStyle(snap.isCharging ? Color(red: 0.20, green: 0.78, blue: 0.35) : .secondary)
-            }
-            if snap.partialInputWatts != nil {
-                Text("输入传感器只看到一部分充电路径（进电池功率大于输入读数），输入功率暂不可信，原始乘积 \(expWatts(snap.partialInputWatts))。")
-                    .font(.caption).foregroundStyle(.orange)
-            } else if snap.mayReadHalfInput {
-                Text("提示：iPhone 18 Pro 系列高功率充电时传感器可能只读到约一半，实际输入可能约为显示值的两倍。")
-                    .font(.caption).foregroundStyle(.orange)
-            }
-            Divider()
-            ExpRow(title: "进电池功率", value: expWatts(snap.batteryWatts))
-            ExpRow(title: "负载 + 损耗", value: expWatts(snap.unaccountedPowerWatts))
-            ExpRow(title: "充电路径效率", value: snap.chargePathEfficiency.map { String(format: "%.0f %%", $0) } ?? "—")
-            Divider()
-            ExpRow(title: "USB-C 输入", value: "\(expVolts(snap.usbInputVoltage)) · \(expAmps(snap.usbInputCurrent))")
-            if snap.wirelessInputVoltage != nil {
-                ExpRow(title: "无线输入", value: "\(expVolts(snap.wirelessInputVoltage)) · \(expAmps(snap.wirelessInputCurrent))")
-            }
-            ExpRow(title: "电池电压 / 电流", value: "\(expVolts(snap.batteryVoltage)) · \(expAmps(snap.batteryCurrent))")
-            ExpRow(title: "电量", value: snap.percent.map { "\($0) %" } ?? "—")
-            if let minutes = snap.timeRemainingMinutes {
-                ExpRow(title: snap.isCharging ? "系统预估充满" : "系统预估续航",
-                       value: expDuration(TimeInterval(minutes) * 60))
-            }
-        }
-        .officialCard()
-    }
-
-    private func statusText(_ snap: ExpPowerSnapshot) -> String {
-        if snap.fullyCharged { return "已充满" }
-        if snap.isCharging { return "充电中" }
-        if snap.externalConnected { return "已连接电源" }
-        return "未连接电源"
-    }
-
-    // MARK: 充电预估
-
-    private func forecastCard(_ snap: ExpPowerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(text: "充电预估")
-            if snap.externalConnected, snap.isCharging, let percent = snap.percent {
-                if let forecast = monitor.forecast {
-                    if percent < 80 {
-                        ExpRow(title: "充到 80%",
-                               value: "\(expDuration(forecast.secondsRemaining(to: 80, from: percent, at: Date()))) · 约 \(etaText(forecast.secondsRemaining(to: 80, from: percent, at: Date())))")
-                    }
-                    ExpRow(title: "充到 100%",
-                           value: "\(expDuration(forecast.secondsRemaining(to: 100, from: percent, at: Date()))) · 约 \(etaText(forecast.secondsRemaining(to: 100, from: percent, at: Date())))")
-                    Text("按实测上升速度推算（已观测 \(forecast.measuredRise)% / \(expDuration(forecast.measuredSpan))）；80% 之后按涓流曲线估算。")
-                        .font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Text("正在观测电量上升速度，电量变化两次后给出预估，通常需要几分钟。")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-            } else {
-                Text("插上电源开始充电后，这里会预估充到 80% / 100% 的时间。")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-        }
-        .officialCard()
-    }
-
-    private func etaText(_ seconds: TimeInterval) -> String {
-        Date().addingTimeInterval(seconds).formatted(.dateTime.hour().minute())
-    }
-
-    // MARK: 适配器
-
-    private func adapterCard(_ snap: ExpPowerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(text: "适配器")
-            if snap.externalConnected {
-                if let name = snap.adapterName {
-                    ExpRow(title: "名称", value: name)
-                }
-                if let manufacturer = snap.adapterManufacturer {
-                    ExpRow(title: "厂商", value: manufacturer)
-                }
-                ExpRow(title: "类型", value: snap.adapterIsWireless ? "无线充电" : (snap.usesPowerDelivery == true ? "USB PD" : "USB"))
-                ExpRow(title: "额定功率", value: expWatts(snap.adapterRatedWatts))
-                ExpRow(title: "当前协商", value: snap.negotiatedContract.map { "\($0.label) · \(expWatts($0.watts))" } ?? "—")
-                ExpRow(title: "功率利用率", value: snap.adapterUtilisation.map { String(format: "%.0f %%", $0 * 100) } ?? "—")
-                ExpRow(title: "取流比例", value: snap.inputCurrentUtilisation.map { String(format: "%.0f %%", $0 * 100) } ?? "—")
-                ExpRow(title: "线缆压降", value: snap.inputVoltageDropVolts.map { String(format: "%.2f V", $0) } ?? "—")
-                ExpRow(title: "路径电阻估算", value: snap.inputPathMilliohms.map { String(format: "%.0f mΩ", $0) } ?? "—")
-                if !snap.adapterProfiles.isEmpty || !snap.adapterUnreportedProfileIndices.isEmpty {
-                    Divider()
-                    Text("广播档位").font(.subheadline.bold())
-                    ForEach(snap.adapterProfiles) { profile in
-                        HStack {
-                            Text(profile.label).monospacedDigit()
-                            Text(profile.kindText).font(.caption).foregroundStyle(.secondary)
-                            Spacer()
-                            Text(expWatts(profile.watts)).foregroundStyle(.secondary).monospacedDigit()
-                            if profile.index == snap.negotiatedProfileIndex {
-                                Text("当前").font(.caption.bold()).foregroundStyle(Theme.cyan)
-                            }
-                        }
-                        .font(.subheadline)
-                        .padding(.vertical, 2)
-                    }
-                    ForEach(snap.adapterUnreportedProfileIndices, id: \.self) { index in
-                        HStack {
-                            Text("可调档位（iOS 未报告范围）")
-                            Spacer()
-                            if index == snap.negotiatedProfileIndex {
-                                Text("当前").font(.caption.bold()).foregroundStyle(Theme.cyan)
-                            }
-                        }
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .padding(.vertical, 2)
-                    }
-                }
-            } else {
-                Text("未连接电源，插上充电器后显示 PD 协商与档位信息。")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-        }
-        .officialCard()
-    }
-
-    // MARK: 温度
-
-    private func thermalCard(_ snap: ExpPowerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(text: "温度")
-            ExpRow(title: "电池", value: expTemp(snap.batteryTemperature))
-            ExpRow(title: "充电芯片", value: expTemp(snap.chargerTemperature))
-            ExpRow(title: "芯片（最高）", value: expTemp(snap.socTemperature))
-            if let hottest = snap.hottestSensor {
-                ExpRow(title: "全机最高", value: "\(expTemp(hottest.value))（\(hottest.name)）")
-            }
-            ExpRow(title: "系统热状态", value: thermalStateText)
-            if monitor.lowPowerMode {
-                ExpRow(title: "低电量模式", value: "已开启")
-            }
-            if snap.temperaturesByZone.isEmpty {
-                Text("暂未读到温度传感器。").font(.subheadline).foregroundStyle(.secondary)
-            } else {
-                ForEach(snap.temperaturesByZone) { zoneGroup in
-                    Divider()
-                    HStack {
-                        Image(systemName: zoneGroup.zone.symbol).foregroundStyle(Theme.cyan)
-                        Text(zoneGroup.zone.title).font(.subheadline.bold())
-                        Spacer()
-                        Text(expTemp(zoneGroup.representative)).foregroundStyle(.secondary).monospacedDigit()
-                    }
-                    ForEach(zoneGroup.readings) { reading in
-                        HStack {
-                            Text(reading.key.isEmpty ? reading.name : "\(reading.name) [\(reading.key)]")
-                                .font(.caption).foregroundStyle(.secondary)
-                            Spacer()
-                            Text(expTemp(reading.value)).font(.caption).monospacedDigit()
-                        }
-                        .padding(.leading, 24).padding(.vertical, 1)
-                    }
-                }
-            }
-        }
-        .officialCard()
-    }
-
-    private var thermalStateText: String {
-        switch monitor.thermalState {
-        case .nominal: return "正常"
-        case .fair: return "偏热（系统可能微调性能/充电电流）"
-        case .serious: return "过热（系统正在限制充电电流）"
-        case .critical: return "严重过热（可能暂停充电）"
-        @unknown default: return "未知"
+    @ViewBuilder
+    private var modelNote: some View {
+        switch form {
+        case .phone:
+            ExpEmptyNote(text: "传感器的名称和换算方式因 iPhone 机型而异，这个版本是在 iPhone Air 上验证的。不可能的读数不参与推算出的温度；只是错、却还说得过去的读数拦不住——如果这里有哪个数字在你的机型上看着不对，很可能就是不对。",
+                         systemImage: "exclamationmark.circle")
+                .padding(.horizontal, 4)
+        case .tablet:
+            ExpEmptyNote(text: "传感器的名称和换算方式因机型而异，iPad 与 iPhone 的差别尤其大。这个版本是在 iPhone Air 上验证的，对 iPad 的了解只来自一台 iPad Pro 的传感器列表。不可能的读数不参与推算出的温度；只是错、却还说得过去的读数拦不住——如果这里有哪个数字在你的 iPad 上看着不对，很可能就是不对。",
+                         systemImage: "exclamationmark.circle")
+                .padding(.horizontal, 4)
+        case .duo:
+            ExpEmptyNote(text: "这个版本还没有在 iPhone Duo 上验证过。轮廓是折叠屏的形状，但传感器标记沿用近年 iPhone 的布局——Duo 真实的内部结构没有公开。不可能的读数不参与推算出的温度；只是错、却还说得过去的读数拦不住——如果这里有哪个数字看着不对，很可能就是不对。",
+                         systemImage: "exclamationmark.circle")
+                .padding(.horizontal, 4)
         }
     }
 
-    // MARK: 充电历史
+    // MARK: 系统发热状态
 
-    private var historyCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                SectionTitle(text: "充电历史")
-                if !monitor.sessions.isEmpty {
-                    Button("清空") { showClearConfirm = true }
-                        .font(.subheadline).foregroundStyle(.red)
-                }
-            }
-            if let live = monitor.liveSession {
-                ExpRow(title: "本次充电（进行中）",
-                       value: "\(live.startPercent.map { "\($0)%" } ?? "—") → \(live.endPercent.map { "\($0)%" } ?? "—") · \(expDuration(live.duration))")
-                ExpRow(title: "峰值输入 / 已充入",
-                       value: "\(expWatts(live.peakInputWatts)) / \(String(format: "%.2f Wh", live.energyWh))")
-                Divider()
-            }
-            if monitor.sessions.isEmpty {
-                Text("还没有记录。保持本页打开充电，拔线后会自动记一条（30 秒以上的充电）。")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            } else {
-                ForEach(monitor.sessions) { session in
+    private var statePanel: some View {
+        ExpPanel("系统发热状态", systemImage: "cpu",
+                 trailing: Text(verbatim: ExpFormatting.duration(Date.now.timeIntervalSince(monitor.thermalStateSince)))) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 12) {
+                    Image(systemName: monitor.thermalState.expSymbol)
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(stateTint)
+                        .frame(width: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text(session.start.formatted(.dateTime.month().day().hour().minute()))
-                                .font(.subheadline.bold())
-                            Spacer()
-                            Text("\(session.startPercent.map { "\($0)%" } ?? "—") → \(session.endPercent.map { "\($0)%" } ?? "—")")
-                                .font(.subheadline).monospacedDigit()
-                        }
-                        Text("时长 \(expDuration(session.duration)) · 峰值 \(expWatts(session.peakInputWatts)) · 充入 \(String(format: "%.2f Wh", session.energyWh))")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text(monitor.thermalState.expTitle)
+                            .expReadout(size: 24)
+                            .foregroundStyle(stateTint)
+                        Text(monitor.thermalState.expChargingEffect)
+                            .font(.caption)
+                            .foregroundStyle(Color.expMuted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.vertical, 3)
+                }
+                severityMeter
+                if snapshot.externalConnected, monitor.thermalState.expIsThrottling {
+                    Text("当前充电功率低于适配器额定值是正常的：系统热压力可能正在限制电流。")
+                        .font(.caption2)
+                        .foregroundStyle(Color.expDanger)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-        }
-        .officialCard()
-        .confirmationDialog("清空全部充电历史？", isPresented: $showClearConfirm) {
-            Button("清空", role: .destructive) { monitor.clearSessions() }
-            Button("取消", role: .cancel) {}
         }
     }
 
-    // MARK: 原始数据
+    private var stateTint: Color {
+        switch monitor.thermalState {
+        case .nominal: return .expBattery
+        case .fair: return .expLoss
+        default: return .expDanger
+        }
+    }
 
-    private func rawCard(_ snap: ExpPowerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private var severityMeter: some View {
+        VStack(spacing: 5) {
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.expMuted.opacity(0.15))
+                    Capsule()
+                        .fill(LinearGradient(colors: [.expBattery, .expLoss, .expDanger],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .frame(width: geometry.size.width * monitor.thermalState.expSeverity)
+                }
+            }
+            .frame(height: 6)
             HStack {
-                SectionTitle(text: "原始数据")
-                Button(copied ? "已复制" : "复制全部") {
-                    UIPasteboard.general.string = monitor.rawDataText()
-                    copied = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
+                ForEach([ProcessInfo.ThermalState.nominal, .fair, .serious, .critical],
+                        id: \.rawValue) { state in
+                    Text(state.expTitle)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(state == monitor.thermalState ? stateTint : Color.expMuted)
+                        .frame(maxWidth: .infinity)
                 }
-                .font(.subheadline).foregroundStyle(Theme.cyan)
-            }
-            Text("机型 \(ExpPowerSnapshot.modelIdentifier) · HID 传感器 \(snap.sensors.count) 个（合并后 \(snap.readings.count) 个）")
-                .font(.caption).foregroundStyle(.secondary)
-            ForEach(snap.sensors) { reading in
-                HStack {
-                    Text(reading.key.isEmpty ? reading.name : "\(reading.name) [\(reading.key)]")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(reading.formatted).font(.caption).monospacedDigit()
-                }
-                .padding(.vertical, 1)
-            }
-            if snap.sensors.isEmpty {
-                Text("暂未读到 HID 传感器。").font(.subheadline).foregroundStyle(.secondary)
             }
         }
-        .officialCard()
+        .animation(.easeInOut(duration: 0.4), value: monitor.thermalState)
+    }
+
+    // MARK: 热力图
+
+    private var mapPanel: some View {
+        ExpPanel("热力图 · 示意图", systemImage: form == .tablet ? "ipad" : "iphone.gen3",
+                 trailing: Text(verbatim: "\(snapshot.temperatures.count) 个传感器")) {
+            VStack(spacing: 12) {
+                ExpDeviceHeatMap(readings: zoneReadings,
+                                 form: form,
+                                 unit: unit,
+                                 height: form == .phone ? 250 : 320)
+                    .frame(maxWidth: .infinity)
+                ExpTemperatureScale(unit: unit)
+                if let hottest = snapshot.hottestSensor {
+                    HStack(alignment: .top, spacing: 10) {
+                        ExpMetric(caption: "最高温度",
+                                  value: unit.number(hottest.value),
+                                  unit: unit.symbol,
+                                  tint: .expTemperature(hottest.value),
+                                  footnote: sensorSource(hottest),
+                                  size: 22)
+                        ExpMetric(caption: "电池",
+                                  value: snapshot.batteryTemperature.map { unit.number($0) } ?? "—",
+                                  unit: unit.symbol,
+                                  tint: snapshot.batteryTemperature.map { Color.expTemperature($0) } ?? .primary,
+                                  footnote: batteryTemperatureSource,
+                                  size: 22)
+                        ExpMetric(caption: "充电芯片",
+                                  value: snapshot.chargerTemperature.map { unit.number($0) } ?? "—",
+                                  unit: unit.symbol,
+                                  tint: snapshot.chargerTemperature.map { Color.expTemperature($0) } ?? .primary,
+                                  footnote: snapshot.hottestSensor(in: .charger).map(sensorSource),
+                                  size: 22)
+                    }
+                }
+                mapCaption
+                    .font(.caption2)
+                    .foregroundStyle(Color.expMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var mapCaption: Text {
+        switch form {
+        case .phone:
+            Text("温度数据为实际测量值，但位置并非如此。iOS 仅报告传感器名称和数值，完全不包含坐标信息，因此各发热区域均按近年 iPhone 的常见布局绘制在固定位置 —— 主板位于上方摄像头后部，电池位于中部，充电芯片位于接口旁。不同机型的实际内部布局存在差异。请将此图作为下方列表的图例参考，而非手机内部的真实地图。")
+        case .tablet:
+            Text("温度数据为实际测量值，但位置并非如此。iOS 仅报告传感器名称和数值，完全不包含坐标信息，因此各发热区域均按 iPad Pro 11 英寸的布局绘制在固定位置 —— 主板位于中间、夹在两块电芯之间，充电芯片位于 USB-C 接口旁。其他 iPad 的内部结构不同。请将此图作为传感器列表的图例参考，而非 iPad 内部的真实地图。")
+        case .duo:
+            Text("温度数据为实际测量值，但位置并非如此。iOS 仅报告传感器名称和数值，完全不包含坐标信息。轮廓是 Duo 折叠屏的形状，但标记沿用近年 iPhone 的布局 —— Duo 真实的内部布局没有公开。请将此图作为下方列表的图例参考，而非手机内部的真实地图。")
+        }
+    }
+
+    private var trendPanel: some View {
+        ExpPanel("最高温传感器（最近 3 分钟）", systemImage: "chart.line.uptrend.xyaxis") {
+            ExpLiveTemperatureChart(samples: monitor.live, unit: unit)
+        }
+    }
+
+    private var temperatureWarningsPanel: some View {
+        ExpPanel("未计入推算温度的读数", systemImage: "exclamationmark.triangle") {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(snapshot.temperatureWarnings, id: \.self) { warning in
+                    Text(verbatim: warning)
+                        .expMono(size: 11)
+                        .foregroundStyle(Color.expMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    /// 电池温度的来源标注：注册表，或多个电池传感器的中位数。
+    private var batteryTemperatureSource: Text? {
+        if snapshot.registryTemperature != nil { return Text(verbatim: "IOPMPowerSource") }
+        if snapshot.batteryTemperatureReadings.count > 1 {
+            return Text(verbatim: "median of \(snapshot.batteryTemperatureReadings.count) battery sensors")
+        }
+        return snapshot.hottestSensor(in: .battery).map(sensorSource)
+    }
+
+    // MARK: 传感器分组
+
+    private func sensorSource(_ reading: ExpHIDSensors.Reading) -> Text {
+        Text(verbatim: reading.key.isEmpty
+             ? "\(reading.name) · #\(reading.index)"
+             : "\(reading.name) · \(reading.key) · #\(reading.index)")
+    }
+
+    private func sensorLabels(_ reading: ExpHIDSensors.Reading) -> (title: Text, subtitle: Text?) {
+        let source = sensorSource(reading)
+        guard let label = ExpSensorCatalog.label(for: reading.name) else {
+            return (Text(verbatim: reading.name), source)
+        }
+        return (Text(label), source)
+    }
+
+    private func zoneRows(_ group: ExpZoneTemperatures,
+                          limit: Int? = nil) -> some View {
+        // readings 已按实时温度降序（校准常数排在实时读数之后），
+        // 取前 limit 个即最高温的几个。
+        let rows = limit.map { Array(group.readings.prefix($0)) } ?? group.readings
+        return VStack(spacing: 10) {
+            ForEach(rows) { reading in
+                let labels = sensorLabels(reading)
+                ExpBarRow(title: labels.title,
+                          detail: unit.reading(reading.value),
+                          fraction: (reading.value - 20) / 30,
+                          tint: .expTemperature(reading.value),
+                          subtitle: labels.subtitle)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func zonePanel(_ group: ExpZoneTemperatures) -> some View {
+        if group.zone == .soc {
+            // SoC 分组最长：默认只展示最高温 2 个，其余收进「展示更多」，
+            // 点开展示全部，可再收起。
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 6) {
+                    Image(systemName: group.zone.symbol)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color.expMuted)
+                    Text(group.zone.title).expCaption()
+                    Spacer(minLength: 8)
+                    if let representative = group.representative {
+                        Text(verbatim: unit.reading(representative))
+                            .expMono(size: 11)
+                            .foregroundStyle(Color.expMuted)
+                    }
+                }
+                zoneRows(group, limit: socExpanded ? nil : 2)
+                if group.readings.count > 2 {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.3)) { socExpanded.toggle() }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(socExpanded ? "收起" : "展示更多（还有 \(group.readings.count - 2) 个）")
+                                .font(.system(size: 12, weight: .medium))
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                                .rotationEffect(.degrees(socExpanded ? 180 : 0))
+                        }
+                        .foregroundStyle(Color.expAccent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(ExpMWTheme.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
+                    .fill(Color.expCard)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
+                    .strokeBorder(Color.expCardStroke, lineWidth: 1)
+            )
+        } else {
+            ExpPanel(group.zone.title, systemImage: group.zone.symbol,
+                     trailing: group.representative.map { Text(verbatim: unit.reading($0)) }) {
+                zoneRows(group)
+            }
+        }
     }
 }
