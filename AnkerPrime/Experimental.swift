@@ -1209,7 +1209,7 @@ struct ExpLiveTemperatureChart: View {
     }
 
     var body: some View {
-        let color = Color.expLoss
+        let color = Theme.cyan
         let clamped = values.map { min(max($0, 0), maxValue) }
         Canvas { ctx, size in
             let grid = Color.gray.opacity(0.25)
@@ -1266,9 +1266,7 @@ struct ExperimentalView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                ExpBackdrop(glow: glowColor)
-                ScrollView {
+            ScrollView {
                     LazyVStack(spacing: 14) {
                         statePanel
                         if snapshot.temperatures.isEmpty {
@@ -1295,9 +1293,9 @@ struct ExperimentalView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
                     .padding(.bottom, 24)
-                }
             }
-            .navigationTitle("发热")
+            .pageBackground()
+            .navigationTitle("温度")
             .navigationBarTitleDisplayMode(.large)
         }
         .onAppear { monitor.start() }
@@ -1309,7 +1307,7 @@ struct ExperimentalView: View {
     // MARK: 系统发热状态
 
     private var statePanel: some View {
-        ExpPanel("系统发热状态", systemImage: "cpu",
+        ExpPanel("温度状态", systemImage: "cpu",
                  trailing: Text(verbatim: ExpFormatting.duration(Date.now.timeIntervalSince(monitor.thermalStateSince)))) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 12) {
@@ -1374,7 +1372,7 @@ struct ExperimentalView: View {
     // MARK: 热力图
 
     private var mapPanel: some View {
-        ExpPanel("热力图 · 示意图", systemImage: form == .tablet ? "ipad" : "iphone.gen3",
+        ExpPanel("热力示意图", systemImage: form == .tablet ? "ipad" : "iphone.gen3",
                  trailing: Text(verbatim: "\(snapshot.temperatures.count) 个传感器")) {
             VStack(spacing: 12) {
                 ExpDeviceHeatMap(readings: zoneReadings,
