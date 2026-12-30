@@ -824,6 +824,7 @@ struct ChargingRingWidget: View {
     @State private var level: Double = -1          // 0...1，-1 未知
     @State private var state: UIDevice.BatteryState = .unknown
     @State private var samples: [(Date, Double)] = []
+    @State private var glowBreath = false
     private let timer = Timer.publish(every: 10, on: .main, in: .common).autoconnect()
 
     private var percent: Double? { level >= 0 ? level * 100 : nil }
@@ -923,19 +924,23 @@ struct ChargingRingWidget: View {
                     .animation(.easeInOut(duration: 0.8), value: level)
                 // 微光粒子环：呼吸光晕 + 内侧细亮线 + 粒子沿环流动（参考图）
                 if charging && !reduceMotion {
-                    // 单 Canvas 按屏幕刷新率绘制：不用 blur 光晕层（逐帧模糊是卡顿主因），
-                    // 光晕用多层低透明描边模拟，粒子角度随时间连续推进、无缝循环。
+                    // 光晕恢复原形态（两层 blur 呼吸），只用透明度动画不逐帧重绘；
+                    // 粒子单独 Canvas 按屏幕刷新率连续循环。
+                    ZStack {
+                        Circle().stroke(Color(red: 0.30, green: 0.92, blue: 0.52), lineWidth: 18)
+                            .blur(radius: 20).opacity(glowBreath ? 0.40 : 0.22)
+                        Circle().stroke(Color(red: 0.40, green: 0.95, blue: 0.58), lineWidth: 7)
+                            .blur(radius: 7).opacity(glowBreath ? 0.52 : 0.30)
+                    }
+                    .frame(width: 212, height: 212)
+                    .animation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true), value: glowBreath)
+                    .onAppear { glowBreath = true }
+                    .allowsHitTesting(false)
                     TimelineView(.animation) { tl in
                         let t = tl.date.timeIntervalSinceReferenceDate
                         Canvas { ctx, size in
                             let cx = size.width / 2, cy = size.height / 2
-                            let r = min(size.width, size.height) / 2 - 16
-                            let breath = 0.5 + 0.5 * sin(t * 2 * Double.pi / 3.6)
-                            for (w, a) in [(34.0, 0.05), (24.0, 0.08), (16.0, 0.12)] {
-                                ctx.stroke(Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)),
-                                           with: .color(Color(red: 0.30, green: 0.92, blue: 0.52).opacity(a + breath * a)),
-                                           lineWidth: w)
-                            }
+                            let r = size.width / 2 - 14
                             for i in 0..<16 {
                                 let speed = 0.05 + Double(i % 5) * 0.012
                                 let ang = Double(i) * 2.39996 + t * speed * 2 * Double.pi
