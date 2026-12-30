@@ -986,6 +986,7 @@ struct DeviceView: View {
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
                                 Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                             }
+                            .padding(.leading, 38)
                             Spacer()
                             VStack(alignment: .leading, spacing: 5) {
                                 ForEach(ble.ports) { p in
