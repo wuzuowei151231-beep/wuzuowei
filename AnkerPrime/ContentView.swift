@@ -1962,7 +1962,7 @@ struct MiniChargerView: View {
             VStack(spacing: 6) {
                 ZStack {
                     Circle().stroke(Theme.cyan, lineWidth: 4).frame(width: 46, height: 46)
-                    Text("160.0").font(.caption.bold()).foregroundStyle(.white)
+                    Text("160W").font(.caption.bold()).foregroundStyle(.white)
                 }.rotationEffect(.degrees(rotation))
                 Circle().stroke(.white.opacity(0.4), lineWidth: 1.2).frame(width: 18, height: 18)
             }
