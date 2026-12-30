@@ -955,11 +955,12 @@ struct ExpMetric: View {
     var tint: Color = .primary
     var footnote: Text?
     var size: CGFloat = 20
+    var alignment: HorizontalAlignment = .leading
 
     private var isPlaceholder: Bool { value == "—" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: alignment, spacing: 3) {
             Text(caption).font(.subheadline).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
@@ -978,7 +979,8 @@ struct ExpMetric: View {
                     .lineLimit(2)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity,
+               alignment: alignment == .center ? .center : (alignment == .trailing ? .trailing : .leading))
     }
 }
 
@@ -1372,7 +1374,7 @@ struct ExperimentalView: View {
     // MARK: 热力图
 
     private var mapPanel: some View {
-        ExpPanel("热力示意图", systemImage: form == .tablet ? "ipad" : "iphone.gen3",
+        ExpPanel("温度示意图", systemImage: form == .tablet ? "ipad" : "iphone.gen3",
                  trailing: Text(verbatim: "\(snapshot.temperatures.count) 个传感器")) {
             VStack(spacing: 12) {
                 ExpDeviceHeatMap(readings: zoneReadings,
@@ -1392,12 +1394,12 @@ struct ExperimentalView: View {
                                   value: snapshot.batteryTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
                                   tint: snapshot.batteryTemperature.map { Color.expTemperature($0) } ?? .primary,
-                                  size: 20)
+                                  size: 20, alignment: .center)
                         ExpMetric(caption: "充电芯片",
                                   value: snapshot.chargerTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
                                   tint: snapshot.chargerTemperature.map { Color.expTemperature($0) } ?? .primary,
-                                  size: 20)
+                                  size: 20, alignment: .trailing)
                     }
                 }
             }
