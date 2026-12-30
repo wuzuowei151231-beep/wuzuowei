@@ -281,8 +281,8 @@ struct AppBackgroundView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                if bgR >= 0 && backgroundImageData.isEmpty {
-                    // 没用自定义壁纸时，用选的背景颜色（只管背景，不管全局主题色）
+                if bgR >= 0 {
+                    // 背景颜色垫在最底层，小组件都在它上层；自定义壁纸叠在它上面
                     Color(red: bgR, green: bgG, blue: bgB)
                 } else if scheme == .dark {
                     LinearGradient(colors: [Color(red: 0.03, green: 0.05, blue: 0.09),
@@ -1925,7 +1925,7 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "bg_color_b")
                         }
                 }
-                Text("没用自定义壁纸时生效，只改变背景，不影响全局主题颜色")
+                Text("垫在所有小组件下面，只改变背景，不影响全局主题颜色")
                     .font(.caption).foregroundStyle(.secondary)
                 }
                 if section == "日志" {
