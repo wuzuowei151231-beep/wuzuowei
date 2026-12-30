@@ -134,8 +134,6 @@ struct ChargeRecordListView: View {
                         .frame(maxWidth: .infinity)
                 }
             }.padding(16)
-            .animation(.easeInOut(duration: 0.25), value: glow)
-            .animation(.easeInOut(duration: 0.25), value: breathing).officialCard().padding(16)
         }
         .pageBackground()
         .navigationTitle("充电记录")
