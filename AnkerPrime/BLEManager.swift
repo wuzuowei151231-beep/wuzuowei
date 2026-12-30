@@ -79,7 +79,7 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var scanning = false
     private var handshakeStarted = false
     private var pendingReconnect = false
-    private var connecting = false
+    @Published var connecting = false
     private var peripheral: CBPeripheral?
     private var writeChar: CBCharacteristic?
     private var notifyChar: CBCharacteristic?

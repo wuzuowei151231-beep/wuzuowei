@@ -1736,9 +1736,9 @@ struct SettingsView: View {
                                 Spacer()
                                 HStack(spacing: 5) {
                                     Circle()
-                                        .fill(ble.connected ? Theme.cyan : (ble.scanning ? Color.blue : Color.secondary.opacity(0.5)))
+                                        .fill(ble.connected ? Theme.cyan : ((ble.connecting || ble.scanning) ? Color.blue : Color.secondary.opacity(0.5)))
                                         .frame(width: 7, height: 7)
-                                    Text(ble.connected ? "已连接" : (ble.scanning ? "扫描中" : "未连接"))
+                                    Text(ble.connected ? "已连接" : (ble.connecting ? "连接中" : (ble.scanning ? "扫描中" : "未连接")))
                                         .font(.subheadline)
                                 }
                                 .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
@@ -1785,17 +1785,27 @@ struct SettingsView: View {
                                             }
                                             Spacer()
                                             Button { ble.connect(d) } label: {
-                                                Text("连接")
+                                                HStack(spacing: 5) {
+                                                    if ble.connecting { ProgressView().controlSize(.small) }
+                                                    Text(ble.connecting ? "连接中" : "连接")
+                                                }
                                                     .font(.subheadline.weight(.semibold))
                                                     .foregroundStyle(Theme.cyan)
                                                     .padding(.horizontal, 14).padding(.vertical, 6)
                                                     .background(Theme.cyan.opacity(0.12), in: Capsule())
                                                     .contentShape(Capsule())
                                             }.buttonStyle(.plain)
+                                            .disabled(ble.connecting)
+                                            .opacity(ble.connecting ? 0.75 : 1)
                                         }.padding(.top, 12)
                                     }
                                     HStack(spacing: 8) {
-                                        if ble.scanning {
+                                        if ble.connecting {
+                                            ProgressView().controlSize(.small)
+                                            Text("正在连接充电器…")
+                                                .font(.subheadline).foregroundStyle(.secondary)
+                                            Spacer()
+                                        } else if ble.scanning {
                                             ProgressView().controlSize(.small)
                                             Text("正在扫描附近的充电器…")
                                                 .font(.subheadline).foregroundStyle(.secondary)
