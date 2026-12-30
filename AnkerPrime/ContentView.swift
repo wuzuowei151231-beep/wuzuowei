@@ -431,8 +431,8 @@ struct ChargerHeadView: View {
                 if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
-                        .shadow(color: glow && glowRange > 0 ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.85 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow && glowRange > 0 ? 2 + min(max(glowRange, 0), 1) * 160 : 16, y: 10)
-                        .shadow(color: glow && glowRange > 0 ? Theme.cyan.concentrated(glowConcentration).opacity(0.7 * min(max(glowBright, 0), 1)) : .clear, radius: glow && glowRange > 0 ? 1 + min(max(glowRange, 0), 1) * 48 : 0)
+                        .shadow(color: glow && glowRange > 0 ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.85 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow && glowRange > 0 ? 2 + min(max(glowRange, 0), 1) * 80 : 16, y: 10)
+                        .shadow(color: glow && glowRange > 0 ? Theme.cyan.concentrated(glowConcentration).opacity(0.7 * min(max(glowBright, 0), 1)) : .clear, radius: glow && glowRange > 0 ? 1 + min(max(glowRange, 0), 1) * 28 : 0)
                         
                         .onAppear { glowOn = true }
                 }
@@ -657,7 +657,8 @@ struct DeviceView: View {
                 PortCurveView(ble: ble, portId: i + 1)
             }
             // 发光范围蔓延层：从充电器轮廓向四周扩散，0% 不发光，
-            // 1% 只在充电器边缘一点，100% 扩散半径覆盖整个屏幕。
+            // 1% 只在充电器边缘一点，100% 只扩到充电器周围这一圈
+            // （约截图里那么大），不再往下延续覆盖整个屏幕。
             .background {
                 if glow && glowRange > 0 {
                     RadialGradient(
@@ -667,7 +668,7 @@ struct DeviceView: View {
                                  .clear],
                         center: UnitPoint(x: 0.5, y: 0.24),
                         startRadius: 40,
-                        endRadius: 40 + min(max(glowRange, 0), 1) * 1050)
+                        endRadius: 40 + min(max(glowRange, 0), 1) * 300)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
                 }
