@@ -2102,35 +2102,42 @@ struct ScreensaverSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("屏保").font(.largeTitle.bold())
-                SectionTitle(text: "屏保")
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
                     GlassToggleRow(title: "屏保显示", isOn: Binding(
                         get: { ble.screensaverEnabled },
                         set: { ble.setScreensaverEnabled($0) }))
                         .font(.headline)
-                    Text("打开此开关，设备屏幕将会在自动锁屏时间结束后自动进入屏保显示页面，展示所选的屏保图片。")
-                        .foregroundStyle(.secondary)
-                    Divider()
+                    Divider().padding(.vertical, 14)
                     NavigationLink { ScreensaverStyleView(ble: ble, account: account) } label: {
-                        HStack {
-                            Text("屏保样式").foregroundStyle(.primary)
-                            Spacer()
+                        HStack(spacing: 14) {
                             if let ui = UIImage(data: localCover), !localCover.isEmpty {
-                                Image(uiImage: ui).resizable().scaledToFill().frame(width: 84, height: 84).clipped().clipShape(RoundedRectangle(cornerRadius: 20))
+                                Image(uiImage: ui).resizable().scaledToFill().frame(width: 64, height: 64).clipped().clipShape(RoundedRectangle(cornerRadius: 16))
                             } else if let current {
                                 AsyncImage(url: URL(string: current.imageURL)) { img in
                                     img.resizable().scaledToFill()
                                 } placeholder: { Color.gray.opacity(0.3) }
-                                .frame(width: 84, height: 84).clipped()
-                                .clipShape(RoundedRectangle(cornerRadius: 20))
+                                .frame(width: 64, height: 64).clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                            } else {
+                                Image(systemName: "photo").font(.title3).foregroundStyle(.secondary)
+                                    .frame(width: 64, height: 64)
+                                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
                             }
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("屏保样式").font(.headline).foregroundStyle(.primary)
+                                Text("当前样式，点击更换").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
                     if !ble.screensaverStatus.isEmpty {
-                        Text(ble.screensaverStatus).font(.caption).foregroundStyle(.secondary)
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text(ble.screensaverStatus).font(.caption).foregroundStyle(.secondary)
+                        }.padding(.top, 14)
                     }
-                }.officialCard()
+                }.lightCard()
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
