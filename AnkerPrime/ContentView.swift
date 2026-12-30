@@ -1039,7 +1039,7 @@ struct DeviceView: View {
                                 color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
                                 fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 148)
                         }
-                    }.softGlassCard()
+                    }.lightCard()
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(spacing: 10) {
