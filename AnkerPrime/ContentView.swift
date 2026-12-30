@@ -861,12 +861,13 @@ struct ModeContentView: View {
                 } else if !ble.modeStatus.isEmpty {
                     Text(ble.modeStatus).font(.subheadline).foregroundStyle(.secondary).officialCard()
                 }
-                // AI 模式 2.0
+                VStack(spacing: 0) {
                 modeCard(icon: "cpu", iconColor: Theme.cyan, title: "AI模式",
                          desc: "",
                          checked: ble.selectedMode == 0) {
                     ble.selectMode(0)
                 }
+                Divider().padding(.leading, 40)
                 // 标准模式
                 VStack(alignment: .leading, spacing: 12) {
                     Button { ble.selectMode(ble.selectedMode == 2 ? 2 : 1) } label: {
@@ -902,7 +903,8 @@ struct ModeContentView: View {
                     }
                     .buttonStyle(.plain)
                     }
-                }.officialCard()
+                }
+                Divider().padding(.leading, 40)
                 // 自定义模式
                 VStack(alignment: .leading, spacing: 12) {
                     Button {
@@ -985,18 +987,10 @@ struct ModeContentView: View {
                         }
                     }
                     }
-                }.officialCard()
-                NavigationLink { ProtocolView(ble: ble, account: account) } label: {
-                    HStack(spacing: 12) {
-                        modeIcon("bolt.horizontal", Theme.cyan)
-                        Text("协议管理").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-                    }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .officialCard()
+                }.officialCard()
+                ProtocolContentView(ble: ble, account: account)
+                    .officialCard()
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
@@ -1040,7 +1034,7 @@ struct ModeContentView: View {
                     Text(desc).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }.officialCard()
+            }.padding(.vertical, 6)
         }
         .buttonStyle(.plain)
         .disabled(!ble.connected || ble.modePending)
@@ -1527,6 +1521,19 @@ struct MiniChargerView: View {
 struct ProtocolView: View {
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
+    var body: some View {
+        ScrollView {
+            ProtocolContentView(ble: ble, account: account)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+        }
+        .pageBackground()
+        .navigationTitle("协议管理").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct ProtocolContentView: View {
+    @ObservedObject var ble: BLEManager
+    @ObservedObject var account: AnkerAccount
     @State private var port = 0
 
     var enabledCount: Int {
@@ -1536,9 +1543,8 @@ struct ProtocolView: View {
     }
 
     var body: some View {
-        ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("协议管理").font(.largeTitle.bold())
+                Text("协议管理").font(.system(size: 15, weight: .bold))
                 HStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { i in
                         Button {
@@ -1567,7 +1573,7 @@ struct ProtocolView: View {
                             set: { ble.toggleProtocol(port: port, bit: bit, on: $0) }))
                             .padding(.vertical, 9)
                     }
-                }.officialCard()
+                }
                 Text("功能介绍：您可为每个端口独立配置充电协议，通过关闭不常用的协议，可以优化充电速度和兼容性。")
                     .foregroundStyle(.secondary)
                 Text("注意事项：\n1. 成功保存协议设置后，对应端口会断充，请谨慎开启。")
@@ -1598,10 +1604,6 @@ struct ProtocolView: View {
                         .background(Theme.cyan.opacity(0.75), in: Capsule())
                 }.buttonStyle(.plain).disabled(!ble.connected)
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-        }
-        .pageBackground()
-        .navigationTitle("协议管理").navigationBarTitleDisplayMode(.inline)
         .onAppear {
             account.fetchProtocolMasks(serial: ble.chargerSerial) { masks in
                 if let masks {
