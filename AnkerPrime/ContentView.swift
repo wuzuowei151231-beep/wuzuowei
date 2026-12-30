@@ -1283,7 +1283,7 @@ struct SettingsView: View {
                     settingsGroup {
                         settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
                         Divider()
-                        settingsRow("自定义背景", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "自定义背景") }
+                        settingsRow("背景颜色", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "背景颜色") }
                     }
 
                     SectionTitle(text: "功能")
@@ -1876,7 +1876,7 @@ struct LabView: View {
                     Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
                 }
-                if section == "自定义背景" {
+                if section == "背景颜色" {
                 Button { showBackgroundPicker = true } label: {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
@@ -1900,7 +1900,7 @@ struct LabView: View {
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
-                if section == "自定义背景" {
+                if section == "背景颜色" {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
                     LiquidSlider(value: $cardOpacity, range: 0...1, step: 0.01)
