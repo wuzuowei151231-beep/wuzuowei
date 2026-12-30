@@ -79,6 +79,7 @@ final class BLEManager: NSObject, ObservableObject {
     @Published var scanning = false
     private var handshakeStarted = false
     private var pendingReconnect = false
+    private var pendingScan = false
     @Published var connecting = false
     private var peripheral: CBPeripheral?
     private var writeChar: CBCharacteristic?
@@ -131,6 +132,9 @@ final class BLEManager: NSObject, ObservableObject {
         userId = ""
         UserDefaults.standard.removeObject(forKey: "user_id")
         authenticated = false
+        // 退出登录要真正断开蓝牙：不断开的话充电器还占着连接、不再广播，
+        // 之后点扫描什么都扫不到。
+        if connected || connecting { disconnect() }
     }
 
     private static let logTime: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f }()
@@ -138,6 +142,14 @@ final class BLEManager: NSObject, ObservableObject {
 
     func scan() {
         guard let central else { status = "蓝牙未就绪"; return }
+        // 还连着/正在连时充电器不广播，直接扫必然扫不到：
+        // 先断开，断开回调里再真正开始扫描。
+        if connected || connecting {
+            pendingScan = true
+            status = "正在断开后重新扫描…"; logLine("扫描前先断开当前连接")
+            disconnect()
+            return
+        }
         switch central.state {
         case .poweredOn:
             devices = []; scanning = true; status = "扫描中…"; logLine("开始扫描")
@@ -148,7 +160,10 @@ final class BLEManager: NSObject, ObservableObject {
         case .poweredOff:
             status = "蓝牙已关闭"; logLine("扫描失败：蓝牙已关闭")
         default:
-            status = "蓝牙未就绪，请稍候再试"
+            // 蓝牙状态还没就绪（unknown/resetting）：记住这次扫描，
+            // 状态变 poweredOn 时自动补扫，不能点了没反应。
+            pendingScan = true
+            status = "蓝牙未就绪，稍候自动扫描…"; logLine("蓝牙未就绪，等待状态就绪后扫描")
         }
     }
     func stopScan() { central?.stopScan(); scanning = false }
@@ -1045,7 +1060,10 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
         Task { @MainActor in
             switch central.state {
             case .poweredOn:
-                if !self.connected && !self.scanning && !self.connecting {
+                if self.pendingScan && !self.connected && !self.connecting {
+                    self.pendingScan = false
+                    self.scan()
+                } else if !self.connected && !self.scanning && !self.connecting {
                     // 打开 App 自动连接上次的充电器
                     if UserDefaults.standard.bool(forKey: "ble_auto_connect"),
                        UserDefaults.standard.string(forKey: "last_peripheral") != nil {
@@ -1094,7 +1112,11 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
         Task { @MainActor in
             let wasConnecting = self.connecting && !self.connected
             self.resetConnectionState()
-            if self.pendingReconnect {
+            if self.pendingScan {
+                self.pendingScan = false
+                self.userDisconnected = false
+                self.scan()
+            } else if self.pendingReconnect {
                 self.pendingReconnect = false
                 self.status = "登录成功，正在用真实身份重新握手"
                 self.connect(peripheral)

@@ -1821,11 +1821,17 @@ struct SettingsView: View {
                                                     .contentShape(Capsule())
                                             }.buttonStyle(.plain)
                                         } else {
-                                            Text(ble.devices.isEmpty ? "还没有发现设备" : "没找到你的充电器？")
+                                            Text(ble.devices.isEmpty ? (["未连接", "已断开"].contains(ble.status) ? "还没有发现设备" : ble.status) : "没找到你的充电器？")
                                                 .font(.subheadline).foregroundStyle(.secondary)
                                             Spacer()
-                                            Button { ble.scan() } label: {
-                                                Text(ble.devices.isEmpty ? "开始扫描" : "重新扫描")
+                                            Button {
+                                                // 蓝牙权限被关时系统不会再弹窗，只能跳系统设置手动开
+                                                if ble.status.contains("缺少蓝牙权限"),
+                                                   let url = URL(string: UIApplication.openSettingsURLString) {
+                                                    UIApplication.shared.open(url)
+                                                } else { ble.scan() }
+                                            } label: {
+                                                Text(ble.status.contains("缺少蓝牙权限") ? "去开启蓝牙" : (ble.devices.isEmpty ? "开始扫描" : "重新扫描"))
                                                     .font(.subheadline.weight(.semibold))
                                                     .foregroundStyle(.white)
                                                     .padding(.horizontal, 14).padding(.vertical, 6)
