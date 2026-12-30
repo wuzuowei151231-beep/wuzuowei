@@ -1212,24 +1212,28 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    SectionTitle(text: "连接与账号")
+                VStack(alignment: .leading, spacing: 22) {
+                    NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                Circle().fill(LinearGradient(colors: [Theme.cyan, Theme.blue],
+                                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                                Image(systemName: "person.fill").font(.system(size: 28)).foregroundStyle(.white)
+                            }.frame(width: 58, height: 58)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("我的账号").font(.title3.bold()).foregroundStyle(.primary)
+                                Text(account.loggedIn ? "已登录" : "未登录，点按登录").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).officialCard()
                     VStack(alignment: .leading, spacing: 12) {
-                        NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "person.crop.circle").font(.subheadline).foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
-                                Text("我的账号").font(.body).foregroundStyle(.primary)
-                                Spacer()
-                                Text(account.loggedIn ? "已登录" : "未登录").foregroundStyle(.secondary)
-                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                            }.contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                        Divider()
                         Button {
                             withAnimation(.easeInOut(duration: 0.25)) { showConnectMenu.toggle() }
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "antenna.radiowaves.left.and.right").font(.subheadline).foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
+                                settingsIcon("antenna.radiowaves.left.and.right", .blue)
                                 Text("连接设备").font(.body).foregroundStyle(.primary)
                                 Spacer()
                                 Text(ble.connected ? "已连接" : "未连接").foregroundStyle(.secondary)
@@ -1275,40 +1279,33 @@ struct SettingsView: View {
                         }
                         }
                     }.officialCard()
-
-                    SectionTitle(text: "显示")
                     settingsGroup {
-                        settingsRow("屏保", icon: "photo", value: ble.screensaverEnabled ? "已开启" : "已关闭") {
+                        settingsRow("屏保", icon: "photo", color: .purple, value: ble.screensaverEnabled ? "已开启" : "已关闭") {
                             ScreensaverSettingsView(ble: ble, account: account)
                         }
-                        Divider()
-                        settingsRow("动画", icon: "sparkles", value: "") { LabFeaturesView(ble: ble) }
-                        Divider()
-                        settingsRow("屏幕亮度", icon: "sun.max", value: "\(Int(ble.brightness))%") { BrightnessView(ble: ble) }
-                        Divider()
-                        settingsRow("自动锁屏", icon: "lock", value: screenOffText) { ScreenOffView(ble: ble) }
-                        Divider()
-                        settingsRow("屏幕旋转", icon: "rotate.right", value: directionText) { RotationView(ble: ble) }
+                        Divider().padding(.leading, 44)
+                        settingsRow("动画", icon: "sparkles", color: .pink, value: "") { LabFeaturesView(ble: ble) }
+                        Divider().padding(.leading, 44)
+                        settingsRow("屏幕亮度", icon: "sun.max", color: .orange, value: "\(Int(ble.brightness))%") { BrightnessView(ble: ble) }
+                        Divider().padding(.leading, 44)
+                        settingsRow("自动锁屏", icon: "lock", color: .gray, value: screenOffText) { ScreenOffView(ble: ble) }
+                        Divider().padding(.leading, 44)
+                        settingsRow("屏幕旋转", icon: "rotate.right", color: .blue, value: directionText) { RotationView(ble: ble) }
                     }
-
-                    SectionTitle(text: "自定义")
                     settingsGroup {
-                        settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
-                        Divider()
-                        settingsRow("背景颜色", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "背景颜色") }
+                        settingsRow("主题颜色", icon: "paintpalette", color: .pink, value: "") { LabView(ble: ble, section: "主题颜色") }
+                        Divider().padding(.leading, 44)
+                        settingsRow("背景颜色", icon: "photo.on.rectangle", color: .green, value: "") { LabView(ble: ble, section: "背景颜色") }
                     }
-
-                    SectionTitle(text: "功能")
                     settingsGroup {
-                        settingsRow("蓝牙", icon: "antenna.radiowaves.left.and.right", value: "") { LabView(ble: ble, section: "蓝牙") }
-                        Divider()
-                        settingsRow("灵动岛", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛") }
+                        settingsRow("蓝牙", icon: "antenna.radiowaves.left.and.right", color: .blue, value: "") { LabView(ble: ble, section: "蓝牙") }
+                        Divider().padding(.leading, 44)
+                        settingsRow("灵动岛", icon: "capsule", color: .black, value: "") { LabView(ble: ble, section: "灵动岛") }
                     }
-                    SectionTitle(text: "关于")
                     settingsGroup {
-                        settingsRow("日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "日志") }
-                        Divider()
-                        settingsRow("关于", icon: "info.circle", value: "") { AboutView() }
+                        settingsRow("日志", icon: "list.bullet.rectangle", color: .gray, value: "") { LabView(ble: ble, section: "日志") }
+                        Divider().padding(.leading, 44)
+                        settingsRow("关于", icon: "info.circle", color: .blue, value: "") { AboutView() }
                     }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
@@ -1356,13 +1353,17 @@ struct SettingsView: View {
         }
     }
 
-    func settingsRow<Destination: View>(_ title: String, icon: String, value: String,
+    func settingsIcon(_ icon: String, _ color: Color) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+    }
+    func settingsRow<Destination: View>(_ title: String, icon: String, color: Color = .blue, value: String,
                                         @ViewBuilder destination: () -> Destination) -> some View {
         NavigationLink { destination() } label: {
             HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.subheadline).foregroundStyle(Theme.cyan)
-                    .frame(width: 32, height: 32)
+                settingsIcon(icon, color)
                 Text(title).font(.body).foregroundStyle(.primary)
                 Spacer()
                 if !value.isEmpty { Text(value).foregroundStyle(.secondary) }
