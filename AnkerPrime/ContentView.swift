@@ -1090,8 +1090,6 @@ struct DeviceView: View {
                                 .background(Theme.cyan.opacity(0.12), in: Circle())
                             Text("功率曲线").font(.headline)
                             Spacer()
-                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .track)
-                                .frame(width: 168)
                             HStack(spacing: 4) {
                                 Circle().fill(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.8)).frame(width: 6, height: 6)
                                 Text("实时").font(.caption.weight(.semibold))
@@ -1099,6 +1097,8 @@ struct DeviceView: View {
                             .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
+                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .track)
+                                .frame(width: 190)
                         }
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 148)
