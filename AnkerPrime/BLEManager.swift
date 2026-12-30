@@ -107,6 +107,13 @@ final class BLEManager: NSObject, ObservableObject {
         super.init()
         // queue: nil = 主队列，delegate 回调都在主线程
         central = CBCentralManager(delegate: self, queue: nil)
+        // 灵动岛只能在前台创建：后台蓝牙自动连上时 request 会失败，
+        // 回到前台立刻补一次，免得一直上不了岛。
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.connected else { return }
+            self.updateLiveActivity(total: self.totalWatts)
+        }
         if userId.isEmpty { userId = KeychainStore.load("user_id") ?? "" }
     }
 
@@ -746,17 +753,62 @@ final class BLEManager: NSObject, ObservableObject {
         let d = UserDefaults.standard
         let state = ChargerActivityAttributes.ContentState(totalWatts: total, portWatts: ports.map(\.watts), temperature: hottest, showTemperature: d.object(forKey: "island_show_temp") == nil || d.bool(forKey: "island_show_temp"), showWatts: d.object(forKey: "island_show_watts") == nil || d.bool(forKey: "island_show_watts"), r: d.object(forKey: "theme_accent_r") == nil ? -1 : d.double(forKey: "theme_accent_r"), g: d.double(forKey: "theme_accent_g"), b: d.double(forKey: "theme_accent_b"))
         if liveActivity == nil { liveActivity = Activity<ChargerActivityAttributes>.activities.first }
+        // 旧活动已被系统结束/用户划掉时，update 是空转，永远上不了岛：
+        // 发现不是 active 就扔掉，重新 request 一个。
+        if let current = liveActivity, current.activityState == .ended || current.activityState == .dismissed {
+            liveActivity = nil
+        }
         if let liveActivity {
             Task { await liveActivity.update(ActivityContent(state: state, staleDate: nil)) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
-            liveActivity = try? Activity.request(attributes: ChargerActivityAttributes(name: "Anker Prime"),
-                                                 content: ActivityContent(state: state, staleDate: nil))
+            do {
+                liveActivity = try Activity.request(attributes: ChargerActivityAttributes(name: "Anker Prime"),
+                                                    content: ActivityContent(state: state, staleDate: nil))
+                islandLog("灵动岛已创建")
+            } catch {
+                islandLog("灵动岛创建失败：\(error.localizedDescription)")
+            }
+        } else {
+            islandLog("系统实时活动未开启（设置 → Anker Prime → 实时活动）")
         }
     }
+    /// 灵动岛日志去重：状态帧每秒都来，同一句话只记一次。
+    private var lastIslandLog = ""
+    private func islandLog(_ message: String) {
+        guard message != lastIslandLog else { return }
+        lastIslandLog = message
+        logLine(message)
+    }
+    /// 设置页「灵动岛」里显示的当前状态，方便排查为什么上不了岛。
+    var islandStatusText: String {
+        if !UserDefaults.standard.bool(forKey: "live_activity_enabled") { return "开关已关闭" }
+        if !ActivityAuthorizationInfo().areActivitiesEnabled { return "系统实时活动未开启" }
+        if let activity = Activity<ChargerActivityAttributes>.activities.first {
+            switch activity.activityState {
+            case .active: return "已上岛"
+            case .stale: return "已上岛（数据过期）"
+            case .ended: return "活动已结束"
+            case .dismissed: return "已被划掉"
+            @unknown default: return "未知状态"
+            }
+        }
+        return connected ? "未上岛，点下面重新上岛" : "未连接充电器"
+    }
+    /// 手动重新上岛：先结束所有旧活动，再按当前功率重新创建。
+    func restartLiveActivity() {
+        for activity in Activity<ChargerActivityAttributes>.activities {
+            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
+        liveActivity = nil
+        lastIslandLog = ""
+        if connected { updateLiveActivity(total: totalWatts) }
+    }
     private func endLiveActivity() {
-        guard let liveActivity else { return }
-        self.liveActivity = nil
-        Task { await liveActivity.end(nil, dismissalPolicy: .immediate) }
+        // 本地引用可能已丢（App 重启），把系统里残留的活动一并结束。
+        for activity in Activity<ChargerActivityAttributes>.activities {
+            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
+        liveActivity = nil
     }
 
     // MARK: receiving

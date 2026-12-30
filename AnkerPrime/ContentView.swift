@@ -2007,6 +2007,14 @@ struct LabView: View {
                 GlassToggleRow(title: "温度", isOn: $islandShowTemp)
                 Divider()
                 GlassToggleRow(title: "瓦数", isOn: $islandShowWatts)
+                Divider()
+                HStack {
+                    Text("状态").foregroundStyle(.secondary)
+                    Spacer()
+                    Text(ble.islandStatusText).foregroundStyle(.secondary)
+                }
+                Button("重新上岛") { ble.restartLiveActivity() }
+                    .disabled(!ble.connected)
                 }
                 if section == "蓝牙" {
                 HStack {
