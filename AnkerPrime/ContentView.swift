@@ -454,7 +454,8 @@ struct ChargerHeadView: View {
                     Text(ble.connected ? "已连接" : "未连接").font(.caption.bold())
                 }.foregroundStyle(ble.connected ? Color.blue : .secondary)
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Color.gray.opacity(0.12), in: Capsule())
+                    .background(Color.gray.opacity(0.18), in: Capsule())
+                    .modifier(SelectedGlass(selected: true))
                 }
             }.padding(.horizontal, 4)
         }
