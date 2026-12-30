@@ -185,23 +185,16 @@ final class AppearanceStore: ObservableObject {
 // 用它的页面同时要 .toolbar(.hidden, for: .navigationBar) 藏掉系统导航栏。
 struct ScrollingPageHeader: View {
     let title: String
-    // 设置页的深浅色开关移到了「我的账号」卡片里，标题行不再放
-    var showAppearanceToggle = true
-    // 中文短标题用 34 的大标题字号；设备页英文长标题单独调小，一行放下
+    // 深浅色开关只在设置页「我的账号」卡片里，标题行不再放
+    // 中文短标题用 34 的大标题字号；功率页英文长标题单独调小，一行放下
     var fontSize: CGFloat = 34
     var body: some View {
-        HStack(alignment: .center) {
-            Text(title)
-                .font(.system(size: fontSize, weight: .bold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Spacer(minLength: 12)
-            if showAppearanceToggle {
-                AppearanceToggle()
-            }
-        }
-        .frame(maxWidth: .infinity)
+        Text(title)
+            .font(.system(size: fontSize, weight: .bold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -876,7 +869,6 @@ struct PortCurveView: View {
         }
         .pageBackground()
         .navigationTitle("C\(portId) 曲线")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -916,7 +908,6 @@ struct PortDetailView: View {
         }
         .pageBackground()
         .navigationTitle("C\(portId) 端口")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 }
 
@@ -1165,7 +1156,6 @@ struct StandardModeView: View {
         }
         .pageBackground()
         .navigationTitle("标准模式")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -1309,7 +1299,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    ScrollingPageHeader(title: "设置", showAppearanceToggle: false)
+                    ScrollingPageHeader(title: "设置")
                     // 「我的账号」卡片：深浅色开关放在卡片右边；
                     // 进账号设置的交互区只留最左边头像+名字那一块，
                     // 点右边开关（和中间空白）不会误触进账号设置。
@@ -1628,7 +1618,6 @@ struct ProtocolView: View {
         }
         .pageBackground()
         .navigationTitle("协议管理").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 }
 
