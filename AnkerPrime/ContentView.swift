@@ -500,7 +500,7 @@ struct ContentView: View {
                     .tabItem { Label("设备", systemImage: "bolt.fill") }.tag(0)
                 NavigationStack { ModeContentView(ble: ble, account: account) }
                     .toolbarBackground(.hidden, for: .tabBar)
-                    .tabItem { Label("充电", systemImage: "slider.horizontal.3") }.tag(1)
+                    .tabItem { Label("充电", systemImage: "battery.100percent.bolt") }.tag(1)
                 ExperimentalView()
                     .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("温度", systemImage: "thermometer.medium") }.tag(3)
