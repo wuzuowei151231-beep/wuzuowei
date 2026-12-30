@@ -1252,8 +1252,8 @@ struct ExpLiveTemperatureChart: View {
 
 struct ExperimentalView: View {
     @StateObject private var monitor = ExpThermalMonitor.shared
-    /// SoC 分组默认只展示最高温 2 个，其余收进「展示更多」（用户补充要求）。
-    @State private var socExpanded = false
+    /// SoC 与电池分组默认只展示最高温 2 个，其余收进「展示更多」（用户补充要求）。
+    @State private var expandedZones: Set<ExpThermalZone> = []
 
     private var snapshot: ExpThermalSnapshot { monitor.snapshot }
     private var unit: ExpTemperatureUnit { monitor.unit }
@@ -1510,8 +1510,8 @@ struct ExperimentalView: View {
 
     @ViewBuilder
     private func zonePanel(_ group: ExpZoneTemperatures) -> some View {
-        if group.zone == .soc {
-            // SoC 分组最长：默认只展示最高温 2 个，其余收进「展示更多」，
+        if group.zone == .soc || group.zone == .battery {
+            // SoC 与电池分组：默认只展示最高温 2 个，其余收进「展示更多」，
             // 点开展示全部，可再收起。
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
@@ -1526,17 +1526,20 @@ struct ExperimentalView: View {
                             .foregroundStyle(Color.expMuted)
                     }
                 }
-                zoneRows(group, limit: socExpanded ? nil : 2)
+                zoneRows(group, limit: expandedZones.contains(group.zone) ? nil : 2)
                 if group.readings.count > 2 {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.3)) { socExpanded.toggle() }
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            if expandedZones.contains(group.zone) { expandedZones.remove(group.zone) }
+                            else { expandedZones.insert(group.zone) }
+                        }
                     } label: {
                         HStack(spacing: 4) {
-                            Text(socExpanded ? "收起" : "展示更多（还有 \(group.readings.count - 2) 个）")
+                            Text(expandedZones.contains(group.zone) ? "收起" : "展示更多（还有 \(group.readings.count - 2) 个）")
                                 .font(.system(size: 12, weight: .medium))
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 10, weight: .semibold))
-                                .rotationEffect(.degrees(socExpanded ? 180 : 0))
+                                .rotationEffect(.degrees(expandedZones.contains(group.zone) ? 180 : 0))
                         }
                         .foregroundStyle(Color.expAccent)
                         .frame(maxWidth: .infinity)
