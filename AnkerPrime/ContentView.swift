@@ -902,13 +902,13 @@ struct ChargingRingWidget: View {
                             Text("\(eta)").font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
                             Text("min").font(.title3.weight(.medium)).foregroundStyle(.secondary)
                         }
-                        Text("预计充满（估算）").font(.subheadline).foregroundStyle(.secondary)
+                        Text("预计充满").font(.subheadline).foregroundStyle(.secondary)
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text("–").font(.system(size: 56, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
                             Text("min").font(.title3.weight(.medium)).foregroundStyle(.secondary)
                         }
-                        Text(charging ? "正在估算充满时间" : "预计充满（估算）")
+                        Text(charging ? "正在估算充满时间" : "预计充满")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
