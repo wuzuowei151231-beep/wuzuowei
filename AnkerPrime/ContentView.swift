@@ -497,7 +497,7 @@ struct ContentView: View {
             TabView(selection: $tab) {
                 DeviceView(ble: ble)
                     .toolbarBackground(.hidden, for: .tabBar)
-                    .tabItem { Label("设备", systemImage: "bolt.fill") }.tag(0)
+                    .tabItem { Label("功率", systemImage: "bolt.fill") }.tag(0)
                 NavigationStack { ModeContentView(ble: ble, account: account) }
                     .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("充电", systemImage: "battery.100percent.bolt") }.tag(1)
