@@ -1065,11 +1065,11 @@ HStack(spacing: 4) {
                                 // 总功率锁死显示三口合计，不随 C1/C2/C3 选中口变化
                                 let w = ble.totalWatts
                                 Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
-                                    .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
+                                    .font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
                                 Text("W").font(.caption.weight(.medium)).foregroundStyle(w > 0.05 ? .primary : .secondary)
                             }
-                            .padding(.leading, 54)
+                            .padding(.leading, 60)
                             Spacer()
                             HStack(alignment: .center, spacing: 0) {
                                 ForEach(ble.ports) { p in
