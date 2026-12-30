@@ -474,7 +474,7 @@ struct SlideSegmented: View {
                 Capsule().fill(Color.secondary.opacity(style == .track ? 0.08 : 0.04))
                 Group {
                     if style == .lightGlass {
-                        Capsule().fill(Color.white.opacity(0.78))
+                        Capsule().fill(Color(red: 0.88, green: 0.90, blue: 0.94).opacity(0.85))
                             .glassEffect(.clear.interactive(), in: Capsule())
                     } else {
                         Capsule().fill(Color.white.opacity(0.92))
