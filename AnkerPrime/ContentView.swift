@@ -419,6 +419,7 @@ struct ContentView: View {
 
 // 呼吸灯相位：0...1 正弦循环，周期约 3.2 秒。亮度和范围都乘上
 // 由相位算出的系数，峰值正好等于用户设定的百分比，不会超过。
+// 只在插上电开始充电（总功率 > 0）时呼吸，没充电时光效静止常亮。
 func glowBreathPhase(_ date: Date) -> Double {
     (sin(date.timeIntervalSinceReferenceDate * 2 * Double.pi / 3.2) + 1) / 2
 }
@@ -433,8 +434,8 @@ struct ChargerHeadView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(spacing: 10) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !glow || glowRange <= 0 || reduceMotion)) { context in
-                let phase = reduceMotion ? 1.0 : glowBreathPhase(context.date)
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !glow || glowRange <= 0 || reduceMotion || ble.totalWatts <= 0.05)) { context in
+                let phase = reduceMotion || ble.totalWatts <= 0.05 ? 1.0 : glowBreathPhase(context.date)
                 let brightFactor = 0.5 + 0.5 * phase
                 let rangeFactor = 0.8 + 0.2 * phase
                 ZStack {
@@ -671,8 +672,8 @@ struct DeviceView: View {
             // （约截图里那么大），不再往下延续覆盖整个屏幕。
             .background {
                 if glow && glowRange > 0 {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
-                        let phase = reduceMotion ? 1.0 : glowBreathPhase(context.date)
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || ble.totalWatts <= 0.05)) { context in
+                        let phase = reduceMotion || ble.totalWatts <= 0.05 ? 1.0 : glowBreathPhase(context.date)
                         RadialGradient(
                             colors: [(ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan)
                                         .concentrated(glowConcentration)
