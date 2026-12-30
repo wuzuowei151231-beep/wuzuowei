@@ -349,8 +349,9 @@ struct OfficialCardModifier: ViewModifier {
 /// 首页轻量模块：柔和白底 + 发丝边框 + 极轻阴影，避免厚重卡片感。
 struct LightCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    var verticalPadding: CGFloat = 14
     func body(content: Content) -> some View {
-        content.padding(14)
+        content.padding(.horizontal, 14).padding(.vertical, verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -395,7 +396,7 @@ struct SoftGlassCardModifier: ViewModifier {
     }
 }
 extension View {
-    func lightCard() -> some View { modifier(LightCardModifier()) }
+    func lightCard(verticalPadding: CGFloat = 14) -> some View { modifier(LightCardModifier(verticalPadding: verticalPadding)) }
     func frostedCard() -> some View { modifier(FrostedCardModifier()) }
     func softGlassCard() -> some View { modifier(SoftGlassCardModifier()) }
 }
@@ -796,15 +797,19 @@ struct BluetoothGlyph: View {
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
+            let cx = w * 0.46
             var path = Path()
-            path.move(to: CGPoint(x: w * 0.30, y: h * 0.22))
-            path.addLine(to: CGPoint(x: w * 0.78, y: h * 0.62))
-            path.addLine(to: CGPoint(x: w * 0.42, y: h * 0.88))
-            path.addLine(to: CGPoint(x: w * 0.42, y: h * 0.12))
-            path.addLine(to: CGPoint(x: w * 0.78, y: h * 0.38))
-            path.addLine(to: CGPoint(x: w * 0.30, y: h * 0.78))
-            ctx.stroke(path, with: .color(.primary.opacity(0.8)),
-                       style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
+            // 标准蓝牙符号：竖线 + 上下两个三角
+            path.move(to: CGPoint(x: cx, y: h * 0.06))
+            path.addLine(to: CGPoint(x: cx, y: h * 0.94))
+            path.move(to: CGPoint(x: w * 0.16, y: h * 0.30))
+            path.addLine(to: CGPoint(x: w * 0.84, y: h * 0.68))
+            path.addLine(to: CGPoint(x: cx, y: h * 0.94))
+            path.move(to: CGPoint(x: w * 0.16, y: h * 0.70))
+            path.addLine(to: CGPoint(x: w * 0.84, y: h * 0.32))
+            path.addLine(to: CGPoint(x: cx, y: h * 0.06))
+            ctx.stroke(path, with: .color(.primary.opacity(0.75)),
+                       style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round))
         }
     }
 }
@@ -926,8 +931,6 @@ struct ChargingRingWidget: View {
                                 .blur(radius: 20).opacity(0.22 + breath * 0.18)
                             Circle().stroke(Color(red: 0.40, green: 0.95, blue: 0.58), lineWidth: 7)
                                 .blur(radius: 7).opacity(0.30 + breath * 0.22)
-                            Circle().stroke(Color.white.opacity(0.55), lineWidth: 1.2)
-                                .padding(5)
                             Canvas { ctx, size in
                                 let cx = size.width / 2, cy = size.height / 2
                                 let r = size.width / 2
@@ -1060,27 +1063,29 @@ struct DeviceView: View {
                             }
                             .padding(.leading, 38)
                             Spacer()
-                            HStack(alignment: .center, spacing: 14) {
+                            HStack(alignment: .center, spacing: 0) {
                                 ForEach(ble.ports) { p in
-                                    if p.id > 1 {
-                                        Rectangle().fill(Color.secondary.opacity(0.18))
-                                            .frame(width: 0.7, height: 26)
-                                    }
                                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                                         Text(p.watts > 0.05 ? "\(Int(p.watts.rounded()))" : "--")
                                             .font(.system(size: 23, weight: .semibold, design: .rounded).monospacedDigit())
                                             .foregroundStyle(p.watts > 0.05 ? .primary : .secondary)
                                         Text("W").font(.caption.weight(.medium)).foregroundStyle(.secondary)
                                     }
+                                    .frame(maxWidth: .infinity)
+                                    .overlay(alignment: .leading) {
+                                        if p.id > 1 {
+                                            Rectangle().fill(Color.secondary.opacity(0.18))
+                                                .frame(width: 0.7, height: 26)
+                                        }
+                                    }
                                     .contentShape(Rectangle())
                                     .onTapGesture { powerPort = p.id - 1; ifacePort = p.id }
                                 }
                             }
-                            .padding(.trailing, 2)
-                        }
-                        .padding(.top, 10)
+                            .frame(width: 190)                        }
+                        .padding(.top, 4)
                     }
-                    .lightCard()
+                    .lightCard(verticalPadding: 10)
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 8) {
                             Image(systemName: "waveform.path.ecg")
