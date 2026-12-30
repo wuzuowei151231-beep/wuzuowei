@@ -982,7 +982,7 @@ struct DeviceView: View {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
                                 Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
-                                    .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
+                                    .font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
                                 Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                             }
