@@ -791,11 +791,11 @@ final class BLEManager: NSObject, ObservableObject {
             liveActivity = nil
         }
         if let liveActivity {
-            Task { await liveActivity.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(15))) }
+            Task { await liveActivity.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(6))) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
             do {
                 liveActivity = try Activity.request(attributes: ChargerActivityAttributes(name: "Anker Prime"),
-                                                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(15)))
+                                                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(6)))
                 islandLog("灵动岛已创建")
             } catch {
                 islandLog("灵动岛创建失败：\(error.localizedDescription)")
