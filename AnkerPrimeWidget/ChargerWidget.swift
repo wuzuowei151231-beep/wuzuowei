@@ -91,14 +91,15 @@ func tempText(_ st: ChargerActivityAttributes.ContentState) -> String {
     st.temperature < 0 ? "--°" : String(format: "%.0f°", st.temperature)
 }
 
-/// 与温度页同一套色标：<28 蓝、<34 绿、<39 黄、<44 橙、≥44 红
+/// 与温度页同一套逻辑：岛上显示的是全部传感器最高温，基本都是芯片内部温度，
+/// 按芯片档位算：<40 蓝、40–55 绿、55–65 黄、65–80 橙、≥80 红
 func tempColor(_ st: ChargerActivityAttributes.ContentState) -> Color {
     switch st.temperature {
     case ..<0: return .gray
-    case ..<28: return Color(red: 0x1B / 255, green: 0x8C / 255, blue: 1)
-    case ..<34: return Color(red: 0, green: 0xC8 / 255, blue: 0x53 / 255)
-    case ..<39: return Color(red: 0xF5 / 255, green: 0xB8 / 255, blue: 0)
-    case ..<44: return Color(red: 1, green: 0x85 / 255, blue: 0)
+    case ..<40: return Color(red: 0x1B / 255, green: 0x8C / 255, blue: 1)
+    case ..<55: return Color(red: 0, green: 0xC8 / 255, blue: 0x53 / 255)
+    case ..<65: return Color(red: 0xF5 / 255, green: 0xB8 / 255, blue: 0)
+    case ..<80: return Color(red: 1, green: 0x85 / 255, blue: 0)
     default: return Color(red: 1, green: 0x2D / 255, blue: 0x20 / 255)
     }
 }
