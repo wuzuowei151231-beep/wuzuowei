@@ -1055,13 +1055,13 @@ HStack(spacing: 4) {
                                 .frame(width: 190)
                                 .onChange(of: powerPort) { _, v in ifacePort = v + 1 }
                         }
-                        HStack(alignment: .center, spacing: 0) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
                                 Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
-                                    .font(.system(size: 28, weight: .bold, design: .rounded).monospacedDigit())
+                                    .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
-                                Text("W").font(.headline.weight(.semibold)).foregroundStyle(w > 0.05 ? .primary : .secondary)
+                                Text("W").font(.caption.weight(.medium)).foregroundStyle(w > 0.05 ? .primary : .secondary)
                             }
                             .padding(.leading, 60)
                             Spacer()
@@ -1852,17 +1852,9 @@ struct SettingsView: View {
                         settingsRow("屏幕旋转", icon: "rotate.right", color: .blue, value: directionText) { RotationView(ble: ble) }
                     }
                     settingsGroup {
-                        HStack(spacing: 12) {
-                            Image(systemName: "circle.dotted.circle").font(.body)
-                                .foregroundStyle(.white).frame(width: 30, height: 30)
-                                .background(Color.green, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("首页环形充电组件").font(.body)
-                                Text("开启后替代首页充电头图片").font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Toggle("", isOn: $showRingWidget).labelsHidden()
-                        }.padding(.vertical, 8)
+                        settingsRow("充电组件", icon: "circle.dotted.circle", color: .green, value: showRingWidget ? "已开启" : "已关闭") {
+                            ChargingWidgetSettingsView()
+                        }
                     }
                     settingsGroup {
                         settingsRow("主题颜色", icon: "paintpalette", color: .pink, value: "") { LabView(ble: ble, section: "主题颜色") }
@@ -2193,6 +2185,32 @@ struct ProtocolContentView: View {
 }
 
 // MARK: - 屏保设置 / 屏保样式（照官方）
+struct ChargingWidgetSettingsView: View {
+    @AppStorage("home_show_ring_widget") private var showRingWidget = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("充电组件").font(.largeTitle.bold())
+                HStack(spacing: 12) {
+                    Image(systemName: "circle.dotted.circle").font(.body)
+                        .foregroundStyle(.white).frame(width: 30, height: 30)
+                        .background(Color.green, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("首页环形充电组件").font(.body)
+                        Text("开启后替代首页充电头图片").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("", isOn: $showRingWidget).labelsHidden()
+                }.lightCard()
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+        }
+        .pageBackground()
+        .navigationTitle("充电组件").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct ScreensaverSettingsView: View {
     @AppStorage("selected_local_screensaver") private var localCover = Data()
     @ObservedObject var ble: BLEManager
