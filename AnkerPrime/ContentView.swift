@@ -1059,7 +1059,7 @@ HStack(spacing: 4) {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
                                 Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
-                                    .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
+                                    .font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
                                 Text("W").font(.caption.weight(.medium)).foregroundStyle(w > 0.05 ? .primary : .secondary)
                             }
@@ -1069,7 +1069,7 @@ HStack(spacing: 4) {
                                 ForEach(ble.ports) { p in
                                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                                         Text(p.watts > 0.05 ? "\(Int(p.watts.rounded()))" : "--")
-                                            .font(.system(size: 23, weight: .semibold, design: .rounded).monospacedDigit())
+                                            .font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
                                             .foregroundStyle(p.watts > 0.05 ? .primary : .secondary)
                                         Text("W").font(.caption.weight(.medium)).foregroundStyle(.secondary)
                                     }
