@@ -45,7 +45,7 @@ struct LabFeaturesView: View {
     @AppStorage("lab_glow") private var glow = true
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
-    @AppStorage("glow_concentration") private var glowConcentration = 0.5
+    @AppStorage("glow_concentration") private var glowConcentration = 0.9
     @State private var records: [ChargeRecord] = LabStore.records
 
     var body: some View {
@@ -53,9 +53,9 @@ struct LabFeaturesView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     row("充电动画", "插线时首页充电头发光呼吸", $glow)
-                    HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0...1, step: 0.1); Text("\(Int(glowRange * 100))%").monospacedDigit() }
-                    HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0.1...1, step: 0.1); Text("\(Int(glowBright * 100))%").monospacedDigit() }
-                    HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1, step: 0.1); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
+                    HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0...1, step: 0.01); Text("\(Int(glowRange * 100))%").monospacedDigit() }
+                    HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0...1, step: 0.01); Text("\(Int(glowBright * 100))%").monospacedDigit() }
+                    HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1, step: 0.01); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
                 }.officialCard()
             }.padding(16)
         }
@@ -63,9 +63,9 @@ struct LabFeaturesView: View {
         .navigationTitle("实验功能")
         .onAppear {
             records = LabStore.records
-            glowRange = (glowRange * 10).rounded() / 10
-            glowBright = (glowBright * 10).rounded() / 10
-            glowConcentration = (glowConcentration * 10).rounded() / 10
+            glowRange = (glowRange * 100).rounded() / 100
+            glowBright = (glowBright * 100).rounded() / 100
+            glowConcentration = (glowConcentration * 100).rounded() / 100
         }
         .onChange(of: fullNotify) { _, on in if on { LabStore.requestNotify() } }
     }

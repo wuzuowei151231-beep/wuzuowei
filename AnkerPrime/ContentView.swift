@@ -25,17 +25,16 @@ enum Theme {
 }
 
 extension Color {
-    // 颜色浓度：0 最淡（接近灰白），0.5 为原色，1 最浓（饱和加深）。
-    // 与发光亮度（透明度）分开：浓度只改颜色本身的饱和与深浅。
+    // 颜色浓度：像调色盘横轴，0% 是这个颜色最不饱和的一端（接近灰白），
+    // 100% 是最饱和的一端（最绿/最浓）。浓度直接等于饱和度，色相和明度不变。
+    // 与发光亮度（发光强弱）分开。
     func concentrated(_ amount: Double) -> Color {
         let a = min(max(amount, 0), 1)
         var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
         UIColor(self).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-        let saturationScale = a <= 0.5 ? 0.15 + 1.7 * a : 1 + 1.6 * (a - 0.5)
-        let brightnessScale = 1.08 - 0.16 * a
         return Color(hue: Double(hue),
-                     saturation: min(1, Double(saturation) * saturationScale),
-                     brightness: min(1, Double(brightness) * brightnessScale),
+                     saturation: a,
+                     brightness: Double(brightness),
                      opacity: Double(alpha))
     }
 }
@@ -424,7 +423,7 @@ struct ChargerHeadView: View {
     @AppStorage("lab_glow") private var glow = true
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
-    @AppStorage("glow_concentration") private var glowConcentration = 0.5
+    @AppStorage("glow_concentration") private var glowConcentration = 0.9
     @State private var glowOn = false
     var body: some View {
         VStack(spacing: 10) {
@@ -432,8 +431,8 @@ struct ChargerHeadView: View {
                 if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                     Image(uiImage: ui).resizable().scaledToFit()
                         .frame(height: 258)
-                        .shadow(color: glow ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.3 + 0.7 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow ? 8 + min(max(glowRange, 0.01), 1) * 420 : 16, y: 10)
-                        .shadow(color: glow ? Theme.cyan.concentrated(glowConcentration).opacity(0.25 + 0.55 * min(max(glowBright, 0), 1)) : .clear, radius: glow ? 4 + min(max(glowRange, 0.01), 1) * 120 : 0)
+                        .shadow(color: glow && glowRange > 0 ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.85 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow && glowRange > 0 ? 2 + min(max(glowRange, 0), 1) * 160 : 16, y: 10)
+                        .shadow(color: glow && glowRange > 0 ? Theme.cyan.concentrated(glowConcentration).opacity(0.7 * min(max(glowBright, 0), 1)) : .clear, radius: glow && glowRange > 0 ? 1 + min(max(glowRange, 0), 1) * 48 : 0)
                         
                         .onAppear { glowOn = true }
                 }
@@ -545,6 +544,10 @@ struct DeviceView: View {
     @State private var ifacePort = 0
     @State private var ifaceMetric = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
+    @AppStorage("lab_glow") private var glow = true
+    @AppStorage("glow_range_pct") private var glowRange = 0.25
+    @AppStorage("glow_bright") private var glowBright = 0.75
+    @AppStorage("glow_concentration") private var glowConcentration = 0.9
 
     var body: some View {
         NavigationStack {
@@ -652,6 +655,22 @@ struct DeviceView: View {
             }
             .navigationDestination(item: $curveNavPort) { i in
                 PortCurveView(ble: ble, portId: i + 1)
+            }
+            // 发光范围蔓延层：从充电器轮廓向四周扩散，0% 不发光，
+            // 1% 只在充电器边缘一点，100% 扩散半径覆盖整个屏幕。
+            .background {
+                if glow && glowRange > 0 {
+                    RadialGradient(
+                        colors: [(ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan)
+                                    .concentrated(glowConcentration)
+                                    .opacity(0.55 * min(max(glowBright, 0), 1)),
+                                 .clear],
+                        center: UnitPoint(x: 0.5, y: 0.24),
+                        startRadius: 40,
+                        endRadius: 40 + min(max(glowRange, 0), 1) * 1050)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                }
             }
             .pageBackground()
             .onAppear {
