@@ -1050,24 +1050,35 @@ struct DeviceView: View {
                                 .frame(width: 190)
                                 .onChange(of: powerPort) { _, v in ifacePort = v + 1 }
                         }
-                        HStack(alignment: .top, spacing: 0) {
-                            ForEach(ble.ports) { p in
-                                VStack(spacing: 4) {
-                                    Text("C\(p.id)").font(.subheadline.weight(.bold))
-                                        .foregroundStyle(powerPort == p.id - 1 ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
-                                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                                        Text(p.watts > 0.05 ? "\(p.watts, specifier: "%.1f")" : "--")
-                                            .font(.system(size: 27, weight: .bold, design: .rounded).monospacedDigit())
-                                            .foregroundStyle(p.watts > 0.05 ? .primary : .secondary)
-                                        Text("W").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
-                                .onTapGesture { powerPort = p.id - 1; ifacePort = p.id }
+                        HStack(alignment: .center, spacing: 0) {
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
+                                Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
+                                    .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(w > 0.05 ? .primary : .secondary)
+                                Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                             }
+                            .padding(.leading, 38)
+                            Spacer()
+                            HStack(alignment: .center, spacing: 14) {
+                                ForEach(ble.ports) { p in
+                                    if p.id > 1 {
+                                        Rectangle().fill(Color.secondary.opacity(0.18))
+                                            .frame(width: 0.7, height: 26)
+                                    }
+                                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                                        Text(p.watts > 0.05 ? "\(Int(p.watts.rounded()))" : "--")
+                                            .font(.system(size: 23, weight: .semibold, design: .rounded).monospacedDigit())
+                                            .foregroundStyle(p.watts > 0.05 ? .primary : .secondary)
+                                        Text("W").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                                    }
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { powerPort = p.id - 1; ifacePort = p.id }
+                                }
+                            }
+                            .padding(.trailing, 2)
                         }
-                        .padding(.top, 12)
+                        .padding(.top, 10)
                     }
                     .lightCard()
                     VStack(alignment: .leading, spacing: 10) {
