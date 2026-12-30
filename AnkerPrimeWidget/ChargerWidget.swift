@@ -13,17 +13,17 @@ struct ChargerLiveActivity: Widget {
             HStack {
                 if context.state.showTemperature {
                     Label(context.isStale ? "--°" : tempText(context.state), systemImage: "thermometer.medium")
-                        .font(.title3.bold()).monospacedDigit()
+                        .font(.subheadline.bold()).monospacedDigit()
                         .foregroundStyle(tempColor(context.state))
                 }
                 Spacer()
                 if context.state.showWatts {
                     Label(context.isStale ? "-- W" : String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
-                        .font(.title3.bold()).monospacedDigit()
+                        .font(.subheadline.bold()).monospacedDigit()
                         .foregroundStyle(Color.green)
                 }
             }
-            .padding()
+            .padding(.horizontal, 16).padding(.vertical, 8)
             .activityBackgroundTint(.black.opacity(0.85))
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
