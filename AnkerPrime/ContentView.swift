@@ -880,6 +880,26 @@ struct ChargingRingWidget: View {
                     .shadow(color: Color(red: 0.20, green: 0.82, blue: 0.38).opacity(charging ? 0.35 : 0.10),
                             radius: 12)
                     .animation(.easeInOut(duration: 0.8), value: level)
+                // 绿色智能流光：多色绿渐变沿环旋转 + 模糊光晕（仿 IntelligenceGlow，换绿配色）
+                if charging {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                        let t = tl.date.timeIntervalSinceReferenceDate
+                        let grad = AngularGradient(
+                            colors: [Color(red: 0.15, green: 0.95, blue: 0.45),
+                                     Color(red: 0.55, green: 1.00, blue: 0.35),
+                                     Color(red: 0.05, green: 0.80, blue: 0.55),
+                                     Color(red: 0.75, green: 1.00, blue: 0.55),
+                                     Color(red: 0.15, green: 0.95, blue: 0.45)],
+                            center: .center,
+                            startAngle: .degrees(t * 40), endAngle: .degrees(t * 40 + 360))
+                        ZStack {
+                            Circle().stroke(grad, lineWidth: 14).blur(radius: 16).opacity(0.55)
+                            Circle().stroke(grad, lineWidth: 7).blur(radius: 6).opacity(0.75)
+                        }
+                    }
+                    .frame(width: 212, height: 212)
+                    .allowsHitTesting(false)
+                }
                 // 充电粒子：绿色光点沿环外侧缓缓上浮飘散
                 if charging {
                     TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
