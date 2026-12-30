@@ -53,15 +53,20 @@ struct LabFeaturesView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     row("充电动画", "插线时首页充电头发光呼吸", $glow)
-                    HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0.01...1); Text("\(Int(glowRange * 100))%").monospacedDigit() }
-                    HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0.1...1); Text("\(Int(glowBright * 100))%").monospacedDigit() }
-                    HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
+                    HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0...1, step: 0.1); Text("\(Int(glowRange * 100))%").monospacedDigit() }
+                    HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0.1...1, step: 0.1); Text("\(Int(glowBright * 100))%").monospacedDigit() }
+                    HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1, step: 0.1); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
                 }.officialCard()
             }.padding(16)
         }
         .pageBackground()
         .navigationTitle("实验功能")
-        .onAppear { records = LabStore.records }
+        .onAppear {
+            records = LabStore.records
+            glowRange = (glowRange * 10).rounded() / 10
+            glowBright = (glowBright * 10).rounded() / 10
+            glowConcentration = (glowConcentration * 10).rounded() / 10
+        }
         .onChange(of: fullNotify) { _, on in if on { LabStore.requestNotify() } }
     }
 
