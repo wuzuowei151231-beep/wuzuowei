@@ -563,10 +563,10 @@ struct SelectedGlass: ViewModifier {
     func body(content: Content) -> some View {
         content
             .glassEffect(.clear.interactive(), in: Capsule())
-            // 选中时玻璃外围一圈极细主题色环，准确表示正在应用这个功能区
+            // 选中时贴着玻璃外围一圈极细黑环，准确表示正在应用这个功能区
             .overlay {
                 if selected {
-                    Capsule().stroke(Theme.cyan, lineWidth: 1).padding(-3)
+                    Capsule().stroke(Color.black.opacity(0.75), lineWidth: 1).padding(-1)
                 }
             }
             .animation(.easeInOut(duration: 0.18), value: selected)
