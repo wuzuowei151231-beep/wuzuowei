@@ -94,6 +94,7 @@ final class BLEManager: NSObject, ObservableObject {
     private var authMethod: UInt8 = 0x44
     private var encryptionMethod: UInt8 = 0x02
     private var pollTimer: Timer?
+    private var lastTelemetryAt = Date.distantPast
     private var pollSuspendedUntil: Date = .distantPast
     private var ackStatus: [UInt16: UInt8] = [:]
     private var ackTime: [UInt16: Date] = [:]
@@ -359,10 +360,16 @@ final class BLEManager: NSObject, ObservableObject {
     private func startPolling() {
         pollTimer?.invalidate()
         pollTick = 0
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.connected, Date() >= self.pollSuspendedUntil else { return }
                 self.pollTick += 1
+                // 看门狗：超过 3.5 秒没收到功率帧，旧数字立即归零，不锁定
+                if Date().timeIntervalSince(self.lastTelemetryAt) > 3.5, self.totalWatts > 0 {
+                    for i in self.ports.indices { self.ports[i].watts = 0; self.ports[i].amps = 0 }
+                    self.totalWatts = 0
+                    self.updateLiveActivity(total: 0)
+                }
                 self.send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data()))
                 // 每 6 秒重发 bindSuccess，维持充电头屏幕的已连接状态
                 if self.pollTick % 3 == 0 { self.sendBindProbe() }
@@ -908,8 +915,13 @@ final class BLEManager: NSObject, ObservableObject {
     private func parseTelemetry(cmd: UInt16, tlvs: [UInt8: Data]) {
         // 每口实时结构体 A5/A6/A7（typed bytes）: [状态, mV LE16, mA LE16, cW LE16]
         // 布局据 Charker 开源实现 decodePort；功率优先 V×A（cW 在澎湃秒充时是协商额定值）
+        if tlvs[0xA5] != nil { lastTelemetryAt = Date() }
         for (i, tag) in [UInt8(0xA5), 0xA6, 0xA7].enumerated() {
-            guard let b = unwrapBytes(tlvs[tag]), b.count >= 7 else { continue }
+            // 状态帧里没带的口视为无输出，立即归零（拔线后设备常直接不报该口）
+            guard let b = unwrapBytes(tlvs[tag]), b.count >= 7 else {
+                if tlvs[0xA5] != nil { ports[i].watts = 0; ports[i].amps = 0 }
+                continue
+            }
             let volts = Double(UInt16(b[1]) | UInt16(b[2]) << 8) / 1000
             let amps = Double(UInt16(b[3]) | UInt16(b[4]) << 8) / 1000
             let centiW = Double(UInt16(b[5]) | UInt16(b[6]) << 8) / 100
