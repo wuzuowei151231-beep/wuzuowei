@@ -1269,17 +1269,17 @@ struct SettingsView: View {
 
                     SectionTitle(text: "显示")
                     settingsGroup {
+                        settingsRow("屏保", icon: "photo", value: ble.screensaverEnabled ? "已开启" : "已关闭") {
+                            ScreensaverSettingsView(ble: ble, account: account)
+                        }
+                        Divider()
+                        settingsRow("动画", icon: "sparkles", value: "") { LabFeaturesView(ble: ble) }
+                        Divider()
                         settingsRow("屏幕亮度", icon: "sun.max", value: "\(Int(ble.brightness))%") { BrightnessView(ble: ble) }
                         Divider()
                         settingsRow("自动锁屏", icon: "lock", value: screenOffText) { ScreenOffView(ble: ble) }
                         Divider()
                         settingsRow("屏幕旋转", icon: "rotate.right", value: directionText) { RotationView(ble: ble) }
-                        Divider()
-                        settingsRow("屏保设置", icon: "photo", value: ble.screensaverEnabled ? "已开启" : "已关闭") {
-                            ScreensaverSettingsView(ble: ble, account: account)
-                        }
-                        Divider()
-                        settingsRow("动画设置", icon: "sparkles", value: "") { LabFeaturesView(ble: ble) }
                     }
 
                     SectionTitle(text: "自定义")
