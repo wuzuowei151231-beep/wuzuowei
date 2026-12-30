@@ -1056,7 +1056,7 @@ struct DeviceView: View {
                                 Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
                                     .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
-                                Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+                                Text("W").font(.title3.weight(.semibold)).foregroundStyle(w > 0.05 ? .primary : .secondary)
                             }
                             .padding(.leading, 38)
                             Spacer()
