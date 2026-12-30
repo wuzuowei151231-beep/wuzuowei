@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import Charts
 import Combine
 
 // MARK: - 实验功能：MiniWatts「发热」页 1:1 复刻
@@ -842,23 +841,23 @@ nonisolated enum ExpMWTheme {
 }
 
 extension View {
-    /// 卡片标题的小号大写标签。
+    /// 卡片/分区标题：与设置页行标题同字号（.body 17pt），App 默认字体。
     func expCaption() -> some View {
-        font(.system(size: 11, weight: .semibold, design: .rounded))
-            .textCase(.uppercase)
-            .tracking(0.9)
-            .foregroundStyle(Color.expMuted)
+        font(.body.weight(.medium))
+            .foregroundStyle(.primary)
     }
 
     /// 大号等宽数字读数，每秒刷新不抖动、不滚动。
     func expReadout(size: CGFloat, weight: Font.Weight = .semibold) -> some View {
-        font(.system(size: size, weight: weight, design: .rounded))
+        font(.system(size: size, weight: weight))
             .monospacedDigit()
             .contentTransition(.identity)
     }
 
-    func expMono(size: CGFloat = 13, weight: Font.Weight = .regular) -> some View {
-        font(.system(size: size, weight: weight, design: .monospaced))
+    /// 次要数字/标注：App 默认字体，仅保留等宽数字防跳动。
+    func expMono(size: CGFloat = 15, weight: Font.Weight = .regular) -> some View {
+        font(.system(size: size, weight: weight))
+            .monospacedDigit()
     }
 }
 
@@ -928,7 +927,7 @@ struct ExpPanel<Content: View>: View {
                 HStack(spacing: 6) {
                     if let systemImage {
                         Image(systemName: systemImage)
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.subheadline)
                             .foregroundStyle(Color.expMuted)
                     }
                     if let title {
@@ -937,23 +936,14 @@ struct ExpPanel<Content: View>: View {
                     Spacer(minLength: 8)
                     if let trailing {
                         trailing
-                            .expMono(size: 11)
+                            .expMono(size: 15)
                             .foregroundStyle(Color.expMuted)
                     }
                 }
             }
             content()
         }
-        .padding(ExpMWTheme.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
-                .fill(Color.expCard)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
-                .strokeBorder(Color.expCardStroke, lineWidth: 1)
-        )
+        .officialCard()
     }
 }
 
@@ -964,20 +954,20 @@ struct ExpMetric: View {
     var unit: String?
     var tint: Color = .primary
     var footnote: Text?
-    var size: CGFloat = 24
+    var size: CGFloat = 20
 
     private var isPlaceholder: Bool { value == "—" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(caption).expCaption()
+            Text(caption).font(.subheadline).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
                     .expReadout(size: isPlaceholder ? size * 0.7 : size)
                     .foregroundStyle(isPlaceholder ? Color.expMuted.opacity(0.55) : tint)
                 if let unit {
                     Text(unit)
-                        .font(.system(size: size * 0.48, weight: .medium, design: .rounded))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Color.expMuted)
                 }
             }
@@ -1006,18 +996,18 @@ struct ExpBarRow: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 1) {
                     title
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body)
                         .lineLimit(1)
                     if let subtitle {
                         subtitle
-                            .expMono(size: 10)
+                            .expMono(size: 12)
                             .foregroundStyle(Color.expMuted)
                             .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)
                 Text(detail)
-                    .expReadout(size: 14, weight: .semibold)
+                    .expReadout(size: 17, weight: .semibold)
                     .foregroundStyle(tint)
             }
             GeometryReader { geometry in
@@ -1042,10 +1032,10 @@ struct ExpEmptyNote: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.subheadline)
                 .foregroundStyle(Color.expMuted)
             Text(text)
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(Color.expMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -1197,54 +1187,58 @@ struct ExpTemperatureScale: View {
     }
 }
 
-// MARK: - 最高温趋势图（移植自 MiniWatts LiveTemperatureChart）
+// MARK: - 最高温趋势图（画法与首页充电功率曲线 SingleSeriesChart 一致）
 
 struct ExpLiveTemperatureChart: View {
     let samples: [ExpLiveSample]
     var unit: ExpTemperatureUnit = .celsius
-    var height: CGFloat = 110
+    var height: CGFloat = 180
 
-    private var points: [ExpLiveSample] {
-        samples.filter { ($0.hottestTemperature ?? .nan).isFinite }
+    private var values: [Double] {
+        samples.compactMap { $0.hottestTemperature }
+            .filter { $0.isFinite }
+            .map { unit.value(fromCelsius: $0) }
     }
 
-    private var domain: ClosedRange<Double> {
-        let values = points.compactMap { $0.hottestTemperature }.map { unit.value(fromCelsius: $0) }
-        guard let low = values.min(), let high = values.max(), low.isFinite, high.isFinite else {
-            return unit.value(fromCelsius: 20)...unit.value(fromCelsius: 50)
-        }
-        let padding = max((high - low) * 0.3, 1.5)
-        return (low - padding)...(high + padding)
+    /// 动态量程分档：峰值决定档位，与首页曲线同一逻辑。
+    private var maxValue: Double {
+        let tiers: [Double] = unit == .celsius ? [40, 50, 60, 70, 80, 100]
+                                               : [100, 120, 140, 160, 180, 212]
+        let peak = values.max() ?? 0
+        return tiers.first { peak <= $0 * 0.92 } ?? tiers.last!
     }
 
     var body: some View {
-        Chart(points) { sample in
-            AreaMark(x: .value("Time", sample.date),
-                     y: .value("Temperature", unit.value(fromCelsius: sample.hottestTemperature ?? 0)))
-                .foregroundStyle(LinearGradient(colors: [Color.expLoss.opacity(0.35), Color.expLoss.opacity(0.02)],
-                                                startPoint: .top,
-                                                endPoint: .bottom))
-                .interpolationMethod(.monotone)
-            LineMark(x: .value("Time", sample.date),
-                     y: .value("Temperature", unit.value(fromCelsius: sample.hottestTemperature ?? 0)))
-                .foregroundStyle(Color.expLoss)
-                .lineStyle(StrokeStyle(lineWidth: 2))
-                .interpolationMethod(.monotone)
-        }
-        .chartYScale(domain: domain)
-        .chartXAxis(.hidden)
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
-                AxisGridLine().foregroundStyle(Color.expGrid)
-                AxisValueLabel {
-                    if let degrees = value.as(Double.self) {
-                        Text(verbatim: String(format: "%.0f°", degrees)).expMono(size: 9).foregroundStyle(Color.expMuted)
-                    }
-                }
+        let color = Color.expLoss
+        let clamped = values.map { min(max($0, 0), maxValue) }
+        Canvas { ctx, size in
+            let grid = Color.gray.opacity(0.25)
+            for i in 0...24 {
+                let x = size.width * CGFloat(i) / 24
+                ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: size.height)) }, with: .color(grid), lineWidth: 0.7)
             }
+            for i in 0...10 {
+                let y = size.height * CGFloat(i) / 10
+                ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) }, with: .color(grid), lineWidth: 0.7)
+            }
+            for i in 0...4 {
+                let v = maxValue * Double(i) / 4
+                let y = size.height * (1 - CGFloat(i) / 4)
+                ctx.draw(Text("\(Int(v)) \(unit.symbol)").font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: size.width - 24, y: y - 6))
+            }
+            guard clamped.count > 1 else { return }
+            var line = Path(); var area = Path()
+            for (i, v) in clamped.enumerated() {
+                let x = size.width * CGFloat(i) / CGFloat(clamped.count - 1)
+                let y = size.height * (1 - CGFloat(v / maxValue))
+                if i == 0 { line.move(to: CGPoint(x: x, y: y)); area.move(to: CGPoint(x: x, y: size.height)); area.addLine(to: CGPoint(x: x, y: y)) }
+                else { line.addLine(to: CGPoint(x: x, y: y)); area.addLine(to: CGPoint(x: x, y: y)) }
+            }
+            area.addLine(to: CGPoint(x: size.width, y: size.height)); area.closeSubpath()
+            ctx.fill(area, with: .color(color.opacity(0.10)))
+            ctx.stroke(line, with: .color(color), lineWidth: 2.2)
         }
         .frame(height: height)
-        .clipped()
     }
 }
 
@@ -1320,15 +1314,15 @@ struct ExperimentalView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 12) {
                     Image(systemName: monitor.thermalState.expSymbol)
-                        .font(.system(size: 26, weight: .semibold))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(stateTint)
                         .frame(width: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(monitor.thermalState.expTitle)
-                            .expReadout(size: 24)
+                            .expReadout(size: 20, weight: .bold)
                             .foregroundStyle(stateTint)
                         Text(monitor.thermalState.expChargingEffect)
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundStyle(Color.expMuted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1336,7 +1330,7 @@ struct ExperimentalView: View {
                 severityMeter
                 if snapshot.externalConnected, monitor.thermalState.expIsThrottling {
                     Text("当前充电功率低于适配器额定值是正常的：系统热压力可能正在限制电流。")
-                        .font(.caption2)
+                        .font(.footnote)
                         .foregroundStyle(Color.expDanger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1368,7 +1362,7 @@ struct ExperimentalView: View {
                 ForEach([ProcessInfo.ThermalState.nominal, .fair, .serious, .critical],
                         id: \.rawValue) { state in
                     Text(state.expTitle)
-                        .font(.system(size: 9, weight: .medium))
+                        .font(.caption)
                         .foregroundStyle(state == monitor.thermalState ? stateTint : Color.expMuted)
                         .frame(maxWidth: .infinity)
                 }
@@ -1395,17 +1389,17 @@ struct ExperimentalView: View {
                                   value: unit.number(hottest.value),
                                   unit: unit.symbol,
                                   tint: .expTemperature(hottest.value),
-                                  size: 22)
+                                  size: 20)
                         ExpMetric(caption: "电池",
                                   value: snapshot.batteryTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
                                   tint: snapshot.batteryTemperature.map { Color.expTemperature($0) } ?? .primary,
-                                  size: 22)
+                                  size: 20)
                         ExpMetric(caption: "充电芯片",
                                   value: snapshot.chargerTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
                                   tint: snapshot.chargerTemperature.map { Color.expTemperature($0) } ?? .primary,
-                                  size: 22)
+                                  size: 20)
                     }
                 }
             }
@@ -1424,7 +1418,7 @@ struct ExperimentalView: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(snapshot.temperatureWarnings, id: \.self) { warning in
                     Text(verbatim: warning)
-                        .expMono(size: 11)
+                        .expMono(size: 13)
                         .foregroundStyle(Color.expMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1482,13 +1476,13 @@ struct ExperimentalView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
                     Image(systemName: group.zone.symbol)
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.subheadline)
                         .foregroundStyle(Color.expMuted)
                     Text(group.zone.title).expCaption()
                     Spacer(minLength: 8)
                     if let representative = group.representative {
                         Text(verbatim: unit.reading(representative))
-                            .expMono(size: 11)
+                            .expMono(size: 15)
                             .foregroundStyle(Color.expMuted)
                     }
                 }
@@ -1502,9 +1496,9 @@ struct ExperimentalView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text(expandedZones.contains(group.zone) ? "收起" : "展示更多（还有 \(group.readings.count - 2) 个）")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.subheadline)
                             Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.caption.weight(.semibold))
                                 .rotationEffect(.degrees(expandedZones.contains(group.zone) ? 180 : 0))
                         }
                         .foregroundStyle(Color.expAccent)
@@ -1515,16 +1509,7 @@ struct ExperimentalView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(ExpMWTheme.cardPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
-                    .fill(Color.expCard)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: ExpMWTheme.cardRadius, style: .continuous)
-                    .strokeBorder(Color.expCardStroke, lineWidth: 1)
-            )
+            .officialCard()
         } else {
             ExpPanel(group.zone.title, systemImage: group.zone.symbol,
                      trailing: group.representative.map { Text(verbatim: unit.reading($0)) }) {
