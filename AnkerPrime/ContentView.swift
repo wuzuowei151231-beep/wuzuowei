@@ -594,9 +594,13 @@ struct DeviceView: View {
                     ChargerHeadView(ble: ble)
                     // 端口横排：四列中心等距，首尾贴边，下方数字与胶囊同中心
                     GeometryReader { geo in
+                        // 四个胶囊之间的空隙等宽：总宽减胶囊总宽(76+58*3)再三等分
+                        let gap: CGFloat = (geo.size.width - 250) / 3
                         let first: CGFloat = 38
-                        let last: CGFloat = geo.size.width - 29
-                        let step: CGFloat = (last - first) / 3
+                        let centers: [CGFloat] = [first,
+                                                  76 + gap + 29,
+                                                  76 + gap + 58 + gap + 29,
+                                                  geo.size.width - 29]
                         ZStack(alignment: .topLeading) {
                             VStack(spacing: 10) {
                                 HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
@@ -623,7 +627,7 @@ struct DeviceView: View {
                                         .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 .frame(width: 84)
-                                .position(x: first + step * CGFloat(p.id), y: 43)
+                                .position(x: centers[p.id], y: 43)
                                 .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
                             }
                         }
