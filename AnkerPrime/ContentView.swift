@@ -1134,6 +1134,36 @@ struct LoginCardView: View {
 }
 
 // MARK: - 设置（分组整理：连接与账号 / 显示 / 功能）
+// MARK: - 关于（引用与致谢）
+struct AboutView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("安克 Prime").font(.title3.bold())
+                    Text("个人开发的非官方应用，用于连接 160W Prime Charger 查看端口功率、协议与设备温度。与 Anker 官方无关。")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }.officialCard()
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("引用与致谢").font(.headline)
+                    Text("温度页的传感器读取、温度状态与温度示意图参考并移植自开源项目 MiniWatts（作者 ResistanceTo），遵循 Apache License 2.0。")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Link("MiniWatts · github.com/ResistanceTo/MiniWatts",
+                         destination: URL(string: "https://github.com/ResistanceTo/MiniWatts")!)
+                        .font(.subheadline)
+                    Link("Apache License 2.0",
+                         destination: URL(string: "https://www.apache.org/licenses/LICENSE-2.0")!)
+                        .font(.subheadline)
+                }.officialCard()
+            }
+            .padding(16)
+        }
+        .pageBackground()
+        .navigationTitle("关于")
+    }
+}
+
 struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
@@ -1235,6 +1265,8 @@ struct SettingsView: View {
                         Divider()
                         settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
                         Divider()
+                        settingsRow("动画设置", icon: "sparkles", value: "") { LabFeaturesView(ble: ble) }
+                        Divider()
                         settingsRow("自定义背景", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "自定义背景") }
                     }
 
@@ -1248,9 +1280,9 @@ struct SettingsView: View {
                         Divider()
                         settingsRow("协议管理", icon: "bolt.horizontal", value: "") { ProtocolView(ble: ble, account: account) }
                     }
-                    SectionTitle(text: "实验功能")
+                    SectionTitle(text: "关于")
                     settingsGroup {
-                        settingsRow("实验功能", icon: "flask", value: "") { LabFeaturesView(ble: ble) }
+                        settingsRow("关于", icon: "info.circle", value: "") { AboutView() }
                     }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)

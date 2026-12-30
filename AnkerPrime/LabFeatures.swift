@@ -60,7 +60,7 @@ struct LabFeaturesView: View {
             }.padding(16)
         }
         .pageBackground()
-        .navigationTitle("实验功能")
+        .navigationTitle("动画设置")
         .onAppear {
             records = LabStore.records
             glowRange = (glowRange * 100).rounded() / 100
