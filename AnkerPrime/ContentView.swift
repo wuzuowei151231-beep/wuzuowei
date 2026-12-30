@@ -553,8 +553,7 @@ struct ChargerHeadView: View {
                     Image(systemName: "arrow.up").font(.caption.bold())
                     Text("输出").font(.caption.bold())
                 }.foregroundStyle(Color(red: 0.20, green: 0.78, blue: 0.35))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Color.gray.opacity(0.12), in: Capsule())
+                    .padding(.vertical, 8)
                 }
                 Spacer()
                 if ble.connected {
@@ -696,10 +695,11 @@ struct DeviceView: View {
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
                                         .font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                        .frame(width: 58).padding(.vertical, 3)
+                                        // 充电小绿条和 C1/C2/C3 字体本身一样宽
+                                        .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(height: 4).offset(y: 2) }
+                                        .padding(.horizontal, 19).padding(.vertical, 3)
                                         .background(Color.gray.opacity(0.18), in: Capsule())
                                         .modifier(SelectedGlass(selected: ifacePort == p.id))
-                                        .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(width: 34, height: 4).offset(y: -1) }
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
                                         .font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
