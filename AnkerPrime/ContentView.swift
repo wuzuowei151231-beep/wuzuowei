@@ -1080,7 +1080,7 @@ struct LoginCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("安克账号").font(.title3.bold())
+                Text("我的账号").font(.title3.bold())
                 Spacer()
                 Button { onClose() } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -1090,7 +1090,7 @@ struct LoginCardView: View {
             Text(account.loggedIn ? "已登录 · 区域 CN" : "未登录（匿名只读）")
                 .font(.subheadline).foregroundStyle(.secondary)
             if !account.loggedIn {
-                TextField("手机号（安克账号）", text: $account.phone)
+                TextField("手机号（我的账号）", text: $account.phone)
                     .keyboardType(.phonePad).textContentType(.telephoneNumber)
                     .padding(12).background(Color(.secondarySystemGroupedBackground).opacity(0.7),
                                             in: RoundedRectangle(cornerRadius: 12))
@@ -1187,7 +1187,7 @@ struct SettingsView: View {
                         NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "person.crop.circle").font(.subheadline).foregroundStyle(Theme.cyan).frame(width: 32, height: 32)
-                                Text("安克账号").font(.body).foregroundStyle(.primary)
+                                Text("我的账号").font(.body).foregroundStyle(.primary)
                                 Spacer()
                                 Text(account.loggedIn ? "已登录" : "未登录").foregroundStyle(.secondary)
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
@@ -1970,9 +1970,9 @@ struct LoginView: View {
             Text(account.loggedIn ? "已登录 · 区域 CN" : "未登录（匿名只读）").officialCard()
             if !account.loggedIn {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("登录 安克账号（仅短信验证码，凭据只保存在本机）。登录后恢复真实身份、长连接与写入能力。")
+                    Text("登录 我的账号（仅短信验证码，凭据只保存在本机）。登录后恢复真实身份、长连接与写入能力。")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    TextField("手机号（安克账号）", text: $account.phone)
+                    TextField("手机号（我的账号）", text: $account.phone)
                         .keyboardType(.phonePad).textContentType(.telephoneNumber)
                         .padding(10).background(Color(.secondarySystemGroupedBackground).opacity(0.6),
                                                 in: RoundedRectangle(cornerRadius: 10))
