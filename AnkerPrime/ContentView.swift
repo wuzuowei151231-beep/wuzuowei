@@ -797,6 +797,7 @@ struct SelectedGlass: ViewModifier {
 struct ChargingRingWidget: View {
     @ObservedObject var ble: BLEManager
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var level: Double = -1          // 0...1，-1 未知
     @State private var state: UIDevice.BatteryState = .unknown
     @State private var samples: [(Date, Double)] = []
@@ -880,49 +881,37 @@ struct ChargingRingWidget: View {
                     .shadow(color: Color(red: 0.20, green: 0.82, blue: 0.38).opacity(charging ? 0.35 : 0.10),
                             radius: 12)
                     .animation(.easeInOut(duration: 0.8), value: level)
-                // 绿色智能流光：多色绿渐变沿环旋转 + 模糊光晕（仿 IntelligenceGlow，换绿配色）
-                if charging {
+                // 精致微光：柔和呼吸光晕 + 末端少量粒子沿环流动（参考图复刻）
+                if charging && !reduceMotion {
                     TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
                         let t = tl.date.timeIntervalSinceReferenceDate
-                        let grad = AngularGradient(
-                            colors: [Color(red: 0.15, green: 0.95, blue: 0.45),
-                                     Color(red: 0.55, green: 1.00, blue: 0.35),
-                                     Color(red: 0.05, green: 0.80, blue: 0.55),
-                                     Color(red: 0.75, green: 1.00, blue: 0.55),
-                                     Color(red: 0.15, green: 0.95, blue: 0.45)],
-                            center: .center,
-                            startAngle: .degrees(t * 40), endAngle: .degrees(t * 40 + 360))
+                        let breath = 0.5 + 0.5 * sin(t * 2 * Double.pi / 3.6)
                         ZStack {
-                            Circle().stroke(grad, lineWidth: 14).blur(radius: 16).opacity(0.55)
-                            Circle().stroke(grad, lineWidth: 7).blur(radius: 6).opacity(0.75)
+                            Circle().stroke(Color(red: 0.35, green: 0.92, blue: 0.55), lineWidth: 16)
+                                .blur(radius: 18).opacity(0.10 + breath * 0.10)
+                            Circle().stroke(Color(red: 0.45, green: 0.95, blue: 0.60), lineWidth: 6)
+                                .blur(radius: 7).opacity(0.14 + breath * 0.12)
+                            Canvas { ctx, size in
+                                let cx = size.width / 2, cy = size.height / 2
+                                let r = size.width / 2
+                                let endAngle = (max(0, level) * 360 - 90) * Double.pi / 180
+                                for i in 0..<5 {
+                                    let cycle = 2.8 + Double(i) * 0.55
+                                    let phase = (t / cycle + Double(i) * 0.23).truncatingRemainder(dividingBy: 1)
+                                    let ang = endAngle - 0.55 + phase * 0.85
+                                    let rad = r + CGFloat(sin(Double(i) * 2.1)) * 7
+                                    let x = cx + CGFloat(cos(ang)) * rad
+                                    let y = cy + CGFloat(sin(ang)) * rad
+                                    let alpha = sin(phase * Double.pi) * 0.55
+                                    let pr = 1.1 + Double(i % 3) * 0.7
+                                    ctx.fill(Path(ellipseIn: CGRect(x: x - pr, y: y - pr, width: pr * 2, height: pr * 2)),
+                                             with: .color(Color(red: 0.30, green: 0.90, blue: 0.50).opacity(alpha)))
+                                }
+                            }
+                            .frame(width: 196, height: 196)
                         }
                     }
                     .frame(width: 212, height: 212)
-                    .allowsHitTesting(false)
-                }
-                // 充电粒子：绿色光点沿环外侧缓缓上浮飘散
-                if charging {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
-                        Canvas { ctx, size in
-                            let t = tl.date.timeIntervalSinceReferenceDate
-                            let cx = size.width / 2, cy = size.height / 2
-                            for i in 0..<28 {
-                                let seed = Double(i) * 2.399963 // 黄金角分布
-                                let cycle = 3.2 + Double(i % 5) * 0.7
-                                let phase = (t / cycle + Double(i) * 0.37).truncatingRemainder(dividingBy: 1)
-                                let ang = seed + t * 0.12 + phase * 0.6
-                                let rad = size.width / 2 + 4 + phase * 26
-                                let x = cx + CGFloat(cos(ang)) * rad
-                                let y = cy + CGFloat(sin(ang)) * rad - CGFloat(phase) * 14
-                                let alpha = sin(phase * Double.pi) * 0.75
-                                let r = 1.2 + Double(i % 3)
-                                let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
-                                ctx.fill(Path(ellipseIn: rect),
-                                         with: .color(Color(red: 0.25, green: 0.85, blue: 0.40).opacity(alpha)))
-                            }
-                        }
-                    }
-                    .frame(width: 248, height: 248)
                     .allowsHitTesting(false)
                 }
                 // 末端白色进度指示点
