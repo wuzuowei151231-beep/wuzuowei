@@ -770,6 +770,106 @@ struct SelectedGlass: ViewModifier {
     }
 }
 
+
+// MARK: - 环形充电监测组件（参考 PETL Circular Charging Dashboard）
+// 电量/状态走 iOS 原生 UIDevice，速度与充满时间由持续采样估算并标注估算；
+// 充电器输出功率用现有蓝牙数据，不等同于手机实际吸收功率。拿不到的数据显示 –。
+struct ChargingRingWidget: View {
+    @ObservedObject var ble: BLEManager
+    @Environment(\.colorScheme) private var scheme
+    @State private var level: Double = -1          // 0...1，-1 未知
+    @State private var state: UIDevice.BatteryState = .unknown
+    @State private var samples: [(Date, Double)] = []
+    private let timer = Timer.publish(every: 10, on: .main, in: .common).autoconnect()
+
+    private var percent: Double? { level >= 0 ? level * 100 : nil }
+    private var charging: Bool { state == .charging || state == .full }
+    // 近期速度 %/min：用采样窗口首尾差，样本不足或无增长返回 nil
+    private var speedPerMin: Double? {
+        guard charging, samples.count >= 2, let first = samples.first, let last = samples.last else { return nil }
+        let minutes = last.0.timeIntervalSince(first.0) / 60
+        guard minutes >= 0.5 else { return nil }
+        let v = (last.1 - first.1) * 100 / minutes
+        return v > 0.01 ? v : nil
+    }
+    private var etaMinutes: Int? {
+        guard let pct = percent, let speed = speedPerMin, pct < 100 else { return nil }
+        return Int(((100 - pct) / speed).rounded())
+    }
+    private var statusText: String {
+        switch state {
+        case .charging: return "充电中"
+        case .full: return "已充满"
+        case .unplugged: return "未充电"
+        default: return "–"
+        }
+    }
+    private func sample() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        level = Double(UIDevice.current.batteryLevel)
+        state = UIDevice.current.batteryState
+        if level >= 0 {
+            samples.append((Date(), level))
+            samples.removeAll { Date().timeIntervalSince($0.0) > 1800 }
+        }
+    }
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Circle().fill(charging ? Theme.cyan : Color.secondary).frame(width: 7, height: 7)
+                Text(statusText).font(.subheadline.weight(.semibold))
+                Text(ble.totalWatts > 0.05 ? "· 充电器输出 \(ble.totalWatts, specifier: "%.1f") W" : "· 充电器输出 – W")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            ZStack {
+                Circle().stroke(Color.secondary.opacity(0.15), lineWidth: 14)
+                Circle()
+                    .trim(from: 0, to: max(0.001, min(1, level >= 0 ? level : 0)))
+                    .stroke(LinearGradient(colors: [Color(red: 0.35, green: 0.90, blue: 0.45),
+                                                   Color(red: 0.10, green: 0.70, blue: 0.32)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .shadow(color: Color(red: 0.20, green: 0.80, blue: 0.38).opacity(charging ? 0.45 : 0.15),
+                            radius: 10)
+                    .animation(.easeInOut(duration: 0.8), value: level)
+                VStack(spacing: 2) {
+                    if state == .full {
+                        Text("已充满").font(.system(size: 30, weight: .bold, design: .rounded))
+                    } else if let eta = etaMinutes {
+                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                            Text("\(eta)").font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit())
+                            Text("min").font(.headline).foregroundStyle(.secondary)
+                        }
+                        Text("预计充满（估算）").font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Text("– min").font(.system(size: 38, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+                        Text(charging ? "正在估算充满时间" : "预计充满（估算）")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .frame(width: 158, height: 158)
+            HStack(spacing: 14) {
+                Text(percent.map { "\(Int($0.rounded()))%" } ?? "–%")
+                    .font(.title3.weight(.bold).monospacedDigit())
+                Text(speedPerMin.map { String(format: "+%.1f%%/min", $0) } ?? "–%/min")
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(scheme == .dark ? Color(white: 0.14).opacity(0.55) : Color.white.opacity(0.55))
+        )
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .glassEffect(.clear.interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onAppear { sample() }
+        .onReceive(timer) { _ in sample() }
+    }
+}
+
 // MARK: - 设备首页
 struct DeviceView: View {
     @ObservedObject var ble: BLEManager
@@ -779,6 +879,7 @@ struct DeviceView: View {
     @State private var ifacePort = 0
     @State private var ifaceMetric = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
+    @AppStorage("home_show_ring_widget") private var showRingWidget = false
     @AppStorage("lab_glow") private var glow = true
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
@@ -790,7 +891,11 @@ struct DeviceView: View {
             ScrollView {
                 VStack(spacing: 10) {
                     ScrollingPageHeader(title: "160W Prime Charger", fontSize: 24)
-                    ChargerHeadView(ble: ble)
+                    if showRingWidget {
+                        ChargingRingWidget(ble: ble)
+                    } else {
+                        ChargerHeadView(ble: ble)
+                    }
                     // 功率区：总功率为视觉核心，三口等分列 + 细分隔线
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .center) {
@@ -1440,6 +1545,7 @@ struct SettingsView: View {
     @AppStorage("bg_use_wallpaper") private var useWallpaper = true
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
+    @AppStorage("home_show_ring_widget") private var showRingWidget = false
     @AppStorage("screen_off_level") private var screenOffLevel = 0
     @AppStorage("screen_direction") private var direction = 1
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
@@ -1595,6 +1701,19 @@ struct SettingsView: View {
                         settingsRow("自动锁屏", icon: "lock", color: .gray, value: screenOffText) { ScreenOffView(ble: ble) }
                         Divider().padding(.leading, 44)
                         settingsRow("屏幕旋转", icon: "rotate.right", color: .blue, value: directionText) { RotationView(ble: ble) }
+                    }
+                    settingsGroup {
+                        HStack(spacing: 12) {
+                            Image(systemName: "circle.dotted.circle").font(.body)
+                                .foregroundStyle(.white).frame(width: 30, height: 30)
+                                .background(Color.green, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("首页环形充电组件").font(.body)
+                                Text("开启后替代首页充电头图片").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: $showRingWidget).labelsHidden()
+                        }.padding(.vertical, 8)
                     }
                     settingsGroup {
                         settingsRow("主题颜色", icon: "paintpalette", color: .pink, value: "") { LabView(ble: ble, section: "主题颜色") }
