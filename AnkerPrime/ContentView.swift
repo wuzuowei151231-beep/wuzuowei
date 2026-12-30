@@ -1470,9 +1470,9 @@ struct ProtocolView: View {
                     ble.saveProtocolToAllPorts(port: port)
                     account.saveProtocolMasks(serial: ble.chargerSerial, masks: ble.draftProtocolMasks)
                 } label: {
-                    Text("保存并应用至所有端口").font(.headline).foregroundStyle(.primary)
+                    Text("保存并应用至所有端口").font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(Color(.secondarySystemGroupedBackground).opacity(0.6), in: Capsule())
+                        .background(Theme.cyan.opacity(0.75), in: Capsule())
                 }.buttonStyle(.plain).disabled(!ble.connected)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
