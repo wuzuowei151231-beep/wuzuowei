@@ -375,9 +375,29 @@ struct FrostedCardModifier: ViewModifier {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
+
+// 低亮度半透明磨砂玻璃：淡灰蓝底 + 低高光清透玻璃 + 低对比细描边，避免整块发白
+struct SoftGlassCardModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(scheme == .dark
+                          ? Color(red: 0.16, green: 0.19, blue: 0.24).opacity(0.55)
+                          : Color(red: 0.84, green: 0.88, blue: 0.93).opacity(0.42))
+            )
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .glassEffect(.clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 0.6))
+    }
+}
 extension View {
     func lightCard() -> some View { modifier(LightCardModifier()) }
     func frostedCard() -> some View { modifier(FrostedCardModifier()) }
+    func softGlassCard() -> some View { modifier(SoftGlassCardModifier()) }
 }
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
@@ -451,17 +471,17 @@ struct SlideSegmented: View {
             let w = geo.size.width / CGFloat(options.count)
             let baseX = dragX ?? CGFloat(selection) * w
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(style == .track ? 0.08 : 0.06))
+                Capsule().fill(Color.secondary.opacity(style == .track ? 0.08 : 0.04))
                 Group {
                     if style == .lightGlass {
-                        Capsule().fill(Color.white.opacity(0.55))
+                        Capsule().fill(Color.white.opacity(0.78))
                             .glassEffect(.clear.interactive(), in: Capsule())
                     } else {
                         Capsule().fill(Color.white.opacity(0.92))
                     }
                 }
                 .frame(width: w - 6, height: (big ? 38 : 34) - 6)
-                .shadow(color: .black.opacity(0.08), radius: 4, y: 1)
+                .shadow(color: .black.opacity(style == .lightGlass ? 0.04 : 0.08), radius: 3, y: 1)
                 .offset(x: baseX + 3)
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
@@ -959,12 +979,12 @@ struct DeviceView: View {
                             SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .lightGlass)
                                 .frame(width: 168)
                             HStack(spacing: 4) {
-                                Circle().fill(Theme.cyan).frame(width: 6, height: 6)
+                                Circle().fill(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.8)).frame(width: 6, height: 6)
                                 Text("实时").font(.caption.weight(.semibold))
                             }
-                            .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
+                            .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
-                            .background(Theme.cyan.opacity(0.12), in: Capsule())
+                            .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
                         }
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 148)
@@ -978,7 +998,7 @@ struct DeviceView: View {
                                 color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
                                 fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 148)
                         }
-                    }.lightCard()
+                    }.softGlassCard()
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(spacing: 10) {
