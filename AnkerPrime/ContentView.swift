@@ -361,8 +361,23 @@ struct LightCardModifier: ViewModifier {
             .shadow(color: .black.opacity(0.03), radius: 8, y: 2)
     }
 }
+
+// 简洁磨砂面板：实一点的毛玻璃材质，无玻璃描边、无明显阴影，与曲线区液态玻璃拉开主次
+struct FrostedCardModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(scheme == .dark ? Color(white: 0.16).opacity(0.92) : Color.white.opacity(0.92))
+            )
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
 extension View {
     func lightCard() -> some View { modifier(LightCardModifier()) }
+    func frostedCard() -> some View { modifier(FrostedCardModifier()) }
 }
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
@@ -914,7 +929,7 @@ struct DeviceView: View {
                             .padding(.horizontal, 16).padding(.vertical, 7)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        }.lightCard()
+                        }.frostedCard()
                     }
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
