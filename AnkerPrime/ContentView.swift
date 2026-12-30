@@ -218,9 +218,12 @@ struct CollapsingInlineTitle: ViewModifier {
                 progress = CGFloat(steps) / 20
             }
             .overlay(alignment: .top) {
-                // 忽略顶部安全区，让这一层从屏幕最顶端开始排：
-                // 否则 overlay 本身已在安全区下方，再加一遍
-                // safeAreaInsets.top 的留白，小标题会被推得太靠下。
+                // overlay 的顶边在状态栏下方。毛玻璃栏 = 状态栏高度的
+                // 留白 + 44 的小标题行，再整体上移一个状态栏高度，
+                // 这样毛玻璃正好盖住状态栏区域，小标题紧贴在时间/
+                // 电池图标下方，不会空出一大片，也不会顶到状态栏里。
+                // 注意不能用 ignoresSafeArea，那样 safeAreaInsets.top
+                // 会变成 0，留白被算没，小标题就顶进状态栏了。
                 GeometryReader { geo in
                     VStack(spacing: 0) {
                         Color.clear.frame(height: geo.safeAreaInsets.top)
@@ -238,10 +241,10 @@ struct CollapsingInlineTitle: ViewModifier {
                             .fill(Color.secondary.opacity(0.25))
                             .frame(height: 0.5)
                     }
+                    .offset(y: -geo.safeAreaInsets.top)
                     .opacity(progress)
                     .animation(.easeOut(duration: 0.15), value: progress)
                 }
-                .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
