@@ -187,10 +187,12 @@ struct ScrollingPageHeader: View {
     let title: String
     // 设置页的深浅色开关移到了「我的账号」卡片里，标题行不再放
     var showAppearanceToggle = true
+    // 中文短标题用 34 的大标题字号；设备页英文长标题单独调小，一行放下
+    var fontSize: CGFloat = 34
     var body: some View {
         HStack(alignment: .center) {
             Text(title)
-                .font(.system(size: 34, weight: .bold))
+                .font(.system(size: fontSize, weight: .bold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -667,7 +669,7 @@ struct DeviceView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    ScrollingPageHeader(title: "160W Prime Charger")
+                    ScrollingPageHeader(title: "160W Prime Charger", fontSize: 24)
                     ChargerHeadView(ble: ble)
                     // 端口横排：四列中心等距，首尾贴边，下方数字与胶囊同中心
                     GeometryReader { geo in
