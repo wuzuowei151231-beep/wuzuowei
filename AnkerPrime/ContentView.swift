@@ -48,6 +48,99 @@ extension View {
 
 
 
+// 长滑杆：不要整条液态底栏，只有滑块本身是液态玻璃水珠。
+// 静止时是按压放大版的缩小版（小水珠），按住拖动时放大成大水珠，松手缩回。
+struct LiquidSlider: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var step: Double? = nil
+    var tint: Color = Theme.cyan
+    var onEditingChanged: ((Bool) -> Void)? = nil
+    @State private var dragging = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var fraction: Double {
+        min(1, max(0, (value - range.lowerBound) / (range.upperBound - range.lowerBound)))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let restWidth: CGFloat = 38
+            let usable = max(1, geo.size.width - restWidth)
+            let centerX = restWidth / 2 + CGFloat(fraction) * usable
+            ZStack {
+                Capsule().fill(Color.gray.opacity(0.25))
+                    .frame(width: usable, height: 6)
+                    .position(x: geo.size.width / 2, y: 18)
+                Capsule().fill(tint)
+                    .frame(width: max(0, centerX - restWidth / 2), height: 6)
+                    .position(x: restWidth / 2 + max(0, centerX - restWidth / 2) / 2, y: 18)
+                thumb
+                    .position(x: centerX, y: 18)
+            }
+            .frame(width: geo.size.width, height: 36)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        if !dragging {
+                            dragging = true
+                            onEditingChanged?(true)
+                        }
+                        update(locationX: gesture.location.x, usable: usable, restWidth: restWidth)
+                    }
+                    .onEnded { _ in
+                        dragging = false
+                        onEditingChanged?(false)
+                    }
+            )
+        }
+        .frame(height: 36)
+        .accessibilityElement(children: .ignore)
+        .accessibilityValue("\(Int(fraction * 100))%")
+        .accessibilityAdjustableAction { direction in
+            let delta = step ?? (range.upperBound - range.lowerBound) / 100
+            switch direction {
+            case .increment: setValue(value + delta)
+            case .decrement: setValue(value - delta)
+            @unknown default: break
+            }
+        }
+    }
+
+    @ViewBuilder private var thumb: some View {
+        let width: CGFloat = dragging ? 56 : 38
+        let height: CGFloat = dragging ? 38 : 26
+        Group {
+            if #available(iOS 26.0, *) {
+                Capsule().fill(Color.white.opacity(0.08))
+                    .frame(width: width, height: height)
+                    .glassEffect(dragging ? .regular.interactive() : .clear.interactive(), in: Capsule())
+            } else {
+                Capsule().fill(.ultraThinMaterial)
+                    .frame(width: width, height: height)
+            }
+        }
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.12), radius: dragging ? 8 : 4, y: 2)
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.72), value: dragging)
+    }
+
+    private func update(locationX: CGFloat, usable: CGFloat, restWidth: CGFloat) {
+        let f = min(1, max(0, Double((locationX - restWidth / 2) / usable)))
+        setValue(range.lowerBound + f * (range.upperBound - range.lowerBound))
+    }
+
+    private func setValue(_ newValue: Double) {
+        var v = min(range.upperBound, max(range.lowerBound, newValue))
+        if let step, step > 0 {
+            v = (v / step).rounded() * step
+            v = min(range.upperBound, max(range.lowerBound, v))
+        }
+        value = v
+    }
+}
+
 // 深夜/浅夜模式：右上角一键切换，记住选择（默认跟随系统，点一次切深夜，再点切浅夜）
 @MainActor
 final class AppearanceStore: ObservableObject {
@@ -794,12 +887,9 @@ struct ModeContentView: View {
                                     }.buttonStyle(.plain)
                                 }
                             }
-                            Slider(value: $customWatts[i], in: 0...140, step: 1) { editing in
+                            LiquidSlider(value: $customWatts[i], range: 0...140, step: 1, tint: Theme.blue) { editing in
                                 editingSlider = editing ? i : nil
                             }
-                            .tint(Theme.blue)
-                            .scaleEffect(editingSlider == i && !reduceMotion ? 0.98 : 1)
-                            .offset(y: editingSlider == i && !reduceMotion ? 2 : 0)
                             Text("0W（关闭）或 1W–140W · 每次微调 1W")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
@@ -1171,9 +1261,9 @@ struct BrightnessView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("\(Int(ble.brightness))%").font(.title3.bold()).foregroundStyle(Theme.cyan)
                     .frame(maxWidth: .infinity, alignment: .center)
-                Slider(value: $ble.brightness, in: 25...100, step: 1) { isEditing in
+                LiquidSlider(value: $ble.brightness, range: 25...100, step: 1) { isEditing in
                     if !isEditing { ble.setBrightness(Int(ble.brightness)) }
-                }.tint(Theme.cyan)
+                }
                 HStack {
                     Image(systemName: "sun.min")
                     Spacer()
@@ -1683,15 +1773,14 @@ struct LabView: View {
                 }
                 VStack(alignment: .leading) {
                     Text("背景透明度 \(Int(backgroundTransparency * 100))%")
-                    Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
-                        .tint(Theme.cyan)
+                    LiquidSlider(value: $backgroundTransparency, range: 0...1, step: 0.01)
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
                 if section == "自定义背景" {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
-                    Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan)
+                    LiquidSlider(value: $cardOpacity, range: 0...1, step: 0.01)
                     Text("0% 卡片最白，100% 卡片最透").font(.caption).foregroundStyle(.secondary)
                 }
                 }
