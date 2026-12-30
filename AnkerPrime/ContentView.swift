@@ -1068,7 +1068,7 @@ struct ModeContentView: View {
                     }
                 }.padding(.vertical, 10)
                 }.officialCard()
-                ProtocolContentView(ble: ble, account: account)
+                ProtocolContentView(ble: ble, account: account, collapsible: true)
                     .officialCard()
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
@@ -1627,7 +1627,14 @@ struct ProtocolView: View {
 struct ProtocolContentView: View {
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
+    // 控制页内嵌时可收放（和上面标准/自定义模式一样的箭头开关）；
+    // 独立的协议管理页不收放，一直展开
+    var collapsible = false
     @State private var port = 0
+    // 收放状态存下来：手动打开就一直开着，切页面/重开 APP 都不自动收，
+    // 只有再点一次箭头才关
+    @AppStorage("protocol_expanded") private var expanded = false
+    var isExpanded: Bool { !collapsible || expanded }
 
     var enabledCount: Int {
         BLEManager.protocolNames.indices.filter {
@@ -1637,13 +1644,28 @@ struct ProtocolContentView: View {
 
     var body: some View {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 12) {
-                    Image(systemName: "bolt.horizontal")
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 30, height: 30)
-                        .background(Color.green.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    Text("协议管理").font(.system(size: 15, weight: .regular))
-                }
+                Button {
+                    if collapsible {
+                        withAnimation(.easeInOut(duration: 0.3)) { expanded.toggle() }
+                    }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bolt.horizontal")
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(Color.green.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        Text("协议管理").font(.system(size: 15, weight: .regular))
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if collapsible {
+                            Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                                .font(.caption.bold()).foregroundStyle(.secondary)
+                                .frame(width: 32, height: 32)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                if isExpanded {
                 // 和功率页端口控制一样的滑动分段选择（造型/滑动都一致）
                 SlideSegmented(options: ["C1", "C2", "C3"], selection: $port, big: true)
                 VStack(alignment: .leading, spacing: 6) {
@@ -1689,6 +1711,7 @@ struct ProtocolContentView: View {
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
                         .background(Theme.cyan.opacity(0.75), in: Capsule())
                 }.buttonStyle(.plain).disabled(!ble.connected)
+                }
             }
         .onAppear {
             account.fetchProtocolMasks(serial: ble.chargerSerial) { masks in
