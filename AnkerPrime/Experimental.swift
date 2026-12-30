@@ -1439,78 +1439,14 @@ struct ExperimentalView: View {
 
     // MARK: 传感器分组
 
-    /// 传感器原始英文名转中文（小字描述用）；代号与编号保留，
-    /// 用来区分同名传感器。
-    private func chineseSourceName(_ name: String) -> String {
-        var result = name
-        let replacements: [(String, String)] = [
-            ("gas gauge battery", "电量计电池"),
-            ("gas gauge", "电量计"),
-            ("Charger", "充电芯片"),
-            ("charger", "充电芯片"),
-            ("PMU", "电源管理芯片"),
-            ("NAND", "闪存"),
-            ("nand", "闪存"),
-            ("wireless", "无线充电"),
-            ("Wireless", "无线充电"),
-            ("coil", "线圈"),
-            ("modem", "基带"),
-            ("Modem", "基带"),
-            ("wifi", "Wi-Fi"),
-            ("WiFi", "Wi-Fi"),
-            ("antenna", "天线"),
-            ("display", "屏幕"),
-            ("Display", "屏幕"),
-            ("backlight", "背光"),
-            ("camera", "相机"),
-            ("Camera", "相机"),
-            ("battery", "电池"),
-            ("Battery", "电池"),
-            ("temperature", "温度"),
-            ("Temperature", "温度"),
-            ("temp", "温度"),
-            ("skin", "机身表面"),
-            ("chassis", "机身"),
-            ("enclosure", "外壳"),
-            ("front", "正面"),
-            ("back", "背面"),
-            ("rear", "背面"),
-            ("usb", "USB"),
-            ("vbus", "VBUS"),
-            ("tcal", "校准温度"),
-            ("tdie", "芯片结温"),
-            ("tdev", "设备温度"),
-            ("AppleHapticsSupport", "触觉反馈"),
-            ("Reporter", "报告"),
-            ("die", "芯片"),
-            ("cell", "电芯"),
-            ("pack", "电池包"),
-            ("gauge", "电量计"),
-            ("radio", "射频"),
-            ("cellular", "蜂窝"),
-            ("baseband", "基带"),
-            ("flash", "闪存"),
-            ("surface", "表面"),
-            ("case", "外壳"),
-            ("CH", "通道"),
-            ("soc", "SoC"),
-            ("cpu", "CPU"),
-            ("gpu", "GPU"),
-        ]
-        for (english, chinese) in replacements {
-            result = result.replacingOccurrences(of: english, with: chinese)
-        }
-        return result
-    }
-
     private func sensorSource(_ reading: ExpHIDSensors.Reading) -> Text {
-        Text(verbatim: "\(chineseSourceName(reading.name)) · \(reading.index)")
+        Text(verbatim: "\(reading.name) · \(reading.index)")
     }
 
     private func sensorLabels(_ reading: ExpHIDSensors.Reading) -> (title: Text, subtitle: Text?) {
         let source = sensorSource(reading)
         guard let label = ExpSensorCatalog.label(for: reading.name) else {
-            return (Text(verbatim: chineseSourceName(reading.name)), source)
+            return (Text(verbatim: reading.name), source)
         }
         return (Text(label), source)
     }
