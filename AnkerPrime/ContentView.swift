@@ -331,18 +331,16 @@ struct SlideSegmented: View {
                     if #available(iOS 26.0, *) {
                         Capsule()
                             .fill(Color.clear)
-                            .glassEffect(.regular.interactive(), in: Capsule())
+                            .glassEffect(.clear.interactive(), in: Capsule())
                     } else {
                         Capsule()
                             .fill(.ultraThinMaterial)
                     }
                 }
-                    .overlay(Capsule().stroke(Color.white.opacity(dragX == nil ? 0.35 : 0.65), lineWidth: 0.8))
-                    .shadow(color: .black.opacity(dragX == nil ? 0.10 : 0.18),
-                            radius: dragX == nil ? 4 : 10, y: dragX == nil ? 1 : 4)
-                    .frame(width: w * 0.60 * (dragX == nil ? 1 : 1.18),
-                           height: (big ? 32 : 28) * (dragX == nil ? 1 : 1.22))
-                    .offset(x: baseX + glassMargin - (dragX == nil ? 0 : w * 0.60 * 0.09))
+                    // 只用位移+缩放变换，不改尺寸/阴影，避免拖动时逐帧重算玻璃
+                    .frame(width: w * 0.60, height: big ? 32 : 28)
+                    .scaleEffect(x: dragX == nil ? 1 : 1.18, y: dragX == nil ? 1 : 1.22)
+                    .offset(x: baseX + glassMargin)
                     .animation(.spring(response: 0.32, dampingFraction: 0.72), value: dragX == nil)
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
