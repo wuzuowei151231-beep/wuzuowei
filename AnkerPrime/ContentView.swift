@@ -1042,12 +1042,14 @@ struct DeviceView: View {
                     // 功率区：标题 + C1/C2/C3 滑动栏，大数字为选中口功率（不显示 V/A）
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 8) {
-                            Image(systemName: "waveform.path.ecg")
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
-                                .frame(width: 30, height: 30)
-                                .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.10), in: Circle())
-                            Text("实时总功率").font(.headline)
+HStack(spacing: 4) {
+                                Circle().fill(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.8)).frame(width: 6, height: 6)
+                                Text("实时").font(.caption.weight(.semibold))
+                            }
+                            .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
+                            Text("总功率").font(.headline)
                             Spacer()
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $powerPort, style: .track)
                                 .frame(width: 190)
@@ -1061,7 +1063,7 @@ struct DeviceView: View {
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
                                 Text("W").font(.title3.weight(.semibold)).foregroundStyle(w > 0.05 ? .primary : .secondary)
                             }
-                            .padding(.leading, 38)
+                            .padding(.leading, 62)
                             Spacer()
                             HStack(alignment: .center, spacing: 0) {
                                 ForEach(ble.ports) { p in
@@ -1088,20 +1090,15 @@ struct DeviceView: View {
                     .lightCard(verticalPadding: 10)
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 8) {
-                            Image(systemName: "waveform.path.ecg")
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
-                                .frame(width: 30, height: 30)
-                                .background(Theme.cyan.opacity(0.12), in: Circle())
-                            Text("曲线图").font(.headline)
-                            Spacer()
-                            HStack(spacing: 4) {
+HStack(spacing: 4) {
                                 Circle().fill(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.8)).frame(width: 6, height: 6)
                                 Text("实时").font(.caption.weight(.semibold))
                             }
                             .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
+                            Text("曲线图").font(.headline)
+                            Spacer()
                             SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .track)
                                 .frame(width: 190)
                         }
