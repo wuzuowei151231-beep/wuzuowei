@@ -247,6 +247,7 @@ struct AppearanceToggle: View {
 struct OfficialCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
+    @AppStorage("bg_use_wallpaper") private var useWallpaper = true
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @ViewBuilder func body(content: Content) -> some View {
@@ -274,6 +275,7 @@ struct OfficialCardModifier: ViewModifier {
 struct AppBackgroundView: View {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
+    @AppStorage("bg_use_wallpaper") private var useWallpaper = true
     @AppStorage("bg_color_r") private var bgR = -1.0
     @AppStorage("bg_color_g") private var bgG = 0.0
     @AppStorage("bg_color_b") private var bgB = 0.0
@@ -281,8 +283,8 @@ struct AppBackgroundView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                if bgR >= 0 {
-                    // 背景颜色垫在最底层，小组件都在它上层；自定义壁纸叠在它上面
+                if !useWallpaper && bgR >= 0 {
+                    // 二选一：关掉自定义壁纸时，背景颜色垫在最底层，小组件都在它上层
                     Color(red: bgR, green: bgG, blue: bgB)
                 } else if scheme == .dark {
                     LinearGradient(colors: [Color(red: 0.03, green: 0.05, blue: 0.09),
@@ -291,7 +293,7 @@ struct AppBackgroundView: View {
                 } else {
                     Theme.bg
                 }
-                if let ui = UIImage(data: backgroundImageData) {
+                if useWallpaper, let ui = UIImage(data: backgroundImageData) {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
@@ -1173,6 +1175,7 @@ struct AboutView: View {
 struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
+    @AppStorage("bg_use_wallpaper") private var useWallpaper = true
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
     @AppStorage("screen_off_level") private var screenOffLevel = 0
@@ -1825,6 +1828,7 @@ struct LabView: View {
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = true
     @AppStorage("ble_auto_connect") private var bleAutoConnect = true
     @AppStorage("card_opacity") private var cardOpacity = 0.55
+    @AppStorage("bg_use_wallpaper") private var useWallpaper = true
     @State private var backgroundMessage = ""
     @State private var accentColor = Theme.cyan
     @State private var bgColor: Color = {
@@ -1863,7 +1867,7 @@ struct LabView: View {
                 if !backgroundMessage.isEmpty {
                     Text(backgroundMessage).font(.caption).foregroundStyle(Theme.cyan)
                 }
-                if let ui = UIImage(data: backgroundImageData) {
+                if useWallpaper, let ui = UIImage(data: backgroundImageData) {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
@@ -1925,7 +1929,8 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "bg_color_b")
                         }
                 }
-                Text("垫在所有小组件下面，只改变背景，不影响全局主题颜色")
+                GlassToggleRow(title: "使用自定义壁纸", isOn: $useWallpaper)
+                Text("自定义壁纸和背景颜色二选一：开=用壁纸，关=用背景颜色垫在小组件下面")
                     .font(.caption).foregroundStyle(.secondary)
                 }
                 if section == "日志" {
