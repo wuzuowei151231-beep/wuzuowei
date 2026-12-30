@@ -1339,7 +1339,7 @@ struct SettingsView: View {
                         Spacer(minLength: 12)
                         AppearanceToggle()
                     }.officialCard()
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 0) {
                         Button {
                             withAnimation(.snappy(duration: 0.32)) { showConnectMenu.toggle() }
                         } label: {
@@ -1347,47 +1347,96 @@ struct SettingsView: View {
                                 settingsIcon("antenna.radiowaves.left.and.right", .blue)
                                 Text("连接设备").font(.body).foregroundStyle(.primary)
                                 Spacer()
-                                Text(ble.connected ? "已连接" : "未连接").foregroundStyle(.secondary)
-                                Image(systemName: showConnectMenu ? "chevron.down" : "chevron.right")
+                                HStack(spacing: 5) {
+                                    Circle()
+                                        .fill(ble.connected ? Theme.cyan : (ble.scanning ? Color.blue : Color.secondary.opacity(0.5)))
+                                        .frame(width: 7, height: 7)
+                                    Text(ble.connected ? "已连接" : (ble.scanning ? "扫描中" : "未连接"))
+                                        .font(.subheadline)
+                                }
+                                .foregroundStyle(ble.connected ? Theme.cyan : .secondary)
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background((ble.connected ? Theme.cyan : Color.secondary).opacity(0.12), in: Capsule())
+                                Image(systemName: "chevron.right")
                                     .font(.caption).foregroundStyle(.secondary)
+                                    .rotationEffect(.degrees(showConnectMenu ? 90 : 0))
                             }.contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         if showConnectMenu {
-                        if !ble.connected {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Button {
-                                    if ble.scanning { ble.stopScan() } else { ble.scan() }
-                                } label: {
-                                    Text(ble.scanning ? "停止扫描" : "开始扫描")
-                                        .padding(.horizontal, 8).padding(.vertical, 4)
-                                        .background(Theme.cyan, in: Capsule())
-                                        .contentShape(Capsule())
+                            Divider().padding(.leading, 44).padding(.top, 12)
+                            if ble.connected {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "bolt.circle.fill")
+                                        .font(.title2).foregroundStyle(Theme.cyan)
+                                        .frame(width: 32)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Anker Prime 160W").foregroundStyle(.primary)
+                                        Text(ble.chargerSerial.isEmpty ? "已连接" : ble.chargerSerial)
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Button { ble.disconnect() } label: {
+                                        Text("断开")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(.red)
+                                            .padding(.horizontal, 14).padding(.vertical, 6)
+                                            .background(Color.red.opacity(0.1), in: Capsule())
+                                            .contentShape(Capsule())
+                                    }.buttonStyle(.plain)
+                                }.padding(.top, 12)
+                            } else {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    ForEach(ble.devices, id: \.identifier) { d in
+                                        HStack(spacing: 12) {
+                                            Image(systemName: "bolt.circle.fill")
+                                                .font(.title2).foregroundStyle(.secondary)
+                                                .frame(width: 32)
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(d.name ?? "A2687").foregroundStyle(.primary)
+                                                Text("Anker Prime 充电器")
+                                                    .font(.caption).foregroundStyle(.secondary)
+                                            }
+                                            Spacer()
+                                            Button { ble.connect(d) } label: {
+                                                Text("连接")
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(Theme.cyan)
+                                                    .padding(.horizontal, 14).padding(.vertical, 6)
+                                                    .background(Theme.cyan.opacity(0.12), in: Capsule())
+                                                    .contentShape(Capsule())
+                                            }.buttonStyle(.plain)
+                                        }.padding(.top, 12)
+                                    }
+                                    HStack(spacing: 8) {
+                                        if ble.scanning {
+                                            ProgressView().controlSize(.small)
+                                            Text("正在扫描附近的充电器…")
+                                                .font(.subheadline).foregroundStyle(.secondary)
+                                            Spacer()
+                                            Button { ble.stopScan() } label: {
+                                                Text("停止")
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(.secondary)
+                                                    .padding(.horizontal, 14).padding(.vertical, 6)
+                                                    .background(Color.secondary.opacity(0.12), in: Capsule())
+                                                    .contentShape(Capsule())
+                                            }.buttonStyle(.plain)
+                                        } else {
+                                            Text(ble.devices.isEmpty ? "还没有发现设备" : "没找到你的充电器？")
+                                                .font(.subheadline).foregroundStyle(.secondary)
+                                            Spacer()
+                                            Button { ble.scan() } label: {
+                                                Text(ble.devices.isEmpty ? "开始扫描" : "重新扫描")
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(.white)
+                                                    .padding(.horizontal, 14).padding(.vertical, 6)
+                                                    .background(Theme.cyan, in: Capsule())
+                                                    .contentShape(Capsule())
+                                            }.buttonStyle(.plain)
+                                        }
+                                    }.padding(.top, 14)
                                 }
-                            }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 36)
-                            if ble.scanning {
-                                Text("扫描中…").font(.caption).foregroundStyle(.secondary)
                             }
-                            ForEach(ble.devices, id: \.identifier) { d in
-                                Button { ble.connect(d) } label: {
-                                    HStack {
-                                        Image(systemName: "bolt.circle.fill").foregroundStyle(Theme.cyan)
-                                        Text(d.name ?? "A2687").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text("点按连接").font(.caption).foregroundStyle(.secondary)
-                                    }.contentShape(Rectangle())
-                                }.buttonStyle(.plain)
-                            }
-                        } else {
-                            HStack {
-                                Button { ble.disconnect() } label: {
-                                    Text("断开连接")
-                                        .padding(.horizontal, 8).padding(.vertical, 4)
-                                        .background(Theme.cyan, in: Capsule())
-                                        .contentShape(Capsule())
-                                }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 36)
-                                Spacer()
-                            }
-                        }
                         }
                     }.officialCard()
                     settingsGroup {
