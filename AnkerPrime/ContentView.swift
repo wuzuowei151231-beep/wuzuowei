@@ -324,7 +324,7 @@ struct SlideSegmented: View {
                             .fill(.ultraThinMaterial)
                     }
                 }
-                    .frame(width: (w - (big ? 8 : 10)) * (dragX == nil ? 1 : 1.12), height: big ? 40 : 36)
+                    .frame(width: (w - (big ? 8 : 10)) * (dragX == nil ? 1 : 1.12), height: big ? 32 : 28)
                     .offset(x: (dragX ?? CGFloat(selection) * w) + (big ? 4 : 5))
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
@@ -332,7 +332,7 @@ struct SlideSegmented: View {
                             .font(big ? .system(size: 15, weight: .bold)
                                       : .system(size: 11, weight: selection == i ? .bold : .regular))
                             .foregroundStyle(selection == i ? .primary : .secondary)
-                            .frame(width: w, height: big ? 48 : 42)
+                            .frame(width: w, height: big ? 38 : 34)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { selection = i }
@@ -348,7 +348,7 @@ struct SlideSegmented: View {
                         selection = idx; dragX = nil
                     }
                 })
-        }.frame(height: big ? 48 : 42)
+        }.frame(height: big ? 38 : 34)
     }
 }
 
@@ -569,7 +569,7 @@ struct DeviceView: View {
                     HStack(spacing: 8) {
                         VStack(spacing: 10) {
                             HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity).padding(.vertical, 5)
+                                .frame(maxWidth: .infinity).padding(.vertical, 3)
                                 .background(Color.gray.opacity(0.18), in: Capsule())
                                 .modifier(SelectedGlass(selected: true))
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
@@ -582,7 +582,7 @@ struct DeviceView: View {
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
                                         .font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                        .frame(maxWidth: .infinity).padding(.vertical, 5)
+                                        .frame(maxWidth: .infinity).padding(.vertical, 3)
                                         .background(Color.gray.opacity(0.18),
                                                     in: Capsule())
                                         .modifier(SelectedGlass(selected: true))
@@ -648,7 +648,7 @@ struct DeviceView: View {
                                 Spacer()
                                 Text(ble.ports[portControlTab].chargeText).font(.system(size: 13)).foregroundStyle(.secondary)
                             }
-                            .padding(.horizontal, 18).padding(.vertical, 16)
+                            .padding(.horizontal, 18).padding(.vertical, 11)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                             HStack {
@@ -656,7 +656,7 @@ struct DeviceView: View {
                                 Spacer()
                                 Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).font(.system(size: 13)).foregroundStyle(.secondary)
                             }
-                            .padding(.horizontal, 18).padding(.vertical, 16)
+                            .padding(.horizontal, 18).padding(.vertical, 11)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         }.officialCard()
