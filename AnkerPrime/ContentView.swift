@@ -1192,20 +1192,20 @@ struct SettingsView: View {
                             ScreensaverSettingsView(ble: ble, account: account)
                         }
                         Divider()
-                        settingsRow("自定义背景", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "自定义背景") }
-                        Divider()
                         settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
+                        Divider()
+                        settingsRow("自定义背景", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "自定义背景") }
                     }
 
                     SectionTitle(text: "功能")
                     settingsGroup {
-                        settingsRow("协议管理", icon: "bolt.horizontal", value: "") { ProtocolView(ble: ble, account: account) }
-                        Divider()
-                        settingsRow("灵动岛", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛") }
-                        Divider()
                         settingsRow("蓝牙", icon: "antenna.radiowaves.left.and.right", value: "") { LabView(ble: ble, section: "蓝牙") }
                         Divider()
                         settingsRow("日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "日志") }
+                        Divider()
+                        settingsRow("灵动岛", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛") }
+                        Divider()
+                        settingsRow("协议管理", icon: "bolt.horizontal", value: "") { ProtocolView(ble: ble, account: account) }
                     }
                     SectionTitle(text: "实验功能")
                     settingsGroup {
