@@ -740,11 +740,26 @@ final class BLEManager: NSObject, ObservableObject {
 
     // MARK: 灵动岛
     private var liveActivity: Activity<ChargerActivityAttributes>? = nil
+    /// 功率归零且没插线缆的起始时间：持续 8 秒就下岛（拔掉充电器后清理）
+    private var islandZeroSince: Date? = nil
     private func updateLiveActivity(total: Double) {
         guard UserDefaults.standard.bool(forKey: "live_activity_enabled") else {
             ExpThermalMonitor.shared.islandHold = false
             if liveActivity != nil { endLiveActivity() }
             return
+        }
+        // 拔掉线缆/充电器后功率归零：先把岛上数字刷成 0，持续 8 秒直接下岛，
+        // 不留旧温度和旧功率挂在岛上。插着线但充满（有电压）不算拔掉。
+        if total < 0.5, ports.allSatisfy({ !$0.plugged }) {
+            if islandZeroSince == nil { islandZeroSince = Date() }
+            if let since = islandZeroSince, Date().timeIntervalSince(since) > 8 {
+                islandZeroSince = nil
+                ExpThermalMonitor.shared.islandHold = false
+                endLiveActivity()
+                return
+            }
+        } else {
+            islandZeroSince = nil
         }
         // 灵动岛显示电池温度：保持温度采样运行
         ExpThermalMonitor.shared.islandHold = true
@@ -759,11 +774,11 @@ final class BLEManager: NSObject, ObservableObject {
             liveActivity = nil
         }
         if let liveActivity {
-            Task { await liveActivity.update(ActivityContent(state: state, staleDate: nil)) }
+            Task { await liveActivity.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(90))) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
             do {
                 liveActivity = try Activity.request(attributes: ChargerActivityAttributes(name: "Anker Prime"),
-                                                    content: ActivityContent(state: state, staleDate: nil))
+                                                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(90)))
                 islandLog("灵动岛已创建")
             } catch {
                 islandLog("灵动岛创建失败：\(error.localizedDescription)")

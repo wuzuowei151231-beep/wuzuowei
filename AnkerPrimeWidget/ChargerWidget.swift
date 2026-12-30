@@ -12,13 +12,13 @@ struct ChargerLiveActivity: Widget {
         ActivityConfiguration(for: ChargerActivityAttributes.self) { context in
             HStack {
                 if context.state.showTemperature {
-                    Label(tempText(context.state), systemImage: "thermometer.medium")
+                    Label(context.isStale ? "--°" : tempText(context.state), systemImage: "thermometer.medium")
                         .font(.title3.bold()).monospacedDigit()
                         .foregroundStyle(tempColor(context.state))
                 }
                 Spacer()
                 if context.state.showWatts {
-                    Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
+                    Label(context.isStale ? "-- W" : String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
                         .font(.title3.bold()).monospacedDigit()
                         .foregroundStyle(Color.green)
                 }
@@ -30,14 +30,14 @@ struct ChargerLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     if context.state.showTemperature {
-                        Label(tempText(context.state), systemImage: "thermometer.medium")
+                        Label(context.isStale ? "--°" : tempText(context.state), systemImage: "thermometer.medium")
                             .font(.title3.bold()).monospacedDigit()
                             .foregroundStyle(tempColor(context.state))
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if context.state.showWatts {
-                        Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
+                        Label(context.isStale ? "-- W" : String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
                             .font(.title3.bold()).monospacedDigit()
                             .foregroundStyle(Color.green)
                     }
@@ -45,7 +45,7 @@ struct ChargerLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
                         ForEach(0..<3, id: \.self) { i in
-                            Text("C\(i + 1) \(String(format: "%.1f", i < context.state.portWatts.count ? context.state.portWatts[i] : 0))W")
+                            Text("C\(i + 1) \(String(format: "%.1f", context.isStale ? 0 : (i < context.state.portWatts.count ? context.state.portWatts[i] : 0)))W")
                                 .font(.caption).monospacedDigit()
                             if i < 2 { Spacer() }
                         }
@@ -55,7 +55,7 @@ struct ChargerLiveActivity: Widget {
                 if context.state.showTemperature {
                     HStack(spacing: 2) {
                         Image(systemName: "thermometer.medium").font(.caption2)
-                        Text(tempText(context.state)).monospacedDigit()
+                        Text(context.isStale ? "--°" : tempText(context.state)).monospacedDigit()
                     }
                     .foregroundStyle(tempColor(context.state))
                 }
@@ -63,7 +63,7 @@ struct ChargerLiveActivity: Widget {
                 if context.state.showWatts {
                     HStack(spacing: 2) {
                         Image(systemName: "bolt.fill").font(.caption2)
-                        Text(String(format: "%.0fW", context.state.totalWatts)).monospacedDigit()
+                        Text(context.isStale ? "--W" : String(format: "%.0fW", context.state.totalWatts)).monospacedDigit()
                     }
                     .foregroundStyle(Color.green)
                 }
