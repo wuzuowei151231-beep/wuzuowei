@@ -423,7 +423,7 @@ struct ContentView: View {
                 ExperimentalView()
                     .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("温度", systemImage: "thermometer.medium") }.tag(3)
-                NavigationStack { ModeContentView(ble: ble) }
+                NavigationStack { ModeContentView(ble: ble, account: account) }
                     .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("模式", systemImage: "slider.horizontal.3") }.tag(1)
                 SettingsView(ble: ble, account: account)
@@ -827,6 +827,7 @@ struct PortDetailView: View {
 // MARK: - 充电模式（照官方卡片：AI模式2.0 / 标准 / 自定义）
 struct ModeContentView: View {
     @ObservedObject var ble: BLEManager
+    @ObservedObject var account: AnkerAccount
     @State private var customWatts: [Double] = [65, 65, 30]
     @State private var customSynced = false
     @State private var overLimitAlert = false
@@ -973,6 +974,17 @@ struct ModeContentView: View {
                     }
                     }
                 }.officialCard()
+                NavigationLink { ProtocolView(ble: ble, account: account) } label: {
+                    HStack(spacing: 12) {
+                        modeIcon("bolt.horizontal", Theme.cyan)
+                        Text("协议管理").font(.title3.bold()).foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .officialCard()
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
@@ -1291,8 +1303,6 @@ struct SettingsView: View {
                         settingsRow("蓝牙", icon: "antenna.radiowaves.left.and.right", value: "") { LabView(ble: ble, section: "蓝牙") }
                         Divider()
                         settingsRow("灵动岛", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛") }
-                        Divider()
-                        settingsRow("协议管理", icon: "bolt.horizontal", value: "") { ProtocolView(ble: ble, account: account) }
                     }
                     SectionTitle(text: "关于")
                     settingsGroup {
