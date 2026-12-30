@@ -519,16 +519,14 @@ nonisolated struct ExpThermalSnapshot {
             .sorted { $0.value < $1.value }
         batteryTemperatureReadings = batteryReadings
         let batteryMedian = Self.median(batteryReadings.map { $0.value })
+        // 校准常数（tcal）不展示，只留实时温度传感器
         temperaturesByZone = grouped
-            .map { zone, zoneReadings in
-                ExpZoneTemperatures(
+            .compactMap { zone, zoneReadings -> ExpZoneTemperatures? in
+                let live = zoneReadings.filter(Self.isLiveTemperature)
+                guard !live.isEmpty else { return nil }
+                return ExpZoneTemperatures(
                     zone: zone,
-                    readings: zoneReadings.sorted { left, right in
-                        let leftLive = Self.isLiveTemperature(left)
-                        let rightLive = Self.isLiveTemperature(right)
-                        if leftLive != rightLive { return leftLive }
-                        return left.value > right.value
-                    },
+                    readings: live.sorted { $0.value > $1.value },
                     representative: zone == .battery ? batteryMedian : hottestByZone[zone]?.value
                 )
             }
