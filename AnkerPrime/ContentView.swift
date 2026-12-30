@@ -325,9 +325,6 @@ struct AppearanceToggle: View {
 struct OfficialCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
-    @AppStorage("bg_use_wallpaper") private var useWallpaper = true
-    @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
-    @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @ViewBuilder func body(content: Content) -> some View {
         let base = content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,6 +347,18 @@ struct OfficialCardModifier: ViewModifier {
 }
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
+/// 壁纸解码缓存：同一份数据只解码一次。
+enum WallpaperCache {
+    private static var lastData = Data()
+    private static var lastImage: UIImage?
+    static func image(for data: Data) -> UIImage? {
+        if data == lastData { return lastImage }
+        lastData = data
+        lastImage = UIImage(data: data)
+        return lastImage
+    }
+}
+
 struct AppBackgroundView: View {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
@@ -371,7 +380,7 @@ struct AppBackgroundView: View {
                 } else {
                     Theme.bg
                 }
-                if useWallpaper, let ui = UIImage(data: backgroundImageData) {
+                if useWallpaper, let ui = WallpaperCache.image(for: backgroundImageData) {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
@@ -956,7 +965,7 @@ struct ModeContentView: View {
                                 Text("标准模式").font(.system(size: 15, weight: .regular)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
-                                    withAnimation(.easeInOut(duration: 0.3)) { standardExpanded.toggle() }
+                                    withAnimation(.snappy(duration: 0.32)) { standardExpanded.toggle() }
                                 } label: {
                                     Image(systemName: standardExpanded ? "chevron.down" : "chevron.right")
                                         .font(.caption.bold()).foregroundStyle(.secondary)
@@ -996,7 +1005,7 @@ struct ModeContentView: View {
                                 Text("自定义模式").font(.system(size: 15, weight: .regular)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
-                                    withAnimation(.easeInOut(duration: 0.3)) { customExpanded.toggle() }
+                                    withAnimation(.snappy(duration: 0.32)) { customExpanded.toggle() }
                                 } label: {
                                     Image(systemName: customExpanded ? "chevron.down" : "chevron.right")
                                         .font(.caption.bold()).foregroundStyle(.secondary)
@@ -1067,7 +1076,7 @@ struct ModeContentView: View {
                     }
                     }
                 }.padding(.vertical, 10)
-                }.officialCard()
+                }.clipped().officialCard()
                 ProtocolContentView(ble: ble, account: account, collapsible: true)
                     .officialCard()
             }
@@ -1642,7 +1651,7 @@ struct ProtocolContentView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Button {
                     if collapsible {
-                        withAnimation(.easeInOut(duration: 0.3)) { expanded.toggle() }
+                        withAnimation(.snappy(duration: 0.32)) { expanded.toggle() }
                     }
                 } label: {
                     HStack(spacing: 12) {
@@ -1709,6 +1718,7 @@ struct ProtocolContentView: View {
                 }.buttonStyle(.plain).disabled(!ble.connected)
                 }
             }
+            .clipped()
         .onAppear {
             account.fetchProtocolMasks(serial: ble.chargerSerial) { masks in
                 if let masks {
@@ -2033,7 +2043,7 @@ struct LabView: View {
                 if !backgroundMessage.isEmpty {
                     Text(backgroundMessage).font(.caption).foregroundStyle(Theme.cyan)
                 }
-                if useWallpaper, let ui = UIImage(data: backgroundImageData) {
+                if useWallpaper, let ui = WallpaperCache.image(for: backgroundImageData) {
                     Image(uiImage: ui).resizable().scaledToFill()
                         .frame(maxWidth: .infinity).frame(height: 120)
                         .clipped().cornerRadius(12)
