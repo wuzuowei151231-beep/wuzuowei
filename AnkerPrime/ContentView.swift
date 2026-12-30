@@ -346,6 +346,25 @@ struct OfficialCardModifier: ViewModifier {
     }
 }
 
+/// 首页轻量模块：柔和白底 + 发丝边框 + 极轻阴影，避免厚重卡片感。
+struct LightCardModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(scheme == .dark ? Color(white: 0.14).opacity(0.85) : Color.white.opacity(0.82))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.primary.opacity(0.05), lineWidth: 0.7))
+            .shadow(color: .black.opacity(0.03), radius: 8, y: 2)
+    }
+}
+extension View {
+    func lightCard() -> some View { modifier(LightCardModifier()) }
+}
+
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
 /// 图片解码缓存：壁纸/头像同一份数据只解码一次。
 /// 之前每次刷新都重新解码，展开动画逐帧重绘时直接掉帧。
@@ -570,7 +589,7 @@ struct ChargerHeadView: View {
                         Image(systemName: "arrow.up").font(.caption2.bold())
                         Text("正在输出").font(.caption.weight(.semibold))
                     }
-                    .foregroundStyle(Color(red: 0.16, green: 0.62, blue: 0.28))
+                    .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(Theme.cyan.opacity(0.12), in: Capsule())
                 }
@@ -630,7 +649,7 @@ struct SingleSeriesChart: View {
             for i in 0...4 {
                 let y = size.height * CGFloat(i) / 4
                 ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) },
-                           with: .color(Color.gray.opacity(0.14)),
+                           with: .color(Color.gray.opacity(0.10)),
                            style: StrokeStyle(lineWidth: 0.7, dash: [3, 4]))
             }
             for i in [0, 2, 4] {
@@ -657,10 +676,10 @@ struct SingleSeriesChart: View {
             area.addLine(to: CGPoint(x: 0, y: size.height))
             area.closeSubpath()
             ctx.fill(area, with: .linearGradient(
-                Gradient(colors: [color.opacity(0.20), color.opacity(0.02)]),
+                Gradient(colors: [color.opacity(0.08), color.opacity(0.01)]),
                 startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: size.height)))
             ctx.stroke(line, with: .color(color),
-                       style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                       style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round))
             if let last = pts.last {
                 ctx.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)),
                          with: .color(color))
@@ -719,7 +738,7 @@ struct DeviceView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f")" : "--")
                                 .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.16, green: 0.62, blue: 0.28) : .secondary)
+                                .foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
                             Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                         }
                         .padding(.top, 2)
@@ -732,7 +751,7 @@ struct DeviceView: View {
                                     HStack(spacing: 5) {
                                         Text("C\(p.id)")
                                             .font(.caption.weight(.bold))
-                                            .foregroundStyle(p.plugged ? Color(red: 0.16, green: 0.62, blue: 0.28) : .secondary)
+                                            .foregroundStyle(p.plugged ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
                                             .padding(.horizontal, 8).padding(.vertical, 3)
                                             .background(p.plugged ? Theme.cyan.opacity(0.14) : Color.secondary.opacity(0.10), in: Capsule())
                                         if p.plugged {
@@ -747,8 +766,10 @@ struct DeviceView: View {
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.vertical, 8).padding(.leading, p.id == 1 ? 0 : 14)
-                                .background(ifacePort == p.id ? Theme.cyan.opacity(0.07) : .clear,
+                                .background(p.watts > 0.05 ? Theme.cyan.opacity(0.08) : .clear,
                                             in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(ifacePort == p.id ? Theme.cyan.opacity(0.35) : .clear, lineWidth: 0.8))
                                 .contentShape(Rectangle())
                                 .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
                                 if p.id < 3 {
@@ -757,14 +778,13 @@ struct DeviceView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 6).padding(.vertical, 4)
-                    .officialCard()
+                    .lightCard()
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("功率曲线").font(.subheadline.weight(.semibold))
                             Spacer()
                             Text("实时").font(.caption.weight(.semibold))
-                                .foregroundStyle(Color(red: 0.16, green: 0.62, blue: 0.28))
+                                .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
                                 .padding(.horizontal, 9).padding(.vertical, 4)
                                 .background(Theme.cyan.opacity(0.12), in: Capsule())
                         }
@@ -781,7 +801,7 @@ struct DeviceView: View {
                                 color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
                                 fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 180)
                         }
-                    }.officialCard()
+                    }.lightCard()
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(spacing: 14) {
@@ -829,7 +849,7 @@ struct DeviceView: View {
                             .padding(.horizontal, 18).padding(.vertical, 11)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        }.officialCard()
+                        }.lightCard()
                     }
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
