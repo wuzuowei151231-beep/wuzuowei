@@ -418,11 +418,60 @@ struct AppBackgroundView: View {
 
 // 原版样子 + 滑动选择：滑块外观与原来一致，拖到哪格选哪格
 struct SlideSegmented: View {
+    enum Style { case glass, lightGlass, track }
     let options: [String]
     @Binding var selection: Int
     var big: Bool = false
+    var style: Style = .glass
     @State private var dragX: CGFloat? = nil
     var body: some View {
+        if style != .glass {
+            simpleBody
+        } else {
+            glassBody
+        }
+    }
+    private var simpleBody: some View {
+        GeometryReader { geo in
+            let w = geo.size.width / CGFloat(options.count)
+            let baseX = dragX ?? CGFloat(selection) * w
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.secondary.opacity(style == .track ? 0.08 : 0.06))
+                Group {
+                    if style == .lightGlass {
+                        Capsule().fill(Color.white.opacity(0.55))
+                            .glassEffect(.clear.interactive(), in: Capsule())
+                    } else {
+                        Capsule().fill(Color.white.opacity(0.92))
+                    }
+                }
+                .frame(width: w - 6, height: (big ? 38 : 34) - 6)
+                .shadow(color: .black.opacity(0.08), radius: 4, y: 1)
+                .offset(x: baseX + 3)
+                HStack(spacing: 0) {
+                    ForEach(Array(options.enumerated()), id: \.offset) { i, name in
+                        Text(name)
+                            .font(.system(size: big ? 15 : 12, weight: selection == i ? .semibold : .regular))
+                            .foregroundStyle(selection == i ? .primary : .secondary)
+                            .frame(width: w, height: big ? 38 : 34)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { selection = i }
+                            }
+                    }
+                }
+            }
+            .gesture(DragGesture(minimumDistance: 4)
+                .onChanged { v in dragX = min(max(v.location.x - w / 2, 0), geo.size.width - w) }
+                .onEnded { v in
+                    let idx = min(max(Int(v.location.x / w), 0), options.count - 1)
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) {
+                        selection = idx; dragX = nil
+                    }
+                })
+        }.frame(height: big ? 38 : 34)
+    }
+    private var glassBody: some View {
         GeometryReader { geo in
             let w = geo.size.width / CGFloat(options.count)
             // 玻璃滑块与文字一起靠边：首格贴左、末格贴右、中间居中，
@@ -787,7 +836,7 @@ struct DeviceView: View {
                                 .background(Theme.cyan.opacity(0.12), in: Circle())
                             Text("功率曲线").font(.headline)
                             Spacer()
-                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
+                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .lightGlass)
                                 .frame(width: 168)
                             HStack(spacing: 4) {
                                 Circle().fill(Theme.cyan).frame(width: 6, height: 6)
@@ -813,7 +862,7 @@ struct DeviceView: View {
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(spacing: 10) {
-                            SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
+                            SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true, style: .track)
                             HStack(spacing: 10) {
                                 Image(systemName: "power.circle").font(.title3).foregroundStyle(.secondary)
                                 Text("端口开关").font(.system(size: 15)).padding(.leading, 4)
@@ -827,9 +876,9 @@ struct DeviceView: View {
                                     Image(systemName: "timer")
                                         .font(.title3).foregroundStyle(ble.ports[portControlTab].countdownSec > 0 ? .red : .secondary)
                                         .frame(width: 44, height: 44)
-                                        .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.white.opacity(0.9), in: Circle())
-                                        .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
-                                        .glassEffect(.clear.interactive(), in: Circle())
+                                        .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.white.opacity(0.55), in: Circle())
+                                        .background(.ultraThinMaterial, in: Circle())
+                                        .shadow(color: .black.opacity(0.05), radius: 5, y: 1)
                                 }
                                 Button {
                                     let p = ble.ports[portControlTab]
@@ -838,29 +887,31 @@ struct DeviceView: View {
                                     Image(systemName: "power")
                                         .font(.title3.bold()).foregroundStyle(ble.ports[portControlTab].enabled ? .white : .secondary)
                                         .frame(width: 44, height: 44)
-                                        .background(ble.ports[portControlTab].enabled ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.secondary.opacity(0.08),
+                                        .background(ble.ports[portControlTab].enabled
+                                            ? AnyShapeStyle(LinearGradient(colors: [Color(red: 0.30, green: 0.85, blue: 0.42), Color(red: 0.13, green: 0.68, blue: 0.30)], startPoint: .top, endPoint: .bottom))
+                                            : AnyShapeStyle(Color.secondary.opacity(0.08)),
                                                     in: Circle())
-                                        .glassEffect(.clear.interactive(), in: Circle())
+                                        .shadow(color: ble.ports[portControlTab].enabled ? Color(red: 0.20, green: 0.78, blue: 0.35).opacity(0.35) : .clear, radius: 6, y: 2)
                                 }.buttonStyle(.plain)
                             }
                             HStack(spacing: 10) {
                                 Image(systemName: "bolt").font(.subheadline).foregroundStyle(.secondary)
                                 Text("充电协议").font(.system(size: 14))
                                 Spacer()
-                                Text(ble.ports[portControlTab].chargeText).font(.system(size: 13)).foregroundStyle(.secondary)
+                                Text(ble.ports[portControlTab].chargeText).font(.system(size: 13)).foregroundStyle(.primary.opacity(0.75))
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
-                            .padding(.horizontal, 16).padding(.vertical, 9)
+                            .padding(.horizontal, 16).padding(.vertical, 7)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                             HStack(spacing: 10) {
                                 Image(systemName: "chart.bar").font(.subheadline).foregroundStyle(.secondary)
                                 Text("数据线信息").font(.system(size: 14))
                                 Spacer()
-                                Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).font(.system(size: 13)).foregroundStyle(.secondary)
+                                Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).font(.system(size: 13)).foregroundStyle(.primary.opacity(0.75))
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
-                            .padding(.horizontal, 16).padding(.vertical, 9)
+                            .padding(.horizontal, 16).padding(.vertical, 7)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         }.lightCard()
