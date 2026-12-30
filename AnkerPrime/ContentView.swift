@@ -1057,7 +1057,8 @@ HStack(spacing: 4) {
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
+                                // 总功率锁死显示三口合计，不随 C1/C2/C3 选中口变化
+                                let w = ble.totalWatts
                                 Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
                                     .font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
