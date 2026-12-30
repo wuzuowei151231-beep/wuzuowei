@@ -1475,6 +1475,18 @@ struct ExperimentalView: View {
             ("rear", "背面"),
             ("usb", "USB"),
             ("vbus", "VBUS"),
+            ("tcal", "校准温度"),
+            ("die", "芯片"),
+            ("cell", "电芯"),
+            ("pack", "电池包"),
+            ("gauge", "电量计"),
+            ("radio", "射频"),
+            ("cellular", "蜂窝"),
+            ("baseband", "基带"),
+            ("flash", "闪存"),
+            ("surface", "表面"),
+            ("case", "外壳"),
+            ("CH", "通道"),
             ("soc", "SoC"),
             ("cpu", "CPU"),
             ("gpu", "GPU"),
@@ -1490,16 +1502,13 @@ struct ExperimentalView: View {
     }
 
     private func sensorSource(_ reading: ExpHIDSensors.Reading) -> Text {
-        let name = chineseSourceName(reading.name)
-        return Text(verbatim: reading.key.isEmpty
-             ? "\(name) · #\(reading.index)"
-             : "\(name) · \(reading.key) · #\(reading.index)")
+        Text(verbatim: "\(chineseSourceName(reading.name)) · \(reading.index)")
     }
 
     private func sensorLabels(_ reading: ExpHIDSensors.Reading) -> (title: Text, subtitle: Text?) {
         let source = sensorSource(reading)
         guard let label = ExpSensorCatalog.label(for: reading.name) else {
-            return (Text(verbatim: reading.name), source)
+            return (Text(verbatim: chineseSourceName(reading.name)), source)
         }
         return (Text(label), source)
     }
