@@ -365,11 +365,13 @@ final class BLEManager: NSObject, ObservableObject {
                 guard let self, self.connected, Date() >= self.pollSuspendedUntil else { return }
                 self.pollTick += 1
                 // 看门狗：超过 3.5 秒没收到功率帧，旧数字立即归零，不锁定
-                if Date().timeIntervalSince(self.lastTelemetryAt) > 3.5, self.totalWatts > 0 {
+                if Date().timeIntervalSince(self.lastTelemetryAt) > 2.5, self.totalWatts > 0 {
                     for i in self.ports.indices { self.ports[i].watts = 0; self.ports[i].amps = 0 }
                     self.totalWatts = 0
                     self.updateLiveActivity(total: 0)
                 }
+                // 没帧时也推进灵动岛归零/下岛计时，不让旧瓦数锁在岛上
+                if self.totalWatts < 0.5 { self.updateLiveActivity(total: 0) }
                 self.send(command: 0x0200, tlvPayload: AnkerProtocol.actionPayload(Data()))
                 // 每 6 秒重发 bindSuccess，维持充电头屏幕的已连接状态
                 if self.pollTick % 3 == 0 { self.sendBindProbe() }
@@ -755,13 +757,13 @@ final class BLEManager: NSObject, ObservableObject {
             if liveActivity != nil { endLiveActivity() }
             return
         }
-        // 拔掉手机线/线缆后功率归零：先把岛上数字刷成 0，持续 8 秒直接下岛，
+        // 拔掉手机线/线缆后功率归零：先把岛上数字刷成 0，持续 2 秒直接下岛，
         // 不留旧温度和旧功率挂在岛上。注意线还插在充电器上时 plugged 仍为 true
         // （能检测到线缆），不能只看 plugged；改看各口是否还有协商电压：
         // 手机插着充满时电压在 9V 以上，线空插时只有 0~5V 待机电压。
         if total < 0.5, ports.allSatisfy({ $0.watts < 0.05 && $0.volts < 5.5 }) {
             if islandZeroSince == nil { islandZeroSince = Date() }
-            if let since = islandZeroSince, Date().timeIntervalSince(since) > 8 {
+            if let since = islandZeroSince, Date().timeIntervalSince(since) > 2 {
                 islandZeroSince = nil
                 ExpThermalMonitor.shared.islandHold = false
                 endLiveActivity()
@@ -783,11 +785,11 @@ final class BLEManager: NSObject, ObservableObject {
             liveActivity = nil
         }
         if let liveActivity {
-            Task { await liveActivity.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(90))) }
+            Task { await liveActivity.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(15))) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
             do {
                 liveActivity = try Activity.request(attributes: ChargerActivityAttributes(name: "Anker Prime"),
-                                                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(90)))
+                                                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(15)))
                 islandLog("灵动岛已创建")
             } catch {
                 islandLog("灵动岛创建失败：\(error.localizedDescription)")
