@@ -178,6 +178,25 @@ final class AppearanceStore: ObservableObject {
     }
 }
 
+struct PageHeader: ViewModifier {
+    let title: String
+    func body(content: Content) -> some View {
+        content
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(alignment: .center) {
+                    Text(title).font(.system(size: 34, weight: .bold)).foregroundStyle(.primary)
+                    Spacer()
+                    AppearanceToggle()
+                }
+                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
+            }
+    }
+}
+extension View {
+    func pageHeader(_ title: String) -> some View { modifier(PageHeader(title: title)) }
+}
+
 struct AppearanceToggle: View {
     @EnvironmentObject var appearance: AppearanceStore
     @Environment(\.colorScheme) var scheme
@@ -731,9 +750,7 @@ struct DeviceView: View {
                     curvePort = plugged.id - 1
                 }
             }
-            .navigationTitle("160W Prime Charger")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
+            .pageHeader("160W Prime Charger")
         }
     }
 }
@@ -1013,8 +1030,7 @@ struct ModeContentView: View {
         } message: {
             Text("三口合计 \(Int(customWatts.reduce(0, +)))W，请把任意一口调低后再应用。")
         }
-        .navigationTitle("控制")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
+        .pageHeader("控制")
     }
 
     func modeIcon(_ name: String, _ color: Color) -> some View {
@@ -1349,8 +1365,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .navigationTitle("设置")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
+            .pageHeader("设置")
         }
     }
 
