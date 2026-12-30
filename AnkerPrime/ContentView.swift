@@ -676,7 +676,7 @@ struct SingleSeriesChart: View {
             area.addLine(to: CGPoint(x: 0, y: size.height))
             area.closeSubpath()
             ctx.fill(area, with: .linearGradient(
-                Gradient(colors: [color.opacity(0.08), color.opacity(0.01)]),
+                Gradient(colors: [color.opacity(0.16), color.opacity(0.02)]),
                 startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: size.height)))
             ctx.stroke(line, with: .color(color),
                        style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round))
@@ -729,23 +729,25 @@ struct DeviceView: View {
                     ChargerHeadView(ble: ble)
                     // 功率区：总功率为视觉核心，三口等分列 + 细分隔线
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .firstTextBaseline) {
+                        HStack(alignment: .center) {
                             Text("实时输出功率").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                            if ble.totalWatts > 0.05 {
+                                Circle().fill(Theme.cyan).frame(width: 7, height: 7)
+                            }
                             Spacer()
                             Text("TOTAL OUTPUT").font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
                                 .kerning(1.2)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f")" : "--")
-                                .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
+                                .font(.system(size: 52, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(ble.totalWatts > 0.05 ? .primary : .secondary)
                             Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                         }
-                        .padding(.top, 2)
+                        .padding(.top, 2).padding(.bottom, 14)
                         .contentShape(Rectangle())
                         .onTapGesture { ifacePort = 0 }
-                        Divider().padding(.vertical, 14)
-                        HStack(alignment: .top, spacing: 0) {
+                        HStack(alignment: .top, spacing: 10) {
                             ForEach(ble.ports) { p in
                                 VStack(alignment: .leading, spacing: 6) {
                                     HStack(spacing: 5) {
@@ -765,30 +767,36 @@ struct DeviceView: View {
                                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 8).padding(.leading, p.id == 1 ? 0 : 14)
-                                .background(p.watts > 0.05 ? Theme.cyan.opacity(0.08) : .clear,
-                                            in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(ifacePort == p.id ? Theme.cyan.opacity(0.35) : .clear, lineWidth: 0.8))
+                                .padding(12)
+                                .background(p.watts > 0.05 ? Theme.cyan.opacity(0.14) : Color.secondary.opacity(0.06),
+                                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(ifacePort == p.id ? Theme.cyan.opacity(0.4) : .clear, lineWidth: 0.8))
                                 .contentShape(Rectangle())
                                 .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
-                                if p.id < 3 {
-                                    Divider().frame(height: 64)
-                                }
                             }
                         }
                     }
                     .lightCard()
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text("功率曲线").font(.subheadline.weight(.semibold))
-                            Spacer()
-                            Text("实时").font(.caption.weight(.semibold))
+                        HStack(spacing: 8) {
+                            Image(systemName: "waveform.path.ecg")
+                                .font(.subheadline.weight(.bold))
                                 .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
-                                .padding(.horizontal, 9).padding(.vertical, 4)
-                                .background(Theme.cyan.opacity(0.12), in: Capsule())
+                                .frame(width: 30, height: 30)
+                                .background(Theme.cyan.opacity(0.12), in: Circle())
+                            Text("功率曲线").font(.headline)
+                            Spacer()
+                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
+                                .frame(width: 168)
+                            HStack(spacing: 4) {
+                                Circle().fill(Theme.cyan).frame(width: 6, height: 6)
+                                Text("实时").font(.caption.weight(.semibold))
+                            }
+                            .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .background(Theme.cyan.opacity(0.12), in: Capsule())
                         }
-                        SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 180)
                         } else {
@@ -806,8 +814,9 @@ struct DeviceView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(spacing: 14) {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
-                            HStack {
-                                Text("端口开关").font(.system(size: 15)).padding(.leading, 18)
+                            HStack(spacing: 10) {
+                                Image(systemName: "power.circle").font(.title3).foregroundStyle(.secondary)
+                                Text("端口开关").font(.system(size: 15)).padding(.leading, 4)
                                 Spacer()
                                 Menu {
                                     Button("关闭定时") { ble.setCountdown(portControlTab, seconds: 0) }
@@ -817,9 +826,10 @@ struct DeviceView: View {
                                 } label: {
                                     Image(systemName: "timer")
                                         .font(.title3).foregroundStyle(ble.ports[portControlTab].countdownSec > 0 ? .red : .secondary)
-                                        .frame(width: 72, height: 40)
-                                        .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.secondary.opacity(0.08), in: Capsule())
-                                        .glassEffect(.clear.interactive(), in: Capsule())
+                                        .frame(width: 44, height: 44)
+                                        .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.white.opacity(0.9), in: Circle())
+                                        .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
+                                        .glassEffect(.clear.interactive(), in: Circle())
                                 }
                                 Button {
                                     let p = ble.ports[portControlTab]
@@ -833,18 +843,22 @@ struct DeviceView: View {
                                         .glassEffect(.clear.interactive(), in: Circle())
                                 }.buttonStyle(.plain)
                             }
-                            HStack {
-                                Text("充电协议").font(.system(size: 13))
+                            HStack(spacing: 10) {
+                                Image(systemName: "bolt").font(.subheadline).foregroundStyle(.secondary)
+                                Text("充电协议").font(.system(size: 14))
                                 Spacer()
                                 Text(ble.ports[portControlTab].chargeText).font(.system(size: 13)).foregroundStyle(.secondary)
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
                             .padding(.horizontal, 18).padding(.vertical, 11)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                            HStack {
-                                Text("数据线信息").font(.system(size: 13))
+                            HStack(spacing: 10) {
+                                Image(systemName: "chart.bar").font(.subheadline).foregroundStyle(.secondary)
+                                Text("数据线信息").font(.system(size: 14))
                                 Spacer()
                                 Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).font(.system(size: 13)).foregroundStyle(.secondary)
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
                             .padding(.horizontal, 18).padding(.vertical, 11)
                             .background(Color.secondary.opacity(0.08),
