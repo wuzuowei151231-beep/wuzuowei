@@ -1076,7 +1076,7 @@ struct ModeContentView: View {
                     }
                     }
                 }.padding(.vertical, 10)
-                }.clipped().officialCard()
+                }.officialCard()
                 ProtocolContentView(ble: ble, account: account, collapsible: true)
                     .officialCard()
             }
@@ -1718,7 +1718,6 @@ struct ProtocolContentView: View {
                 }.buttonStyle(.plain).disabled(!ble.connected)
                 }
             }
-            .clipped()
         .onAppear {
             account.fetchProtocolMasks(serial: ble.chargerSerial) { masks in
                 if let masks {
