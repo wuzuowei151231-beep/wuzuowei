@@ -592,25 +592,29 @@ struct DeviceView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     ChargerHeadView(ble: ble)
-                    // 端口横排：一整块白卡拉通，三列
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                .frame(width: 76).padding(.vertical, 3)
-                                .background(Color.gray.opacity(0.18), in: Capsule())
-                                .modifier(SelectedGlass(selected: ifacePort == 0))
-                            Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
-                            Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
-                        .onTapGesture { ifacePort = 0 }
-                        ForEach(ble.ports) { p in
-                                VStack(alignment: p.id == 3 ? .trailing : .center, spacing: 10) {
+                    // 端口横排：四列中心等距，首尾贴边，下方数字与胶囊同中心
+                    GeometryReader { geo in
+                        let first: CGFloat = 38
+                        let last: CGFloat = geo.size.width - 29
+                        let step: CGFloat = (last - first) / 3
+                        ZStack(alignment: .topLeading) {
+                            VStack(spacing: 10) {
+                                HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
+                                    .frame(width: 76).padding(.vertical, 3)
+                                    .background(Color.gray.opacity(0.18), in: Capsule())
+                                    .modifier(SelectedGlass(selected: ifacePort == 0))
+                                Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
+                                Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            .frame(width: 84)
+                            .position(x: first, y: 43)
+                            .onTapGesture { ifacePort = 0 }
+                            ForEach(ble.ports) { p in
+                                VStack(spacing: 10) {
                                     Text("C\(p.id)")
                                         .font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                         .frame(width: 58).padding(.vertical, 3)
-                                        .background(Color.gray.opacity(0.18),
-                                                    in: Capsule())
+                                        .background(Color.gray.opacity(0.18), in: Capsule())
                                         .modifier(SelectedGlass(selected: ifacePort == p.id))
                                         .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(width: 34, height: 4).offset(y: -1) }
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
@@ -618,10 +622,14 @@ struct DeviceView: View {
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
                                         .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                                 }
-                                .frame(maxWidth: .infinity, alignment: p.id == 3 ? .trailing : .center).padding(.vertical, 6)
+                                .frame(width: 84)
+                                .position(x: first + step * CGFloat(p.id), y: 43)
                                 .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
+                            }
                         }
-                    }.officialCard()
+                    }
+                    .frame(height: 86)
+                    .officialCard()
                     VStack(alignment: .leading, spacing: 8) {
                         SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                         if ble.powerHistory.count < 2 {
