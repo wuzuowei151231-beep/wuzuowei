@@ -1296,7 +1296,6 @@ struct ExperimentalView: View {
                             ForEach(snapshot.temperaturesByZone) { group in
                                 zonePanel(group)
                             }
-                            modelNote
                         }
                     }
                     .padding(.horizontal, 16)
@@ -1312,22 +1311,6 @@ struct ExperimentalView: View {
     }
 
     @ViewBuilder
-    private var modelNote: some View {
-        switch form {
-        case .phone:
-            ExpEmptyNote(text: "传感器的名称和换算方式因 iPhone 机型而异，这个版本是在 iPhone Air 上验证的。不可能的读数不参与推算出的温度；只是错、却还说得过去的读数拦不住——如果这里有哪个数字在你的机型上看着不对，很可能就是不对。",
-                         systemImage: "exclamationmark.circle")
-                .padding(.horizontal, 4)
-        case .tablet:
-            ExpEmptyNote(text: "传感器的名称和换算方式因机型而异，iPad 与 iPhone 的差别尤其大。这个版本是在 iPhone Air 上验证的，对 iPad 的了解只来自一台 iPad Pro 的传感器列表。不可能的读数不参与推算出的温度；只是错、却还说得过去的读数拦不住——如果这里有哪个数字在你的 iPad 上看着不对，很可能就是不对。",
-                         systemImage: "exclamationmark.circle")
-                .padding(.horizontal, 4)
-        case .duo:
-            ExpEmptyNote(text: "这个版本还没有在 iPhone Duo 上验证过。轮廓是折叠屏的形状，但传感器标记沿用近年 iPhone 的布局——Duo 真实的内部结构没有公开。不可能的读数不参与推算出的温度；只是错、却还说得过去的读数拦不住——如果这里有哪个数字看着不对，很可能就是不对。",
-                         systemImage: "exclamationmark.circle")
-                .padding(.horizontal, 4)
-        }
-    }
 
     // MARK: 系统发热状态
 
@@ -1412,40 +1395,23 @@ struct ExperimentalView: View {
                                   value: unit.number(hottest.value),
                                   unit: unit.symbol,
                                   tint: .expTemperature(hottest.value),
-                                  footnote: sensorSource(hottest),
                                   size: 22)
                         ExpMetric(caption: "电池",
                                   value: snapshot.batteryTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
                                   tint: snapshot.batteryTemperature.map { Color.expTemperature($0) } ?? .primary,
-                                  footnote: batteryTemperatureSource,
                                   size: 22)
                         ExpMetric(caption: "充电芯片",
                                   value: snapshot.chargerTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
                                   tint: snapshot.chargerTemperature.map { Color.expTemperature($0) } ?? .primary,
-                                  footnote: snapshot.hottestSensor(in: .charger).map(sensorSource),
                                   size: 22)
                     }
                 }
-                mapCaption
-                    .font(.caption2)
-                    .foregroundStyle(Color.expMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private var mapCaption: Text {
-        switch form {
-        case .phone:
-            Text("温度数据为实际测量值，但位置并非如此。iOS 仅报告传感器名称和数值，完全不包含坐标信息，因此各发热区域均按近年 iPhone 的常见布局绘制在固定位置 —— 主板位于上方摄像头后部，电池位于中部，充电芯片位于接口旁。不同机型的实际内部布局存在差异。请将此图作为下方列表的图例参考，而非手机内部的真实地图。")
-        case .tablet:
-            Text("温度数据为实际测量值，但位置并非如此。iOS 仅报告传感器名称和数值，完全不包含坐标信息，因此各发热区域均按 iPad Pro 11 英寸的布局绘制在固定位置 —— 主板位于中间、夹在两块电芯之间，充电芯片位于 USB-C 接口旁。其他 iPad 的内部结构不同。请将此图作为传感器列表的图例参考，而非 iPad 内部的真实地图。")
-        case .duo:
-            Text("温度数据为实际测量值，但位置并非如此。iOS 仅报告传感器名称和数值，完全不包含坐标信息。轮廓是 Duo 折叠屏的形状，但标记沿用近年 iPhone 的布局 —— Duo 真实的内部布局没有公开。请将此图作为下方列表的图例参考，而非手机内部的真实地图。")
-        }
-    }
 
     private var trendPanel: some View {
         ExpPanel("最高温传感器（最近 3 分钟）", systemImage: "chart.line.uptrend.xyaxis") {
