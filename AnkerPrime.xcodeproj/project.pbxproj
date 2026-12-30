@@ -8,6 +8,7 @@
 		BB0000000000000000000000 /* AnkerPrimeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000000 /* AnkerPrimeApp.swift */; };
 		BB0000000000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000001 /* ContentView.swift */; };
 		BB0000000000000000000099 /* LabFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000099 /* LabFeatures.swift */; };
+		BB0000000000000000000012 /* Experimental.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000012 /* Experimental.swift */; };
 		BB0000000000000000000002 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* BLEManager.swift */; };
 		BB0000000000000000000003 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* Protocol.swift */; };
 		BB0000000000000000000005 /* AnkerAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* AnkerAccount.swift */; };
@@ -22,6 +23,7 @@
 		AA0000000000000000000000 /* AnkerPrimeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkerPrimeApp.swift; sourceTree = "<group>"; };
 		AA0000000000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000099 /* LabFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabFeatures.swift; sourceTree = "<group>"; };
+		AA0000000000000000000012 /* Experimental.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Experimental.swift; sourceTree = "<group>"; };
 		AA0000000000000000000002 /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEManager.swift; sourceTree = "<group>"; };
 		AA0000000000000000000003 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
 		AA0000000000000000000005 /* AnkerAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkerAccount.swift; sourceTree = "<group>"; };
@@ -41,6 +43,7 @@
 				AA0000000000000000000000 /* AnkerPrimeApp.swift */,
 				AA0000000000000000000001 /* ContentView.swift */,
 				AA0000000000000000000099 /* LabFeatures.swift */,
+				AA0000000000000000000012 /* Experimental.swift */,
 				AA0000000000000000000002 /* BLEManager.swift */,
 				AA0000000000000000000003 /* Protocol.swift */,
 				AA0000000000000000000005 /* AnkerAccount.swift */,
@@ -62,6 +65,7 @@
 				BB0000000000000000000000 /* AnkerPrimeApp.swift in Sources */,
 				BB0000000000000000000001 /* ContentView.swift in Sources */,
 				BB0000000000000000000099 /* LabFeatures.swift in Sources */,
+				BB0000000000000000000012 /* Experimental.swift in Sources */,
 				BB0000000000000000000002 /* BLEManager.swift in Sources */,
 				BB0000000000000000000003 /* Protocol.swift in Sources */,
 				BB0000000000000000000005 /* AnkerAccount.swift in Sources */,
