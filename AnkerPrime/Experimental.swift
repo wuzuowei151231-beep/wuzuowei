@@ -1303,6 +1303,7 @@ struct ExperimentalView: View {
             }
             .pageBackground()
             .navigationTitle("温度")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
             .navigationBarTitleDisplayMode(.large)
         }
         .onAppear { monitor.start() }

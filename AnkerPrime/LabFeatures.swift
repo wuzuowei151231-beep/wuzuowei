@@ -74,6 +74,7 @@ struct LabFeaturesView: View {
         }
         .pageBackground()
         .navigationTitle("动画")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         .onAppear {
             records = LabStore.records
             glowRange = (glowRange * 100).rounded() / 100
@@ -137,6 +138,7 @@ struct ChargeRecordListView: View {
         }
         .pageBackground()
         .navigationTitle("充电记录")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         .toolbar { Button("清除", role: .destructive) { UserDefaults.standard.removeObject(forKey: "charge_records"); records = [] } }
         .onAppear { records = LabStore.records }
     }
