@@ -824,7 +824,7 @@ struct PortDetailView: View {
     }
 }
 
-// MARK: - 充电模式（照官方卡片：AI模式2.0 / 标准 / 自定义）
+// MARK: - 充电模式（照官方卡片：AI模式 / 标准 / 自定义）
 struct ModeContentView: View {
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
@@ -850,7 +850,7 @@ struct ModeContentView: View {
                     Text(ble.modeStatus).font(.subheadline).foregroundStyle(.secondary).officialCard()
                 }
                 // AI 模式 2.0
-                modeCard(icon: "cpu", iconColor: Theme.cyan, title: "AI模式2.0",
+                modeCard(icon: "cpu", iconColor: Theme.cyan, title: "AI模式",
                          desc: "",
                          checked: ble.selectedMode == 0) {
                     ble.selectMode(0)
@@ -1035,7 +1035,7 @@ struct ModeContentView: View {
     }
     static func modeName(aa: Int, selected: Int?) -> String {
         switch aa {
-        case 0: return "AI模式2.0"
+        case 0: return "AI模式"
         case 1: return selected == 1 ? "双笔电模式" : (selected == 2 ? "C1端口优先" : "标准模式")
         case 2, 4: return "自定义模式"
         default: return "未知模式"

@@ -454,7 +454,7 @@ final class BLEManager: NSObject, ObservableObject {
         guard connected else { modeStatus = "未连接充电器，先在设置页连接"; return }
         selectedMode = selection; modePending = true
         modeGeneration += 1; let gen = modeGeneration
-        let name = selection == 0 ? "AI模式2.0" : (selection == 1 ? "双笔电模式" : "C1端口优先")
+        let name = selection == 0 ? "AI模式" : (selection == 1 ? "双笔电模式" : "C1端口优先")
         modeStatus = "正在切换到\(name)…"
         logLine("模式下发 \(name)")
         Task { @MainActor in
