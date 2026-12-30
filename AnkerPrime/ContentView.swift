@@ -282,7 +282,7 @@ struct AppearanceToggle: View {
                                     y: CGFloat((i * 23) % 24) - 12)
                     }
                 }
-                // 太阳：浅色滑到左侧遮住月亮，深色退到右侧被月亮遮住
+                // 太阳（右侧）+ 放射光芒
                 ZStack {
                     Circle()
                         .fill(RadialGradient(colors: [.white, Color(red: 1, green: 0.85, blue: 0.35),
@@ -297,9 +297,8 @@ struct AppearanceToggle: View {
                         .frame(width: 30, height: 30)
                         .blur(radius: 1.2)
                 }
-                .offset(x: isDark ? 23 : -13)
-                .zIndex(isDark ? 1 : 2)
-                // 月球：浅色在左被太阳遮住，深色滑到右侧遮住太阳 = 日全食
+                .offset(x: 19)
+                // 月球：浅色在左，深色滑到右遮住太阳 = 日全食
                 ZStack {
                     Circle()
                         .fill(RadialGradient(colors: [Color(white: 0.92), Color(white: 0.62),
@@ -313,8 +312,7 @@ struct AppearanceToggle: View {
                     Circle().fill(Color(white: 0.58).opacity(0.6)).frame(width: 3.4, height: 3.4).offset(x: -2, y: 7)
                     Circle().fill(Color(white: 0.52).opacity(0.55)).frame(width: 2.6, height: 2.6).offset(x: 7, y: -6)
                 }
-                .offset(x: isDark ? 13 : -23)
-                .zIndex(isDark ? 2 : 1)
+                .offset(x: isDark ? 19 : -19)
             }
             .frame(width: 78, height: 38)
             .animation(.spring(response: 0.55, dampingFraction: 0.78), value: isDark)
