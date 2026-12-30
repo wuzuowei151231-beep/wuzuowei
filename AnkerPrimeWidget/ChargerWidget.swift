@@ -20,7 +20,7 @@ struct ChargerLiveActivity: Widget {
                 if context.state.showWatts {
                     Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
                         .font(.title3.bold()).monospacedDigit()
-                        .foregroundStyle(themeColor(context.state))
+                        .foregroundStyle(Color.green)
                 }
             }
             .padding()
@@ -39,7 +39,7 @@ struct ChargerLiveActivity: Widget {
                     if context.state.showWatts {
                         Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
                             .font(.title3.bold()).monospacedDigit()
-                            .foregroundStyle(themeColor(context.state))
+                            .foregroundStyle(Color.green)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -53,16 +53,22 @@ struct ChargerLiveActivity: Widget {
                 }
             } compactLeading: {
                 if context.state.showTemperature {
-                    Text(tempText(context.state))
-                        .monospacedDigit().foregroundStyle(tempColor(context.state))
+                    HStack(spacing: 2) {
+                        Image(systemName: "thermometer.medium").font(.caption2)
+                        Text(tempText(context.state)).monospacedDigit()
+                    }
+                    .foregroundStyle(tempColor(context.state))
                 }
             } compactTrailing: {
                 if context.state.showWatts {
-                    Text(String(format: "%.0fW", context.state.totalWatts))
-                        .monospacedDigit().foregroundStyle(themeColor(context.state))
+                    HStack(spacing: 2) {
+                        Image(systemName: "bolt.fill").font(.caption2)
+                        Text(String(format: "%.0fW", context.state.totalWatts)).monospacedDigit()
+                    }
+                    .foregroundStyle(Color.green)
                 }
             } minimal: {
-                Image(systemName: "bolt.fill").foregroundStyle(themeColor(context.state))
+                Image(systemName: "bolt.fill").foregroundStyle(Color.green)
             }
         }
     }
