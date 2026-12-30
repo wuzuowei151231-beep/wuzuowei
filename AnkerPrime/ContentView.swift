@@ -29,11 +29,11 @@ extension View {
     // 按压开关用 .identity 切换玻璃变体，修饰符始终存在、视图结构不变；
     // 旧写法在拖动中途增删 glassEffect 会改变视图身份、打断 Slider 跟踪，
     // 导致松手回调丢失，玻璃胶囊滞留约一秒甚至卡住不消失。
+    // 不加任何淡出动画：松手瞬间切回 .identity，玻璃立即消失。
     @ViewBuilder func liquidGlass(active: Bool = true) -> some View {
         if #available(iOS 26.0, *) {
             self.padding(.horizontal, 4).frame(height: 32)
                 .glassEffect(active ? .regular.interactive() : .identity, in: Capsule())
-                .animation(.easeOut(duration: 0.12), value: active)
         } else {
             self.padding(.horizontal, 4).frame(height: 32)
                 .background {
@@ -42,7 +42,6 @@ extension View {
                         .opacity(active ? 1 : 0)
                         .allowsHitTesting(false)
                 }
-                .animation(.easeOut(duration: 0.12), value: active)
         }
     }
     // 玻璃只贴开关本身，不拉长整行
@@ -815,9 +814,7 @@ struct ModeContentView: View {
                                 }
                             }
                             Slider(value: $customWatts[i], in: 0...140, step: 1) { editing in
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                                    editingSlider = editing ? i : nil
-                                }
+                                editingSlider = editing ? i : nil
                             }
                             .tint(Theme.blue).liquidGlass(active: editingSlider == i)
                             .scaleEffect(editingSlider == i && !reduceMotion ? 0.98 : 1)
