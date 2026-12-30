@@ -923,36 +923,35 @@ struct ChargingRingWidget: View {
                     .animation(.easeInOut(duration: 0.8), value: level)
                 // 微光粒子环：呼吸光晕 + 内侧细亮线 + 粒子沿环流动（参考图）
                 if charging && !reduceMotion {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                    // 单 Canvas 按屏幕刷新率绘制：不用 blur 光晕层（逐帧模糊是卡顿主因），
+                    // 光晕用多层低透明描边模拟，粒子角度随时间连续推进、无缝循环。
+                    TimelineView(.animation) { tl in
                         let t = tl.date.timeIntervalSinceReferenceDate
-                        let breath = 0.5 + 0.5 * sin(t * 2 * Double.pi / 3.6)
-                        ZStack {
-                            Circle().stroke(Color(red: 0.30, green: 0.92, blue: 0.52), lineWidth: 18)
-                                .blur(radius: 20).opacity(0.22 + breath * 0.18)
-                            Circle().stroke(Color(red: 0.40, green: 0.95, blue: 0.58), lineWidth: 7)
-                                .blur(radius: 7).opacity(0.30 + breath * 0.22)
-                            Canvas { ctx, size in
-                                let cx = size.width / 2, cy = size.height / 2
-                                let r = size.width / 2
-                                for i in 0..<16 {
-                                    let speed = 0.05 + Double(i % 5) * 0.012
-                                    let base = Double(i) * 2.39996
-                                    let ang = base + t * speed * 2 * Double.pi
-                                    let rad = r + CGFloat(sin(Double(i) * 3.7)) * 13
-                                    let x = cx + CGFloat(cos(ang)) * rad
-                                    let y = cy + CGFloat(sin(ang)) * rad
-                                    let tw = 0.55 + 0.45 * sin(t * (1.2 + Double(i % 4) * 0.5) + Double(i) * 1.7)
-                                    let pr = 1.0 + Double(i % 4) * 0.65
-                                    ctx.fill(Path(ellipseIn: CGRect(x: x - pr * 2.2, y: y - pr * 2.2, width: pr * 4.4, height: pr * 4.4)),
-                                             with: .color(Color(red: 0.35, green: 0.95, blue: 0.55).opacity(0.18 * tw)))
-                                    ctx.fill(Path(ellipseIn: CGRect(x: x - pr, y: y - pr, width: pr * 2, height: pr * 2)),
-                                             with: .color(Color(red: 0.25, green: 0.90, blue: 0.48).opacity(0.95 * tw)))
-                                }
+                        Canvas { ctx, size in
+                            let cx = size.width / 2, cy = size.height / 2
+                            let r = min(size.width, size.height) / 2 - 16
+                            let breath = 0.5 + 0.5 * sin(t * 2 * Double.pi / 3.6)
+                            for (w, a) in [(34.0, 0.05), (24.0, 0.08), (16.0, 0.12)] {
+                                ctx.stroke(Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)),
+                                           with: .color(Color(red: 0.30, green: 0.92, blue: 0.52).opacity(a + breath * a)),
+                                           lineWidth: w)
                             }
-                            .frame(width: 224, height: 224)
+                            for i in 0..<16 {
+                                let speed = 0.05 + Double(i % 5) * 0.012
+                                let ang = Double(i) * 2.39996 + t * speed * 2 * Double.pi
+                                let rad = r + CGFloat(sin(Double(i) * 3.7)) * 13
+                                let x = cx + CGFloat(cos(ang)) * rad
+                                let y = cy + CGFloat(sin(ang)) * rad
+                                let tw = 0.55 + 0.45 * sin(t * (1.2 + Double(i % 4) * 0.5) + Double(i) * 1.7)
+                                let pr = 1.0 + Double(i % 4) * 0.65
+                                ctx.fill(Path(ellipseIn: CGRect(x: x - pr * 2.2, y: y - pr * 2.2, width: pr * 4.4, height: pr * 4.4)),
+                                         with: .color(Color(red: 0.35, green: 0.95, blue: 0.55).opacity(0.18 * tw)))
+                                ctx.fill(Path(ellipseIn: CGRect(x: x - pr, y: y - pr, width: pr * 2, height: pr * 2)),
+                                         with: .color(Color(red: 0.25, green: 0.90, blue: 0.48).opacity(0.95 * tw)))
+                            }
                         }
                     }
-                    .frame(width: 212, height: 212)
+                    .frame(width: 224, height: 224)
                     .allowsHitTesting(false)
                 }
                 // 末端白色进度指示点
