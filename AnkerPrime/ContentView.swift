@@ -425,7 +425,7 @@ struct ContentView: View {
                     .tabItem { Label("温度", systemImage: "thermometer.medium") }.tag(3)
                 NavigationStack { ModeContentView(ble: ble, account: account) }
                     .toolbarBackground(.hidden, for: .tabBar)
-                    .tabItem { Label("模式", systemImage: "slider.horizontal.3") }.tag(1)
+                    .tabItem { Label("控制", systemImage: "slider.horizontal.3") }.tag(1)
                 SettingsView(ble: ble, account: account)
                     .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("设置", systemImage: "gearshape.fill") }.tag(2)
@@ -1005,7 +1005,7 @@ struct ModeContentView: View {
         } message: {
             Text("三口合计 \(Int(customWatts.reduce(0, +)))W，请把任意一口调低后再应用。")
         }
-        .navigationTitle("充电模式")
+        .navigationTitle("控制")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 
