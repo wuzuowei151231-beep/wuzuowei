@@ -14,7 +14,7 @@ struct ChargerLiveActivity: Widget {
                 if context.state.showTemperature {
                     Label(tempText(context.state), systemImage: "thermometer.medium")
                         .font(.title3.bold()).monospacedDigit()
-                        .foregroundStyle(themeColor(context.state))
+                        .foregroundStyle(tempColor(context.state))
                 }
                 Spacer()
                 if context.state.showWatts {
@@ -32,7 +32,7 @@ struct ChargerLiveActivity: Widget {
                     if context.state.showTemperature {
                         Label(tempText(context.state), systemImage: "thermometer.medium")
                             .font(.title3.bold()).monospacedDigit()
-                            .foregroundStyle(themeColor(context.state))
+                            .foregroundStyle(tempColor(context.state))
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -54,7 +54,7 @@ struct ChargerLiveActivity: Widget {
             } compactLeading: {
                 if context.state.showTemperature {
                     Text(tempText(context.state))
-                        .monospacedDigit().foregroundStyle(themeColor(context.state))
+                        .monospacedDigit().foregroundStyle(tempColor(context.state))
                 }
             } compactTrailing: {
                 if context.state.showWatts {
