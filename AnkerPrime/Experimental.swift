@@ -1478,6 +1478,10 @@ struct ExperimentalView: View {
             ("usb", "USB"),
             ("vbus", "VBUS"),
             ("tcal", "校准温度"),
+            ("tdie", "芯片结温"),
+            ("tdev", "设备温度"),
+            ("AppleHapticsSupport", "触觉反馈"),
+            ("Reporter", "报告"),
             ("die", "芯片"),
             ("cell", "电芯"),
             ("pack", "电池包"),
@@ -1495,10 +1499,6 @@ struct ExperimentalView: View {
         ]
         for (english, chinese) in replacements {
             result = result.replacingOccurrences(of: english, with: chinese)
-        }
-        // tdie14 这类：芯片结温 + 编号
-        if let range = result.range(of: "tdie", options: .caseInsensitive) {
-            result.replaceSubrange(range, with: "芯片结温")
         }
         return result
     }
