@@ -746,10 +746,10 @@ final class BLEManager: NSObject, ObservableObject {
             if liveActivity != nil { endLiveActivity() }
             return
         }
-        // 灵动岛要显示最高温：保持温度采样运行
+        // 灵动岛显示电池温度：保持温度采样运行
         ExpThermalMonitor.shared.islandHold = true
         ExpThermalMonitor.shared.start()
-        let hottest = ExpThermalMonitor.shared.snapshot.hottestSensor?.value ?? -1
+        let hottest = ExpThermalMonitor.shared.snapshot.batteryTemperature ?? -1
         let d = UserDefaults.standard
         let state = ChargerActivityAttributes.ContentState(totalWatts: total, portWatts: ports.map(\.watts), temperature: hottest, showTemperature: d.object(forKey: "island_show_temp") == nil || d.bool(forKey: "island_show_temp"), showWatts: d.object(forKey: "island_show_watts") == nil || d.bool(forKey: "island_show_watts"), r: d.object(forKey: "theme_accent_r") == nil ? -1 : d.double(forKey: "theme_accent_r"), g: d.double(forKey: "theme_accent_g"), b: d.double(forKey: "theme_accent_b"))
         if liveActivity == nil { liveActivity = Activity<ChargerActivityAttributes>.activities.first }
