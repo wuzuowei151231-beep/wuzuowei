@@ -823,17 +823,33 @@ struct ChargingRingWidget: View {
 
     private var percent: Double? { level >= 0 ? level * 100 : nil }
     private var charging: Bool { state == .charging || state == .full }
-    // 近期速度 %/min：用采样窗口首尾差，样本不足或无增长返回 nil
+    // 速度 %/min：近期采样与输出功率估算互相校准，避免旧样本把速度拖到离谱
     private var speedPerMin: Double? {
-        guard charging, samples.count >= 2, let first = samples.first, let last = samples.last else { return nil }
-        let minutes = last.0.timeIntervalSince(first.0) / 60
-        guard minutes >= 0.5 else { return nil }
-        let v = (last.1 - first.1) * 100 / minutes
-        return v > 0.01 ? v : nil
+        guard charging, state == .charging else { return nil }
+        let watts = ble.ports.reduce(0) { $0 + $1.watts }
+        // 功率估算：约 19.5Wh 电池、综合效率约 55%（含机身耗电与涓流）
+        let powerRate: Double? = watts > 3 ? min(watts * 0.55 / 19.5 * 100 / 60, 3.2) : nil
+        var sampleRate: Double? = nil
+        if samples.count >= 2, let first = samples.first, let last = samples.last {
+            let minutes = last.0.timeIntervalSince(first.0) / 60
+            if minutes >= 1.5, minutes <= 9 {
+                let v = (last.1 - first.1) * 100 / minutes
+                if v >= 0.4, v <= 4 { sampleRate = v }
+            }
+        }
+        switch (sampleRate, powerRate) {
+        case let (a?, b?): return (a + b) / 2
+        case let (a?, nil): return a
+        case let (nil, b?): return b
+        default: return nil
+        }
     }
     private var etaMinutes: Int? {
         guard let pct = percent, let speed = speedPerMin, pct < 100 else { return nil }
-        return Int(((100 - pct) / speed).rounded())
+        // 80% 后进入涓流，速度按 45% 算，避免低估尾段
+        let fast = max(0, min(pct, 80) == pct ? 80 - pct : 0)
+        let slow = 100 - max(pct, 80)
+        return Int((fast / speed + slow / (speed * 0.45)).rounded())
     }
     private var statusText: String {
         switch state {
@@ -847,17 +863,18 @@ struct ChargingRingWidget: View {
         UIDevice.current.isBatteryMonitoringEnabled = true
         level = Double(UIDevice.current.batteryLevel)
         state = UIDevice.current.batteryState
+        if state != .charging { samples.removeAll() }
         if level >= 0 {
             if samples.isEmpty {
                 // 载入上次持久化样本，避免每次打开都要等电量涨 1% 才能估算
                 let t = UserDefaults.standard.double(forKey: "ring_sample_time")
                 let l = UserDefaults.standard.double(forKey: "ring_sample_level")
-                if t > 0, l > 0, Date().timeIntervalSince1970 - t < 1800 {
+                if t > 0, l > 0, Date().timeIntervalSince1970 - t < 300 {
                     samples.append((Date(timeIntervalSince1970: t), l))
                 }
             }
             samples.append((Date(), level))
-            samples.removeAll { Date().timeIntervalSince($0.0) > 1800 }
+            samples.removeAll { Date().timeIntervalSince($0.0) > 540 }
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "ring_sample_time")
             UserDefaults.standard.set(level, forKey: "ring_sample_level")
         }
