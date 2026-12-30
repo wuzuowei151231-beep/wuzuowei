@@ -1408,7 +1408,7 @@ struct ExperimentalView: View {
 
 
     private var trendPanel: some View {
-        ExpPanel("高温曲线图", systemImage: "chart.line.uptrend.xyaxis") {
+        ExpPanel("高温曲线图（最近 3 分钟）", systemImage: "chart.line.uptrend.xyaxis") {
             ExpLiveTemperatureChart(samples: monitor.live, unit: unit)
         }
     }
