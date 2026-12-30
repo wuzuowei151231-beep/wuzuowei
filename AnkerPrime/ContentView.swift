@@ -1266,9 +1266,12 @@ struct SettingsView: View {
                             ScreensaverSettingsView(ble: ble, account: account)
                         }
                         Divider()
-                        settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
-                        Divider()
                         settingsRow("动画设置", icon: "sparkles", value: "") { LabFeaturesView(ble: ble) }
+                    }
+
+                    SectionTitle(text: "自定义")
+                    settingsGroup {
+                        settingsRow("主题颜色", icon: "paintpalette", value: "") { LabView(ble: ble, section: "主题颜色") }
                         Divider()
                         settingsRow("自定义背景", icon: "photo.on.rectangle", value: "") { LabView(ble: ble, section: "自定义背景") }
                     }
