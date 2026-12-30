@@ -861,7 +861,7 @@ struct ModeContentView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
                                 modeIcon("rectangle.3.group", Theme.cyan)
-                                Text("标准模式").font(.title3.bold()).foregroundStyle(.primary)
+                                Text("标准模式").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.3)) { standardExpanded.toggle() }
@@ -900,7 +900,7 @@ struct ModeContentView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
                                 modeIcon("slider.horizontal.3", Theme.cyan)
-                                Text("自定义模式").font(.title3.bold()).foregroundStyle(.primary)
+                                Text("自定义模式").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.3)) { customExpanded.toggle() }
@@ -926,7 +926,7 @@ struct ModeContentView: View {
                             }
                         } label: {
                             Text(ble.modePending && ble.selectedMode == 3 ? "正在应用…" : "应用更改")
-                                .font(.headline).foregroundStyle(.white)
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                                 .padding(.horizontal, 20).padding(.vertical, 9)
                                 .background(Theme.cyan, in: Capsule())
                                 .glassEffect(.clear.interactive(), in: Capsule())
@@ -935,15 +935,15 @@ struct ModeContentView: View {
                         .disabled(!ble.connected || ble.modePending)
                     }
                     Text("三口合计：\(Int(customWatts.reduce(0, +)))W / 160W")
-                        .font(.title3.bold().monospacedDigit())
+                        .font(.system(size: 15, weight: .bold).monospacedDigit())
                         .foregroundStyle(customWatts.reduce(0, +) > 160 ? .red : .primary)
                     Divider()
                     ForEach(0..<3, id: \.self) { i in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text("C\(i + 1) 上限")
+                                Text("C\(i + 1) 上限").font(.system(size: 13))
                                 Text("\(Int(customWatts[i]))W")
-                                    .font(.body.bold().monospacedDigit())
+                                    .font(.system(size: 13, weight: .bold).monospacedDigit())
                                     .foregroundStyle(editingSlider == i ? Theme.blue : .primary)
                                     .contentTransition(.numericText(value: customWatts[i]))
                                     .animation(reduceMotion || editingSlider == i ? nil : .easeInOut(duration: 0.4),
@@ -953,14 +953,14 @@ struct ModeContentView: View {
                                 HStack(spacing: 8) {
                                     Button { customWatts[i] = max(0, customWatts[i] - 1) } label: {
                                         Image(systemName: "minus")
-                                            .font(.body.bold()).foregroundStyle(Theme.cyan)
-                                            .frame(width: 36, height: 36)
+                                            .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.cyan)
+                                            .frame(width: 28, height: 28)
                                             .background(Theme.cyan.opacity(0.12), in: Circle()).glassEffect(.clear.interactive(), in: Circle())
                                     }.buttonStyle(.plain)
                                     Button { customWatts[i] = min(140, customWatts[i] + 1) } label: {
                                         Image(systemName: "plus")
-                                            .font(.body.bold()).foregroundStyle(.white)
-                                            .frame(width: 36, height: 36)
+                                            .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                            .frame(width: 28, height: 28)
                                             .background(Theme.cyan, in: Circle()).glassEffect(.clear.interactive(), in: Circle())
                                     }.buttonStyle(.plain)
                                 }
@@ -977,7 +977,7 @@ struct ModeContentView: View {
                 NavigationLink { ProtocolView(ble: ble, account: account) } label: {
                     HStack(spacing: 12) {
                         modeIcon("bolt.horizontal", Theme.cyan)
-                        Text("协议管理").font(.title3.bold()).foregroundStyle(.primary)
+                        Text("协议管理").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
                     }
@@ -1010,8 +1010,8 @@ struct ModeContentView: View {
     }
 
     func modeIcon(_ name: String, _ color: Color) -> some View {
-        Image(systemName: name).font(.headline).foregroundStyle(color)
-            .frame(width: 38, height: 38)
+        Image(systemName: name).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+            .frame(width: 28, height: 28)
             
     }
     func modeCard(icon: String, iconColor: Color, title: String, desc: String,
@@ -1020,7 +1020,7 @@ struct ModeContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     modeIcon(icon, iconColor)
-                    Text(title).font(.title3.bold()).foregroundStyle(.primary)
+                    Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                     Spacer()
                     CheckCircle(checked: checked)
                 }
