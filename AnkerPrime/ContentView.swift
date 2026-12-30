@@ -549,6 +549,13 @@ struct ChargerHeadView: View {
                 let brightFactor = 0.5 + 0.5 * phase
                 let rangeFactor = 0.8 + 0.2 * phase
                 ZStack {
+                    // 柔和环境光晕：给产品空间层次，不抢数据
+                    RadialGradient(colors: [Theme.cyan.opacity(ble.totalWatts > 0.05 ? 0.16 : 0.07), .clear],
+                                   center: .center, startRadius: 10, endRadius: 190)
+                        .frame(height: 270)
+                    Ellipse().fill(Color.black.opacity(0.10))
+                        .frame(width: 170, height: 22).blur(radius: 10)
+                        .offset(y: 118)
                     if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                         Image(uiImage: ui).resizable().scaledToFit()
                             .frame(height: 258)
@@ -557,21 +564,26 @@ struct ChargerHeadView: View {
                     }
                 }
             }
-            HStack {
+            HStack(spacing: 8) {
                 if ble.ports.reduce(0, { $0 + $1.watts }) > 0.05 {
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.up").font(.caption.bold())
-                    Text("输出").font(.caption.bold())
-                }.foregroundStyle(Color(red: 0.20, green: 0.78, blue: 0.35))
-                    .padding(.vertical, 8)
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.up").font(.caption2.bold())
+                        Text("正在输出").font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(Color(red: 0.16, green: 0.62, blue: 0.28))
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Theme.cyan.opacity(0.12), in: Capsule())
                 }
                 Spacer()
-                if ble.connected {
-                HStack(spacing: 4) {
-                    BluetoothIcon(size: 15)
-                    Text(ble.connected ? "已连接" : "未连接").font(.caption.bold())
-                }.foregroundStyle(.primary)
+                HStack(spacing: 5) {
+                    Circle().fill(ble.connected ? Theme.cyan : Color.secondary.opacity(0.45))
+                        .frame(width: 6, height: 6)
+                    BluetoothIcon(size: 13)
+                    Text(ble.connected ? "已连接" : "未连接").font(.caption.weight(.semibold))
                 }
+                .foregroundStyle(ble.connected ? .primary : .secondary)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(Color.secondary.opacity(0.08), in: Capsule())
             }.padding(.horizontal, 12)
         }
         .frame(maxWidth: .infinity)
@@ -614,31 +626,47 @@ struct SingleSeriesChart: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let grid = Color.gray.opacity(0.25)
-            for i in 0...24 {
-                let x = size.width * CGFloat(i) / 24
-                ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: size.height)) }, with: .color(grid), lineWidth: 0.7)
-            }
-            for i in 0...10 {
-                let y = size.height * CGFloat(i) / 10
-                ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) }, with: .color(grid), lineWidth: 0.7)
-            }
+            // 弱网格：只有 4 条横向虚线，像系统数据面板
             for i in 0...4 {
+                let y = size.height * CGFloat(i) / 4
+                ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) },
+                           with: .color(Color.gray.opacity(0.14)),
+                           style: StrokeStyle(lineWidth: 0.7, dash: [3, 4]))
+            }
+            for i in [0, 2, 4] {
                 let v = maxValue * Double(i) / 4
                 let y = size.height * (1 - CGFloat(i) / 4)
-                ctx.draw(Text(unit == "W" ? "\(Int(v)) W" : String(format: "%.1f %@", v, unit)).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: size.width - 24, y: y - 6))
+                ctx.draw(Text(unit == "W" ? "\(Int(v)) W" : String(format: "%.1f %@", v, unit)).font(.caption2).foregroundStyle(.tertiary), at: CGPoint(x: 20, y: max(y - 7, 7)))
             }
             guard clampedValues.count > 1 else { return }
-            var line = Path(); var area = Path()
-            for (i, v) in clampedValues.enumerated() {
-                let x = size.width * CGFloat(i) / CGFloat(clampedValues.count - 1)
-                let y = size.height * (1 - CGFloat(v / maxValue))
-                if i == 0 { line.move(to: CGPoint(x: x, y: y)); area.move(to: CGPoint(x: x, y: size.height)); area.addLine(to: CGPoint(x: x, y: y)) }
-                else { line.addLine(to: CGPoint(x: x, y: y)); area.addLine(to: CGPoint(x: x, y: y)) }
+            let pts: [CGPoint] = clampedValues.enumerated().map { i, v in
+                CGPoint(x: size.width * CGFloat(i) / CGFloat(clampedValues.count - 1),
+                        y: size.height * (1 - CGFloat(v / maxValue)))
             }
-            area.addLine(to: CGPoint(x: size.width, y: size.height)); area.closeSubpath()
-            ctx.fill(area, with: .color(color.opacity(0.10)))
-            ctx.stroke(line, with: .color(color), lineWidth: 2.2)
+            // Catmull-Rom 平滑曲线
+            var line = Path()
+            line.move(to: pts[0])
+            for i in 0..<(pts.count - 1) {
+                let p0 = pts[max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[min(i + 2, pts.count - 1)]
+                let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6)
+                let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6)
+                line.addCurve(to: p2, control1: c1, control2: c2)
+            }
+            var area = line
+            area.addLine(to: CGPoint(x: size.width, y: size.height))
+            area.addLine(to: CGPoint(x: 0, y: size.height))
+            area.closeSubpath()
+            ctx.fill(area, with: .linearGradient(
+                Gradient(colors: [color.opacity(0.20), color.opacity(0.02)]),
+                startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: size.height)))
+            ctx.stroke(line, with: .color(color),
+                       style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            if let last = pts.last {
+                ctx.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)),
+                         with: .color(color))
+                ctx.stroke(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)),
+                           with: .color(.white), lineWidth: 1.6)
+            }
         }
         .frame(height: height)
     }
@@ -680,50 +708,66 @@ struct DeviceView: View {
                 VStack(spacing: 16) {
                     ScrollingPageHeader(title: "160W Prime Charger", fontSize: 24)
                     ChargerHeadView(ble: ble)
-                    // 端口横排：四列中心等距，首尾贴边，下方数字与胶囊同中心
-                    GeometryReader { geo in
-                        // 四个胶囊之间的空隙等宽：总宽减胶囊总宽(76+58*3)再三等分
-                        let gap: CGFloat = (geo.size.width - 250) / 3
-                        let first: CGFloat = 38
-                        let centers: [CGFloat] = [first,
-                                                  76 + gap + 29,
-                                                  76 + gap + 58 + gap + 29,
-                                                  geo.size.width - 29]
-                        ZStack(alignment: .topLeading) {
-                            VStack(spacing: 10) {
-                                HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                    .frame(width: 76).padding(.vertical, 3)
-                                    .background(Color.gray.opacity(0.18), in: Capsule())
-                                    .modifier(SelectedGlass(selected: ifacePort == 0))
-                                Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
-                                Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
-                            }
-                            .frame(width: 84)
-                            .position(x: first, y: 43)
-                            .onTapGesture { ifacePort = 0 }
+                    // 功率区：总功率为视觉核心，三口等分列 + 细分隔线
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("实时输出功率").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                            Spacer()
+                            Text("TOTAL OUTPUT").font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
+                                .kerning(1.2)
+                        }
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f")" : "--")
+                                .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.16, green: 0.62, blue: 0.28) : .secondary)
+                            Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        .padding(.top, 2)
+                        .contentShape(Rectangle())
+                        .onTapGesture { ifacePort = 0 }
+                        Divider().padding(.vertical, 14)
+                        HStack(alignment: .top, spacing: 0) {
                             ForEach(ble.ports) { p in
-                                VStack(spacing: 10) {
-                                    Text("C\(p.id)")
-                                        .font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                        // 充电小绿条和 C1/C2/C3 字体本身一样宽
-                                        .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(height: 4).offset(y: 2) }
-                                        .padding(.horizontal, 19).padding(.vertical, 3)
-                                        .background(Color.gray.opacity(0.18), in: Capsule())
-                                        .modifier(SelectedGlass(selected: ifacePort == p.id))
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack(spacing: 5) {
+                                        Text("C\(p.id)")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(p.plugged ? Color(red: 0.16, green: 0.62, blue: 0.28) : .secondary)
+                                            .padding(.horizontal, 8).padding(.vertical, 3)
+                                            .background(p.plugged ? Theme.cyan.opacity(0.14) : Color.secondary.opacity(0.10), in: Capsule())
+                                        if p.plugged {
+                                            Circle().fill(Theme.cyan).frame(width: 5, height: 5)
+                                        }
+                                    }
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
-                                        .font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
+                                        .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
+                                        .foregroundStyle(p.plugged ? .primary : .secondary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
-                                        .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+                                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                 }
-                                .frame(width: 84)
-                                .position(x: centers[p.id], y: 43)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 8).padding(.leading, p.id == 1 ? 0 : 14)
+                                .background(ifacePort == p.id ? Theme.cyan.opacity(0.07) : .clear,
+                                            in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .contentShape(Rectangle())
                                 .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
+                                if p.id < 3 {
+                                    Divider().frame(height: 64)
+                                }
                             }
                         }
                     }
-                    .frame(height: 86)
+                    .padding(.horizontal, 6).padding(.vertical, 4)
                     .officialCard()
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("功率曲线").font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Text("实时").font(.caption.weight(.semibold))
+                                .foregroundStyle(Color(red: 0.16, green: 0.62, blue: 0.28))
+                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .background(Theme.cyan.opacity(0.12), in: Capsule())
+                        }
                         SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                         if ble.powerHistory.count < 2 {
                             Text("连接后开始采样，曲线马上出现").font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 180)
