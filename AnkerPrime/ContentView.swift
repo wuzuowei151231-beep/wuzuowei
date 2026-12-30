@@ -1205,6 +1205,8 @@ struct SettingsView: View {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
+    @AppStorage("local_nickname") private var nickname = ""
+    @AppStorage("local_avatar") private var avatarData = Data()
 
     var screenOffText: String { ["30秒", "1分钟", "5分钟", "30分钟", "12小时"][min(max(screenOffLevel, 0), 4)] }
     var directionText: String { ["向上", "向左", "向下", "向右"][min(max(direction, 0), 3)] }
@@ -1215,13 +1217,18 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
                         HStack(spacing: 14) {
-                            ZStack {
-                                Circle().fill(LinearGradient(colors: [Theme.cyan, Theme.blue],
-                                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                                Image(systemName: "person.fill").font(.system(size: 28)).foregroundStyle(.white)
-                            }.frame(width: 58, height: 58)
+                            if let ui = UIImage(data: avatarData) {
+                                Image(uiImage: ui).resizable().scaledToFill()
+                                    .frame(width: 58, height: 58).clipShape(Circle())
+                            } else {
+                                ZStack {
+                                    Circle().fill(LinearGradient(colors: [Theme.cyan, Theme.blue],
+                                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    Image(systemName: "person.fill").font(.system(size: 28)).foregroundStyle(.white)
+                                }.frame(width: 58, height: 58)
+                            }
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("我的账号").font(.title3.bold()).foregroundStyle(.primary)
+                                Text(nickname.isEmpty ? "我的账号" : nickname).font(.title3.bold()).foregroundStyle(.primary)
                                 Text(account.loggedIn ? "已登录" : "未登录，点按登录").font(.subheadline).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -1441,6 +1448,8 @@ struct RotationView: View {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @State private var showConnectMenu = false
     @State private var showLoginSheet = false
+    @AppStorage("local_nickname") private var nickname = ""
+    @AppStorage("local_avatar") private var avatarData = Data()
     @AppStorage("auto_rotate") private var gyro = false
     let names = ["向上", "向左", "向下", "向右"]   // 0上 1左 2下 3右
 
