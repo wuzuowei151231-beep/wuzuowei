@@ -471,10 +471,7 @@ struct ChargerHeadView: View {
                 HStack(spacing: 4) {
                     BluetoothIcon(size: 15)
                     Text(ble.connected ? "已连接" : "未连接").font(.caption.bold())
-                }.foregroundStyle(ble.connected ? Color.blue : .secondary)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Color.gray.opacity(0.18), in: Capsule())
-                    .modifier(SelectedGlass(selected: true))
+                }.foregroundStyle(.primary)
                 }
             }.padding(.horizontal, 4)
         }
