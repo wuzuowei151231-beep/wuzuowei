@@ -1644,21 +1644,8 @@ struct ProtocolContentView: View {
                         .background(Color.green.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     Text("协议管理").font(.system(size: 15, weight: .regular))
                 }
-                HStack(spacing: 0) {
-                    ForEach(0..<3, id: \.self) { i in
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.4)) { port = i }
-                        } label: {
-                            VStack(spacing: 8) {
-                                Text("C\(i + 1)")
-                                    .font(.title3.weight(port == i ? .bold : .regular))
-                                    .foregroundStyle(port == i ? .primary : .secondary)
-                                Capsule().fill(port == i ? Theme.cyan : Color.clear)
-                                    .frame(height: 4)
-                            }.frame(maxWidth: .infinity)
-                        }.buttonStyle(.plain)
-                    }
-                }
+                // 和功率页端口控制一样的滑动分段选择（造型/滑动都一致）
+                SlideSegmented(options: ["C1", "C2", "C3"], selection: $port, big: true)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("已开启协议").font(.headline)
