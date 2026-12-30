@@ -857,11 +857,16 @@ struct ChargingRingWidget: View {
                 }
                 Spacer()
                 if ble.connected {
-                    HStack(spacing: 5) {
-                        Image(systemName: "antenna.radiowaves.left.and.right")
-                            .font(.caption.weight(.semibold))
+                    HStack(spacing: 6) {
+                        Circle().fill(Color(red: 0.16, green: 0.78, blue: 0.34)).frame(width: 8, height: 8)
+                        Image(systemName: "bluetooth")
+                            .font(.caption.weight(.bold))
                         Text("已连接").font(.subheadline.weight(.medium))
-                    }.foregroundStyle(.secondary)
+                    }
+                    .foregroundStyle(.primary.opacity(0.8))
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(Color.white.opacity(0.55), in: Capsule())
+                    .overlay(Capsule().stroke(Color.primary.opacity(0.08), lineWidth: 0.7))
                 }
             }
             ZStack {
@@ -940,6 +945,7 @@ struct DeviceView: View {
     @State private var portControlTab = 0
     @State private var homeMetric = 0   // 0功率 1电流 2电压（首页总曲线）
     @State private var ifacePort = 0
+    @State private var powerPort = 0   // 功率卡选中的口 0/1/2
     @State private var ifaceMetric = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
     @AppStorage("home_show_ring_widget") private var showRingWidget = false
@@ -959,53 +965,28 @@ struct DeviceView: View {
                     } else {
                         ChargerHeadView(ble: ble)
                     }
-                    // 功率区：总功率为视觉核心，三口等分列 + 细分隔线
+                    // 功率区：标题 + C1/C2/C3 滑动栏，大数字为选中口功率（不显示 V/A）
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .center) {
-                            Text("实时输出功率").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                            if ble.totalWatts > 0.05 {
-                                Circle().fill(Theme.cyan).frame(width: 7, height: 7)
-                            }
+                        HStack(spacing: 8) {
+                            Image(systemName: "waveform.path.ecg")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
+                                .frame(width: 30, height: 30)
+                                .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.10), in: Circle())
+                            Text("实时输出功率").font(.headline)
                             Spacer()
+                            SlideSegmented(options: ["C1", "C2", "C3"], selection: $powerPort, style: .track)
+                                .frame(width: 190)
+                                .onChange(of: powerPort) { _, v in ifacePort = v + 1 }
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f")" : "--")
+                            let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
+                            Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
                                 .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(ble.totalWatts > 0.05 ? .primary : .secondary)
+                                .foregroundStyle(w > 0.05 ? .primary : .secondary)
                             Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                         }
-                        .padding(.top, 2).padding(.bottom, 14)
-                        .contentShape(Rectangle())
-                        .onTapGesture { ifacePort = 0 }
-                        HStack(alignment: .top, spacing: 10) {
-                            ForEach(ble.ports) { p in
-                                VStack(alignment: .leading, spacing: 6) {
-                                    HStack(spacing: 5) {
-                                        Text("C\(p.id)")
-                                            .font(.caption.weight(.bold))
-                                            .foregroundStyle(p.plugged ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
-                                            .padding(.horizontal, 8).padding(.vertical, 3)
-                                            .background(p.plugged ? Theme.cyan.opacity(0.14) : Color.secondary.opacity(0.10), in: Capsule())
-                                        if p.plugged {
-                                            Circle().fill(Theme.cyan).frame(width: 5, height: 5)
-                                        }
-                                    }
-                                    Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
-                                        .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
-                                        .foregroundStyle(p.plugged ? .primary : .secondary)
-                                    Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
-                                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(10)
-                                .background(p.watts > 0.05 ? Theme.cyan.opacity(0.14) : Color.secondary.opacity(0.06),
-                                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .stroke(ifacePort == p.id ? Theme.cyan.opacity(0.4) : .clear, lineWidth: 0.8))
-                                .contentShape(Rectangle())
-                                .onTapGesture { ifacePort = ifacePort == p.id ? 0 : p.id }
-                            }
-                        }
+                        .padding(.top, 6)
                     }
                     .lightCard()
                     VStack(alignment: .leading, spacing: 10) {
