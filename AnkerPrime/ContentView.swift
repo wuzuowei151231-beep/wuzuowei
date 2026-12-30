@@ -869,7 +869,7 @@ struct ModeContentView: View {
                          checked: ble.selectedMode == 0) {
                     ble.selectMode(0)
                 }
-                Divider().padding(.leading, 40)
+                Divider().padding(.leading, 42)
                 // 标准模式
                 VStack(alignment: .leading, spacing: 12) {
                     Button { ble.selectMode(ble.selectedMode == 2 ? 2 : 1) } label: {
@@ -905,8 +905,8 @@ struct ModeContentView: View {
                     }
                     .buttonStyle(.plain)
                     }
-                }
-                Divider().padding(.leading, 40)
+                }.padding(.vertical, 10)
+                Divider().padding(.leading, 42)
                 // 自定义模式
                 VStack(alignment: .leading, spacing: 12) {
                     Button {
@@ -989,7 +989,7 @@ struct ModeContentView: View {
                         }
                     }
                     }
-                }
+                }.padding(.vertical, 10)
                 }.officialCard()
                 ProtocolContentView(ble: ble, account: account)
                     .officialCard()
@@ -1037,7 +1037,7 @@ struct ModeContentView: View {
                     Text(desc).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }.padding(.vertical, 6)
+            }.padding(.vertical, 13)
         }
         .buttonStyle(.plain)
         .disabled(!ble.connected || ble.modePending)
