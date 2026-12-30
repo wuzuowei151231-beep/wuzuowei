@@ -1217,12 +1217,6 @@ struct SettingsView: View {
                                         .background(Theme.cyan, in: Capsule())
                                         .contentShape(Capsule())
                                 }
-                                Button { ble.connectLast() } label: {
-                                    Text("恢复连接")
-                                        .padding(.horizontal, 8).padding(.vertical, 4)
-                                        .background(Theme.cyan, in: Capsule())
-                                        .contentShape(Capsule())
-                                }
                             }.buttonStyle(.plain).foregroundStyle(.white).padding(.leading, 36)
                             if ble.scanning {
                                 Text("扫描中…").font(.caption).foregroundStyle(.secondary)
