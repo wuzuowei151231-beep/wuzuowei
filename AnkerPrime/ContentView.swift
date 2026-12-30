@@ -1095,7 +1095,7 @@ struct DeviceView: View {
                                 .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
                                 .frame(width: 30, height: 30)
                                 .background(Theme.cyan.opacity(0.12), in: Circle())
-                            Text("功率曲线").font(.headline)
+                            Text("曲线图").font(.headline)
                             Spacer()
                             HStack(spacing: 4) {
                                 Circle().fill(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.8)).frame(width: 6, height: 6)
