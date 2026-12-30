@@ -500,7 +500,7 @@ struct ContentView: View {
                     .tabItem { Label("功率", systemImage: "bolt.fill") }.tag(0)
                 NavigationStack { ModeContentView(ble: ble, account: account) }
                     .toolbarBackground(.hidden, for: .tabBar)
-                    .tabItem { Label("充电", systemImage: "battery.100percent.bolt") }.tag(1)
+                    .tabItem { Label("控制", systemImage: "slider.horizontal.3") }.tag(1)
                 ExperimentalView()
                     .toolbarBackground(.hidden, for: .tabBar)
                     .tabItem { Label("温度", systemImage: "thermometer.medium") }.tag(3)
@@ -929,7 +929,7 @@ struct ModeContentView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                ScrollingPageHeader(title: "充电")
+                ScrollingPageHeader(title: "控制")
                 if !ble.connected {
                     Text("未连接充电器，连接后才能切换模式")
                         .foregroundStyle(Theme.cyan).officialCard()
@@ -1073,7 +1073,7 @@ struct ModeContentView: View {
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
         }
-        .collapsingInlineTitle("充电")
+        .collapsingInlineTitle("控制")
         .pageBackground()
         .onChange(of: ble.deviceCustomWatts) { _, watts in
             if let watts, watts.count == 3, editingSlider == nil {
