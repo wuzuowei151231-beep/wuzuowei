@@ -1065,13 +1065,15 @@ struct LoginCardView: View {
                 }
             }
             if !account.loggedIn {
-                Button(account.busy ? "登录中…" : "登录") {
+                Button {
                     account.login { uid in ble.applyLogin(userId: uid); onClose() }
+                } label: {
+                    Text(account.busy ? "登录中…" : "登录")
+                        .font(.headline).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 46)
+                        .background(Theme.cyan, in: Capsule())
+                        .contentShape(Capsule())
                 }.disabled(account.busy)
-                    .font(.headline).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 46)
-                    .background(Theme.cyan, in: Capsule())
-                    .contentShape(Capsule())
                     .buttonStyle(.plain)
             } else {
                 Button("退出登录", role: .destructive) {
@@ -1199,11 +1201,11 @@ struct SettingsView: View {
                     settingsGroup {
                         settingsRow("协议管理", icon: "bolt.horizontal", value: "") { ProtocolView(ble: ble, account: account) }
                         Divider()
-                        settingsRow("灵动岛功率显示", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛功率显示") }
+                        settingsRow("灵动岛", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛") }
                         Divider()
-                        settingsRow("蓝牙自动连接", icon: "antenna.radiowaves.left.and.right", value: "") { LabView(ble: ble, section: "蓝牙自动连接") }
+                        settingsRow("蓝牙", icon: "antenna.radiowaves.left.and.right", value: "") { LabView(ble: ble, section: "蓝牙") }
                         Divider()
-                        settingsRow("运行日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "运行日志") }
+                        settingsRow("日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "日志") }
                     }
                     SectionTitle(text: "实验功能")
                     settingsGroup {
@@ -1757,16 +1759,16 @@ struct LabView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 14) {
-                if section == "灵动岛功率显示" {
+                if section == "灵动岛" {
                 HStack {
-                    Text("灵动岛功率显示")
+                    Text("灵动岛")
                     Spacer()
                     Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
                 }
-                if section == "蓝牙自动连接" {
+                if section == "蓝牙" {
                 HStack {
-                    Text("蓝牙自动连接")
+                    Text("蓝牙")
                     Spacer()
                     Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
@@ -1824,9 +1826,9 @@ struct LabView: View {
                         }
                 }
                 }
-                if section == "运行日志" {
+                if section == "日志" {
                 HStack {
-                    Text("运行日志")
+                    Text("日志")
                     Spacer()
                     Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
@@ -1955,6 +1957,7 @@ struct AccountSettingsView: View {
     @AppStorage("local_phone") private var localPhone = ""
     @State private var avatarItem: PhotosPickerItem? = nil
     var body: some View {
+        ZStack(alignment: .top) {
         ScrollView {
             VStack(spacing: 16) {
                 PhotosPicker(selection: $avatarItem, matching: .images) {
@@ -1978,14 +1981,26 @@ struct AccountSettingsView: View {
                     Button("登出", role: .destructive) { account.logout(); ble.applyLogout() }
                         .frame(maxWidth: .infinity).frame(height: 50).officialCard()
                 } else {
-                    Button("登录") { showLogin.toggle() }
-                        .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
-                        .background(Theme.cyan, in: Capsule())
-                }
-                if showLogin {
-                    LoginCardView(ble: ble, account: account) { showLogin = false }
+                    Button { withAnimation(.easeInOut(duration: 0.25)) { showLogin = true } } label: {
+                        Text("登录")
+                            .font(.headline).foregroundStyle(.white)
+                            .frame(maxWidth: .infinity).frame(height: 50)
+                            .background(Theme.cyan, in: Capsule())
+                            .contentShape(Capsule())
+                    }.buttonStyle(.plain)
                 }
             }.padding(16)
+        }
+        if showLogin {
+            Color.black.opacity(0.25).ignoresSafeArea()
+                .onTapGesture { withAnimation(.easeInOut(duration: 0.25)) { showLogin = false } }
+            LoginCardView(ble: ble, account: account) {
+                withAnimation(.easeInOut(duration: 0.25)) { showLogin = false }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 110)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
         }
         .navigationTitle("账户设置")
         
