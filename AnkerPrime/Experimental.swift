@@ -296,6 +296,21 @@ nonisolated enum ExpThermalZone: String, CaseIterable, Identifiable {
         }
     }
 
+    var tint: Color {
+        switch self {
+        case .battery: return .green
+        case .charger: return .orange
+        case .wirelessCoil: return .teal
+        case .soc: return .indigo
+        case .storage: return .gray
+        case .radio: return .blue
+        case .display: return .purple
+        case .camera: return .pink
+        case .surface: return .brown
+        case .other: return .cyan
+        }
+    }
+
     /// 热力图示意位置（单位坐标，0,0 左上）：iOS 只报传感器名字和数值、
     /// 没有坐标，所以各区按近年 iPhone 的常见布局固定绘制；iPad 按
     /// iPad Pro 11 英寸布局（主板居中、两块电芯分居两侧）。
@@ -1493,19 +1508,20 @@ struct ExperimentalView: View {
     /// 点开才展开该分类全部传感器详情，默认全部收起。
     private var categoriesPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(snapshot.temperaturesByZone.enumerated()), id: \.element.id) { index, group in
-                if index > 0 { Divider().padding(.vertical, 12) }
+            ForEach(Array(snapshot.temperaturesByZone.sorted { $0.zone.title.filter { !$0.isWhitespace }.count < $1.zone.title.filter { !$0.isWhitespace }.count }.enumerated()), id: \.element.id) { index, group in
+                if index > 0 { Divider().padding(.leading, 42) }
                 Button {
                     withAnimation(.snappy(duration: 0.32)) {
                         if expandedZones.contains(group.zone) { expandedZones.remove(group.zone) }
                         else { expandedZones.insert(group.zone) }
                     }
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 12) {
                         Image(systemName: group.zone.symbol)
-                            .font(.subheadline)
-                            .foregroundStyle(Color.expMuted)
-                        Text(group.zone.title).expCaption()
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(group.zone.tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        Text(group.zone.title).font(.body).foregroundStyle(.primary)
                         Spacer(minLength: 8)
                         if let representative = group.representative {
                             Text(verbatim: unit.reading(representative))
@@ -1517,6 +1533,7 @@ struct ExperimentalView: View {
                             .foregroundStyle(Color.expMuted)
                             .rotationEffect(.degrees(expandedZones.contains(group.zone) ? 180 : 0))
                     }
+                    .padding(.vertical, 10)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
