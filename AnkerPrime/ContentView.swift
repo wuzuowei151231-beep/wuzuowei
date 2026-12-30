@@ -1277,7 +1277,6 @@ struct AboutView: View {
         }
         .pageBackground()
         .navigationTitle("关于")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 }
 
@@ -1500,7 +1499,6 @@ struct BrightnessView: View {
         .padding(16)
         .pageBackground()
         .navigationTitle("屏幕亮度").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 }
 
@@ -1535,7 +1533,6 @@ struct ScreenOffView: View {
         }
         .pageBackground()
         .navigationTitle("自动锁屏").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 }
 
@@ -1581,7 +1578,6 @@ struct RotationView: View {
         }
         .pageBackground()
         .navigationTitle("屏幕旋转").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
     func rotationAngle(_ d: Int) -> Double {
         switch d { case 1: return -90; case 3: return 90; case 2: return 180; default: return 0 }
@@ -1773,7 +1769,6 @@ struct ScreensaverSettingsView: View {
         }
         .pageBackground()
         .navigationTitle("屏保").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
     }
 }
@@ -1925,7 +1920,6 @@ struct ScreensaverStyleView: View {
         }
         .pageBackground()
         .navigationTitle("屏保样式").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
         .onChange(of: photoItem) { _, item in
             Task {
@@ -2125,7 +2119,6 @@ struct LabView: View {
         }
         .pageBackground()
         .navigationTitle(section).navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         .onAppear {
             if backgroundImageData.isEmpty {
                 let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -2204,7 +2197,6 @@ struct LoginView: View {
         }
         .pageBackground()
         .navigationTitle("账号与连接")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
     }
 }
 
@@ -2278,7 +2270,6 @@ struct AccountSettingsView: View {
         }
         }
         .navigationTitle("账户设置")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AppearanceToggle() } }
         
         .alert("昵称", isPresented: $showNickname) { TextField("昵称", text: $nickname); Button("好", role: .cancel) {} }
         .alert("电话号码", isPresented: $showPhone) { TextField("电话号码", text: $localPhone).keyboardType(.phonePad); Button("好", role: .cancel) {} }
