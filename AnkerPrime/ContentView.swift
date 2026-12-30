@@ -25,17 +25,24 @@ enum Theme {
 }
 
 extension View {
-    // 液态玻璃：iOS 26+ 系统 glassEffect，低版本毛玻璃胶囊
+    // 液态玻璃：iOS 26+ 系统 glassEffect，低版本毛玻璃胶囊。
+    // 按压开关用 .identity 切换玻璃变体，修饰符始终存在、视图结构不变；
+    // 旧写法在拖动中途增删 glassEffect 会改变视图身份、打断 Slider 跟踪，
+    // 导致松手回调丢失，玻璃胶囊滞留约一秒甚至卡住不消失。
     @ViewBuilder func liquidGlass(active: Bool = true) -> some View {
-        if !active {
+        if #available(iOS 26.0, *) {
             self.padding(.horizontal, 4).frame(height: 32)
-        } else if #available(iOS 26.0, *) {
-            self.padding(.horizontal, 4).frame(height: 32)
-                .glassEffect(.regular.interactive(), in: Capsule())
+                .glassEffect(active ? .regular.interactive() : .identity, in: Capsule())
+                .animation(.easeOut(duration: 0.12), value: active)
         } else {
             self.padding(.horizontal, 4).frame(height: 32)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
+                .background {
+                    Capsule().fill(.ultraThinMaterial)
+                        .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
+                        .opacity(active ? 1 : 0)
+                        .allowsHitTesting(false)
+                }
+                .animation(.easeOut(duration: 0.12), value: active)
         }
     }
     // 玻璃只贴开关本身，不拉长整行
@@ -808,7 +815,7 @@ struct ModeContentView: View {
                                 }
                             }
                             Slider(value: $customWatts[i], in: 0...140, step: 1) { editing in
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                                     editingSlider = editing ? i : nil
                                 }
                             }
@@ -1188,7 +1195,7 @@ struct BrightnessView: View {
                 Text("\(Int(ble.brightness))%").font(.title3.bold()).foregroundStyle(Theme.cyan)
                     .frame(maxWidth: .infinity, alignment: .center)
                 Slider(value: $ble.brightness, in: 25...100, step: 1) { isEditing in
-                    withAnimation(.easeInOut(duration: 0.25)) { editing = isEditing }
+                    editing = isEditing
                     if !isEditing { ble.setBrightness(Int(ble.brightness)) }
                 }.tint(Theme.cyan).liquidGlass(active: editing)
                 HStack {
@@ -1703,7 +1710,7 @@ struct LabView: View {
                 VStack(alignment: .leading) {
                     Text("背景透明度 \(Int(backgroundTransparency * 100))%")
                     Slider(value: $backgroundTransparency, in: 0...1, step: 0.01) { isEditing in
-                        withAnimation(.easeInOut(duration: 0.25)) { editingBackgroundTransparency = isEditing }
+                        editingBackgroundTransparency = isEditing
                     }
                         .tint(Theme.cyan).liquidGlass(active: editingBackgroundTransparency)
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
@@ -1713,7 +1720,7 @@ struct LabView: View {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
                     Slider(value: $cardOpacity, in: 0...1, step: 0.01) { isEditing in
-                        withAnimation(.easeInOut(duration: 0.25)) { editingCardOpacity = isEditing }
+                        editingCardOpacity = isEditing
                     }.tint(Theme.cyan).liquidGlass(active: editingCardOpacity)
                     Text("0% 卡片最白，100% 卡片最透").font(.caption).foregroundStyle(.secondary)
                 }

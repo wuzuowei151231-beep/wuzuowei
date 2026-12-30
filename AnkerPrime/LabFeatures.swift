@@ -54,14 +54,15 @@ struct LabFeaturesView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     row("充电动画", "插线时首页充电头发光呼吸", $glow)
-                    HStack { Text("发光范围"); Slider(value: $glowRange, in: 0.01...1) { isEditing in withAnimation(.easeInOut(duration: 0.25)) { editingGlowRange = isEditing } }.tint(Theme.cyan).liquidGlass(active: editingGlowRange); Text("\(Int(glowRange * 100))%").monospacedDigit() }
-                    HStack { Text("发光亮度"); Slider(value: $glowBright, in: 0.1...1) { isEditing in withAnimation(.easeInOut(duration: 0.25)) { editingGlowBright = isEditing } }.tint(Theme.cyan).liquidGlass(active: editingGlowBright); Text("\(Int(glowBright * 100))%").monospacedDigit() }
+                    HStack { Text("发光范围"); Slider(value: $glowRange, in: 0.01...1) { isEditing in editingGlowRange = isEditing }.tint(Theme.cyan).liquidGlass(active: editingGlowRange); Text("\(Int(glowRange * 100))%").monospacedDigit() }
+                    HStack { Text("发光亮度"); Slider(value: $glowBright, in: 0.1...1) { isEditing in editingGlowBright = isEditing }.tint(Theme.cyan).liquidGlass(active: editingGlowBright); Text("\(Int(glowBright * 100))%").monospacedDigit() }
                 }.officialCard()
             }.padding(16)
         }
         .pageBackground()
         .navigationTitle("实验功能")
         .onAppear { records = LabStore.records }
+        .onDisappear { editingGlowRange = false; editingGlowBright = false }
         .onChange(of: fullNotify) { _, on in if on { LabStore.requestNotify() } }
     }
 
