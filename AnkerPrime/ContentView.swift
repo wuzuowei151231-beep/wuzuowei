@@ -311,9 +311,12 @@ struct SlideSegmented: View {
         GeometryReader { geo in
             let w = geo.size.width / CGFloat(options.count)
             ZStack(alignment: .leading) {
+                // 底栏两端收到玻璃滑块行程边缘，只留一圈小边距，不留大片灰边
                 Capsule()
                     .fill(Color.secondary.opacity(0.10))
                     .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+                    .frame(width: geo.size.width - w * 0.28 + 8, height: big ? 38 : 34)
+                    .offset(x: w * 0.14 - 4)
                 Group {
                     if #available(iOS 26.0, *) {
                         Capsule()
