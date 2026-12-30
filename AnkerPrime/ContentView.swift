@@ -1453,7 +1453,7 @@ struct ProtocolView: View {
                     Text("未连接充电器，连接后可保存").font(.caption).foregroundStyle(Theme.cyan)
                 }
                 if !ble.protocolStatus.isEmpty {
-                    Text(ble.protocolStatus).font(.subheadline).foregroundStyle(Theme.cyan)
+                    Text(ble.protocolStatus).font(.subheadline).foregroundStyle(ble.protocolStatus.contains("已修改，未保存") ? Color.red : Theme.cyan)
                 }
                 if !account.protocolCloudMessage.isEmpty {
                     Text(account.protocolCloudMessage).font(.caption).foregroundStyle(.secondary)
