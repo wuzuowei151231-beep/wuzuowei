@@ -962,7 +962,8 @@ struct ExpMetric: View {
     private var isPlaceholder: Bool { value == "—" }
 
     var body: some View {
-        VStack(alignment: alignment, spacing: 3) {
+        // 右列：标题与数字左对齐、整块靠右；中列：数字中心对标题中心
+        VStack(alignment: alignment == .trailing ? .leading : alignment, spacing: 3) {
             Text(caption).font(.subheadline).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
@@ -974,6 +975,8 @@ struct ExpMetric: View {
                         .foregroundStyle(Color.expMuted)
                 }
             }
+            // 居中时把单位宽度补回去，让数字本身的中心对准标题中心
+            .offset(x: alignment == .center && unit != nil ? 11 : 0)
             if let footnote {
                 footnote
                     .font(.caption2)
