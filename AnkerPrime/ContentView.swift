@@ -1829,6 +1829,8 @@ struct LabView: View {
     @AppStorage("custom_background_transparency") private var backgroundTransparency = 0.1
     @AppStorage("custom_background_image") private var backgroundImageData = Data()
     @AppStorage("live_activity_enabled") private var liveActivityEnabled = true
+    @AppStorage("island_show_temp") private var islandShowTemp = true
+    @AppStorage("island_show_watts") private var islandShowWatts = true
     @AppStorage("ble_auto_connect") private var bleAutoConnect = true
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @AppStorage("bg_use_wallpaper") private var useWallpaper = true
@@ -1852,6 +1854,10 @@ struct LabView: View {
                     Spacer()
                     Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
+                Divider()
+                GlassToggleRow(title: "温度", isOn: $islandShowTemp)
+                Divider()
+                GlassToggleRow(title: "瓦数", isOn: $islandShowWatts)
                 }
                 if section == "蓝牙" {
                 HStack {

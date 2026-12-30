@@ -11,13 +11,17 @@ struct ChargerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ChargerActivityAttributes.self) { context in
             HStack {
-                Label(tempText(context.state), systemImage: "thermometer.medium")
-                    .font(.title3.bold()).monospacedDigit()
-                    .foregroundStyle(tempColor(context.state))
+                if context.state.showTemperature {
+                    Label(tempText(context.state), systemImage: "thermometer.medium")
+                        .font(.title3.bold()).monospacedDigit()
+                        .foregroundStyle(themeColor(context.state))
+                }
                 Spacer()
-                Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
-                    .font(.title3.bold()).monospacedDigit()
-                    .foregroundStyle(themeColor(context.state))
+                if context.state.showWatts {
+                    Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
+                        .font(.title3.bold()).monospacedDigit()
+                        .foregroundStyle(themeColor(context.state))
+                }
             }
             .padding()
             .activityBackgroundTint(.black.opacity(0.85))
@@ -25,14 +29,18 @@ struct ChargerLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(tempText(context.state), systemImage: "thermometer.medium")
-                        .font(.title3.bold()).monospacedDigit()
-                        .foregroundStyle(tempColor(context.state))
+                    if context.state.showTemperature {
+                        Label(tempText(context.state), systemImage: "thermometer.medium")
+                            .font(.title3.bold()).monospacedDigit()
+                            .foregroundStyle(themeColor(context.state))
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
-                        .font(.title3.bold()).monospacedDigit()
-                        .foregroundStyle(themeColor(context.state))
+                    if context.state.showWatts {
+                        Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
+                            .font(.title3.bold()).monospacedDigit()
+                            .foregroundStyle(themeColor(context.state))
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
@@ -44,11 +52,15 @@ struct ChargerLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Text(tempText(context.state))
-                    .monospacedDigit().foregroundStyle(tempColor(context.state))
+                if context.state.showTemperature {
+                    Text(tempText(context.state))
+                        .monospacedDigit().foregroundStyle(themeColor(context.state))
+                }
             } compactTrailing: {
-                Text(String(format: "%.0fW", context.state.totalWatts))
-                    .monospacedDigit().foregroundStyle(themeColor(context.state))
+                if context.state.showWatts {
+                    Text(String(format: "%.0fW", context.state.totalWatts))
+                        .monospacedDigit().foregroundStyle(themeColor(context.state))
+                }
             } minimal: {
                 Image(systemName: "bolt.fill").foregroundStyle(themeColor(context.state))
             }
