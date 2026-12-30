@@ -985,7 +985,8 @@ struct DeviceView: View {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true, style: .track)
                             HStack(spacing: 10) {
                                 Image(systemName: "power.circle").font(.title3).foregroundStyle(.secondary)
-                                Text("端口开关").font(.system(size: 15)).padding(.leading, 4)
+                                    .frame(width: 22, alignment: .center)
+                                Text("端口开关").font(.system(size: 15))
                                 Spacer()
                                 Menu {
                                     Button("关闭定时") { ble.setCountdown(portControlTab, seconds: 0) }
@@ -1013,9 +1014,10 @@ struct DeviceView: View {
                                                     in: Circle())
                                         .shadow(color: ble.ports[portControlTab].enabled ? Color(red: 0.20, green: 0.78, blue: 0.35).opacity(0.35) : .clear, radius: 6, y: 2)
                                 }.buttonStyle(.plain)
-                            }
+                            }.padding(.leading, 16)
                             HStack(spacing: 10) {
                                 Image(systemName: "bolt").font(.subheadline).foregroundStyle(.secondary)
+                                    .frame(width: 22, alignment: .center)
                                 Text("充电协议").font(.system(size: 14))
                                 Spacer()
                                 Text(ble.ports[portControlTab].chargeText).font(.system(size: 13)).foregroundStyle(.primary.opacity(0.75))
@@ -1026,6 +1028,7 @@ struct DeviceView: View {
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                             HStack(spacing: 10) {
                                 Image(systemName: "chart.bar").font(.subheadline).foregroundStyle(.secondary)
+                                    .frame(width: 22, alignment: .center)
                                 Text("数据线信息").font(.system(size: 14))
                                 Spacer()
                                 Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).font(.system(size: 13)).foregroundStyle(.primary.opacity(0.75))
