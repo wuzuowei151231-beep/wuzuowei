@@ -11,11 +11,13 @@ struct ChargerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ChargerActivityAttributes.self) { context in
             HStack {
-                Image(systemName: "bolt.fill").foregroundStyle(themeColor(context.state))
-                Text("Anker Prime").font(.headline)
-                Spacer()
-                Text(String(format: "%.1f W", context.state.totalWatts))
+                Label(tempText(context.state), systemImage: "thermometer.medium")
                     .font(.title3.bold()).monospacedDigit()
+                    .foregroundStyle(tempColor(context.state))
+                Spacer()
+                Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
+                    .font(.title3.bold()).monospacedDigit()
+                    .foregroundStyle(themeColor(context.state))
             }
             .padding()
             .activityBackgroundTint(.black.opacity(0.85))
@@ -23,12 +25,14 @@ struct ChargerLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("Anker Prime", systemImage: "bolt.fill")
-                        .foregroundStyle(themeColor(context.state))
+                    Label(tempText(context.state), systemImage: "thermometer.medium")
+                        .font(.title3.bold()).monospacedDigit()
+                        .foregroundStyle(tempColor(context.state))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(String(format: "%.1f W", context.state.totalWatts))
+                    Label(String(format: "%.1f W", context.state.totalWatts), systemImage: "bolt.fill")
                         .font(.title3.bold()).monospacedDigit()
+                        .foregroundStyle(themeColor(context.state))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
@@ -40,7 +44,8 @@ struct ChargerLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: "bolt.fill").foregroundStyle(themeColor(context.state))
+                Text(tempText(context.state))
+                    .monospacedDigit().foregroundStyle(tempColor(context.state))
             } compactTrailing: {
                 Text(String(format: "%.0fW", context.state.totalWatts))
                     .monospacedDigit().foregroundStyle(themeColor(context.state))
@@ -63,6 +68,22 @@ struct ChargerProvider: TimelineProvider {
     }
 }
 
+
+func tempText(_ st: ChargerActivityAttributes.ContentState) -> String {
+    st.temperature < 0 ? "--°" : String(format: "%.0f°", st.temperature)
+}
+
+/// 与温度页同一套色标：<28 蓝、<34 绿、<39 黄、<44 橙、≥44 红
+func tempColor(_ st: ChargerActivityAttributes.ContentState) -> Color {
+    switch st.temperature {
+    case ..<0: return .gray
+    case ..<28: return Color(red: 0x1B / 255, green: 0x8C / 255, blue: 1)
+    case ..<34: return Color(red: 0, green: 0xC8 / 255, blue: 0x53 / 255)
+    case ..<39: return Color(red: 0xF5 / 255, green: 0xB8 / 255, blue: 0)
+    case ..<44: return Color(red: 1, green: 0x85 / 255, blue: 0)
+    default: return Color(red: 1, green: 0x2D / 255, blue: 0x20 / 255)
+    }
+}
 
 func themeColor(_ st: ChargerActivityAttributes.ContentState) -> Color {
     st.r < 0 ? .cyan : Color(red: st.r, green: st.g, blue: st.b)

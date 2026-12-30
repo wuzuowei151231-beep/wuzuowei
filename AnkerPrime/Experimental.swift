@@ -749,7 +749,11 @@ final class ExpThermalMonitor: ObservableObject {
         self.timer = timer
     }
 
+    /// 灵动岛需要温度时置 true，切走温度页也不停采样。
+    var islandHold = false
+
     func stop() {
+        guard !islandHold else { return }
         timer?.invalidate()
         timer = nil
     }
