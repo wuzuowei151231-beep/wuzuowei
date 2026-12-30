@@ -324,8 +324,8 @@ struct SlideSegmented: View {
                             .fill(.ultraThinMaterial)
                     }
                 }
-                    .frame(width: (w - (big ? 8 : 10)) * (dragX == nil ? 1 : 1.12), height: big ? 32 : 28)
-                    .offset(x: (dragX ?? CGFloat(selection) * w) + (big ? 4 : 5))
+                    .frame(width: w * 0.72 * (dragX == nil ? 1 : 1.12), height: big ? 32 : 28)
+                    .offset(x: (dragX ?? CGFloat(selection) * w) + w * 0.14)
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
                         Text(name)
@@ -585,7 +585,7 @@ struct DeviceView: View {
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
                                         .font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                        .frame(maxWidth: .infinity).padding(.vertical, 3)
+                                        .frame(width: 58).padding(.vertical, 3)
                                         .background(Color.gray.opacity(0.18),
                                                     in: Capsule())
                                         .modifier(SelectedGlass(selected: true))
