@@ -314,7 +314,7 @@ struct SlideSegmented: View {
             // 底栏恢复整条，滑到两端时玻璃贴住底栏边缘不留灰边
             let baseX = dragX ?? CGFloat(selection) * w
             let progress = options.count > 1 ? baseX / (CGFloat(options.count - 1) * w) : 0
-            let glassMargin = 4 + progress * (w * 0.28 - 8)
+            let glassMargin = 4 + progress * (w * 0.40 - 8)
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(Color.secondary.opacity(0.10))
@@ -329,16 +329,16 @@ struct SlideSegmented: View {
                             .fill(.ultraThinMaterial)
                     }
                 }
-                    .frame(width: w * 0.72 * (dragX == nil ? 1 : 1.12), height: big ? 32 : 28)
+                    .frame(width: w * 0.60 * (dragX == nil ? 1 : 1.12), height: big ? 32 : 28)
                     .offset(x: baseX + glassMargin)
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
                         Text(name)
                             .font(big ? .system(size: 15, weight: .bold)
-                                      : .system(size: 11, weight: selection == i ? .bold : .regular))
+                                      : .system(size: 12, weight: selection == i ? .bold : .regular))
                             .foregroundStyle(selection == i ? .primary : .secondary)
-                            .frame(width: w * 0.72, height: big ? 38 : 34)
-                            .offset(x: i == 0 ? 4 - w * 0.14 : (i == options.count - 1 ? w * 0.14 - 4 : 0))
+                            .frame(width: w * 0.60, height: big ? 38 : 34)
+                            .offset(x: i == 0 ? 4 - w * 0.20 : (i == options.count - 1 ? w * 0.20 - 4 : 0))
                             .frame(width: w, height: big ? 38 : 34)
                             .contentShape(Rectangle())
                             .onTapGesture {
