@@ -169,7 +169,13 @@ final class BLEManager: NSObject, ObservableObject {
               let idStr = UserDefaults.standard.string(forKey: "last_peripheral"),
               let uuid = UUID(uuidString: idStr),
               let p = central.retrievePeripherals(withIdentifiers: [uuid]).first else {
-            status = "没有可自连的充电器（尚未连接过），请扫描后连接"; return
+            // 系统缓存里找不到上次设备时，自动扫描，扫到同一台立刻连
+            if UserDefaults.standard.string(forKey: "last_peripheral") != nil {
+                status = "正在查找上次的充电器…"; scan()
+            } else {
+                status = "没有可自连的充电器（尚未连接过），请扫描后连接"
+            }
+            return
         }
         connect(p)
     }
@@ -1058,7 +1064,18 @@ extension BLEManager: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                                     advertisementData: [String: Any], rssi RSSI: NSNumber) {
-        Task { @MainActor in if !self.devices.contains(where: { $0.identifier == peripheral.identifier }) { self.devices.append(peripheral); self.logLine("发现设备 \(peripheral.name ?? "充电器") RSSI=\(RSSI)") } }
+        Task { @MainActor in
+            if !self.devices.contains(where: { $0.identifier == peripheral.identifier }) {
+                self.devices.append(peripheral)
+                self.logLine("发现设备 \(peripheral.name ?? "充电器") RSSI=\(RSSI)")
+            }
+            // 自动连接扫描中：扫到上次那台直接连
+            if self.scanning, !self.connected, !self.connecting, !self.userDisconnected,
+               UserDefaults.standard.bool(forKey: "ble_auto_connect"),
+               peripheral.identifier.uuidString == UserDefaults.standard.string(forKey: "last_peripheral") {
+                self.connect(peripheral)
+            }
+        }
     }
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         Task { @MainActor in self.logLine("蓝牙已连接，发现服务中…") }
