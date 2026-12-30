@@ -859,9 +859,8 @@ struct ChargingRingWidget: View {
                 if ble.connected {
                     HStack(spacing: 6) {
                         Circle().fill(Color(red: 0.16, green: 0.78, blue: 0.34)).frame(width: 8, height: 8)
-                        Image(systemName: "bluetooth")
-                            .font(.caption.weight(.bold))
-                        Text("已连接").font(.subheadline.weight(.medium))
+                        Text("ᛒ").font(.subheadline.weight(.bold))
+                        Text("蓝牙已连接").font(.subheadline.weight(.medium))
                     }
                     .foregroundStyle(.primary.opacity(0.8))
                     .padding(.horizontal, 12).padding(.vertical, 7)
@@ -979,12 +978,28 @@ struct DeviceView: View {
                                 .frame(width: 190)
                                 .onChange(of: powerPort) { _, v in ifacePort = v + 1 }
                         }
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
-                            Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
-                                .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(w > 0.05 ? .primary : .secondary)
-                            Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+                        HStack(alignment: .center, spacing: 12) {
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                let w = ble.ports.indices.contains(powerPort) ? ble.ports[powerPort].watts : 0
+                                Text(w > 0.05 ? "\(w, specifier: "%.1f")" : "--")
+                                    .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(w > 0.05 ? .primary : .secondary)
+                                Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            VStack(alignment: .leading, spacing: 5) {
+                                ForEach(ble.ports) { p in
+                                    HStack(spacing: 8) {
+                                        Text("C\(p.id)").font(.caption.weight(.bold))
+                                            .foregroundStyle(p.watts > 0.05 ? Color(red: 0.22, green: 0.58, blue: 0.34) : .secondary)
+                                            .frame(width: 24, alignment: .leading)
+                                        Text(p.watts > 0.05 ? "\(p.watts, specifier: "%.1f") W" : "-- W")
+                                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(p.watts > 0.05 ? .primary : .secondary)
+                                    }
+                                }
+                            }
+                            .padding(.trailing, 4)
                         }
                         .padding(.top, 6)
                     }
@@ -998,7 +1013,7 @@ struct DeviceView: View {
                                 .background(Theme.cyan.opacity(0.12), in: Circle())
                             Text("功率曲线").font(.headline)
                             Spacer()
-                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .lightGlass)
+                            SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .track)
                                 .frame(width: 168)
                             HStack(spacing: 4) {
                                 Circle().fill(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.8)).frame(width: 6, height: 6)
