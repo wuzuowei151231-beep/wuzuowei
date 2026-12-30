@@ -812,7 +812,7 @@ struct ModeContentView: View {
                                     editingSlider = editing ? i : nil
                                 }
                             }
-                            .tint(Theme.blue).liquidGlass()
+                            .tint(Theme.blue).liquidGlass(active: editingSlider == i)
                             .scaleEffect(editingSlider == i && !reduceMotion ? 0.98 : 1)
                             .offset(y: editingSlider == i && !reduceMotion ? 2 : 0)
                             Text("0W（关闭）或 1W–140W · 每次微调 1W")
@@ -1188,9 +1188,9 @@ struct BrightnessView: View {
                 Text("\(Int(ble.brightness))%").font(.title3.bold()).foregroundStyle(Theme.cyan)
                     .frame(maxWidth: .infinity, alignment: .center)
                 Slider(value: $ble.brightness, in: 25...100, step: 1) { isEditing in
-                    editing = isEditing
+                    withAnimation(.easeInOut(duration: 0.25)) { editing = isEditing }
                     if !isEditing { ble.setBrightness(Int(ble.brightness)) }
-                }.tint(Theme.cyan).liquidGlass()
+                }.tint(Theme.cyan).liquidGlass(active: editing)
                 HStack {
                     Image(systemName: "sun.min")
                     Spacer()
@@ -1661,6 +1661,8 @@ struct LabView: View {
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @State private var backgroundMessage = ""
     @State private var accentColor = Theme.cyan
+    @State private var editingBackgroundTransparency = false
+    @State private var editingCardOpacity = false
 
     var body: some View {
         ScrollView {
@@ -1700,15 +1702,19 @@ struct LabView: View {
                 }
                 VStack(alignment: .leading) {
                     Text("背景透明度 \(Int(backgroundTransparency * 100))%")
-                    Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
-                        .tint(Theme.cyan).liquidGlass()
+                    Slider(value: $backgroundTransparency, in: 0...1, step: 0.01) { isEditing in
+                        withAnimation(.easeInOut(duration: 0.25)) { editingBackgroundTransparency = isEditing }
+                    }
+                        .tint(Theme.cyan).liquidGlass(active: editingBackgroundTransparency)
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
                 if section == "自定义背景" {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
-                    Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan).liquidGlass()
+                    Slider(value: $cardOpacity, in: 0...1, step: 0.01) { isEditing in
+                        withAnimation(.easeInOut(duration: 0.25)) { editingCardOpacity = isEditing }
+                    }.tint(Theme.cyan).liquidGlass(active: editingCardOpacity)
                     Text("0% 卡片最白，100% 卡片最透").font(.caption).foregroundStyle(.secondary)
                 }
                 }
