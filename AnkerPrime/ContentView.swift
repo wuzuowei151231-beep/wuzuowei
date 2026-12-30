@@ -417,6 +417,12 @@ struct ContentView: View {
     }
 }
 
+// 呼吸灯相位：0...1 正弦循环，周期约 3.2 秒。亮度和范围都乘上
+// 由相位算出的系数，峰值正好等于用户设定的百分比，不会超过。
+func glowBreathPhase(_ date: Date) -> Double {
+    (sin(date.timeIntervalSinceReferenceDate * 2 * Double.pi / 3.2) + 1) / 2
+}
+
 // MARK: - 充电头造型（用户提供的官方图抠图，charger.png）
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
@@ -424,17 +430,20 @@ struct ChargerHeadView: View {
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
     @AppStorage("glow_concentration") private var glowConcentration = 0.9
-    @State private var glowOn = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(spacing: 10) {
-            ZStack {
-                if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
-                    Image(uiImage: ui).resizable().scaledToFit()
-                        .frame(height: 258)
-                        .shadow(color: glow && glowRange > 0 ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.85 * min(max(glowBright, 0), 1)) : .black.opacity(0.18), radius: glow && glowRange > 0 ? 2 + min(max(glowRange, 0), 1) * 80 : 16, y: 10)
-                        .shadow(color: glow && glowRange > 0 ? Theme.cyan.concentrated(glowConcentration).opacity(0.7 * min(max(glowBright, 0), 1)) : .clear, radius: glow && glowRange > 0 ? 1 + min(max(glowRange, 0), 1) * 28 : 0)
-                        
-                        .onAppear { glowOn = true }
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !glow || glowRange <= 0 || reduceMotion)) { context in
+                let phase = reduceMotion ? 1.0 : glowBreathPhase(context.date)
+                let brightFactor = 0.5 + 0.5 * phase
+                let rangeFactor = 0.8 + 0.2 * phase
+                ZStack {
+                    if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
+                        Image(uiImage: ui).resizable().scaledToFit()
+                            .frame(height: 258)
+                            .shadow(color: glow && glowRange > 0 ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.85 * min(max(glowBright, 0), 1) * brightFactor) : .black.opacity(0.18), radius: glow && glowRange > 0 ? 2 + min(max(glowRange, 0), 1) * rangeFactor * 80 : 16, y: 10)
+                            .shadow(color: glow && glowRange > 0 ? Theme.cyan.concentrated(glowConcentration).opacity(0.7 * min(max(glowBright, 0), 1) * brightFactor) : .clear, radius: glow && glowRange > 0 ? 1 + min(max(glowRange, 0), 1) * rangeFactor * 28 : 0)
+                    }
                 }
             }
             HStack {
@@ -548,6 +557,7 @@ struct DeviceView: View {
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
     @AppStorage("glow_concentration") private var glowConcentration = 0.9
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -661,16 +671,19 @@ struct DeviceView: View {
             // （约截图里那么大），不再往下延续覆盖整个屏幕。
             .background {
                 if glow && glowRange > 0 {
-                    RadialGradient(
-                        colors: [(ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan)
-                                    .concentrated(glowConcentration)
-                                    .opacity(0.55 * min(max(glowBright, 0), 1)),
-                                 .clear],
-                        center: UnitPoint(x: 0.5, y: 0.24),
-                        startRadius: 40,
-                        endRadius: 40 + min(max(glowRange, 0), 1) * 300)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
+                        let phase = reduceMotion ? 1.0 : glowBreathPhase(context.date)
+                        RadialGradient(
+                            colors: [(ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan)
+                                        .concentrated(glowConcentration)
+                                        .opacity(0.55 * min(max(glowBright, 0), 1) * (0.5 + 0.5 * phase)),
+                                     .clear],
+                            center: UnitPoint(x: 0.5, y: 0.24),
+                            startRadius: 40,
+                            endRadius: 40 + min(max(glowRange, 0), 1) * (0.8 + 0.2 * phase) * 300)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                    }
                 }
             }
             .pageBackground()
