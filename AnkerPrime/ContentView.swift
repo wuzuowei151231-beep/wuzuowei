@@ -310,13 +310,15 @@ struct SlideSegmented: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width / CGFloat(options.count)
+            // 玻璃滑块与文字一起靠边：首格贴左、末格贴右、中间居中，
+            // 底栏恢复整条，滑到两端时玻璃贴住底栏边缘不留灰边
+            let baseX = dragX ?? CGFloat(selection) * w
+            let progress = options.count > 1 ? baseX / (CGFloat(options.count - 1) * w) : 0
+            let glassMargin = 4 + progress * (w * 0.28 - 8)
             ZStack(alignment: .leading) {
-                // 底栏两端收到玻璃滑块行程边缘，只留一圈小边距，不留大片灰边
                 Capsule()
                     .fill(Color.secondary.opacity(0.10))
                     .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
-                    .frame(width: geo.size.width - w * 0.28 + 8, height: big ? 38 : 34)
-                    .offset(x: w * 0.14 - 4)
                 Group {
                     if #available(iOS 26.0, *) {
                         Capsule()
@@ -328,13 +330,15 @@ struct SlideSegmented: View {
                     }
                 }
                     .frame(width: w * 0.72 * (dragX == nil ? 1 : 1.12), height: big ? 32 : 28)
-                    .offset(x: (dragX ?? CGFloat(selection) * w) + w * 0.14)
+                    .offset(x: baseX + glassMargin)
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
                         Text(name)
                             .font(big ? .system(size: 15, weight: .bold)
                                       : .system(size: 11, weight: selection == i ? .bold : .regular))
                             .foregroundStyle(selection == i ? .primary : .secondary)
+                            .frame(width: w * 0.72, height: big ? 38 : 34)
+                            .offset(x: i == 0 ? 4 - w * 0.14 : (i == options.count - 1 ? w * 0.14 - 4 : 0))
                             .frame(width: w, height: big ? 38 : 34)
                             .contentShape(Rectangle())
                             .onTapGesture {
