@@ -1598,7 +1598,7 @@ struct ScreensaverSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("屏保设置").font(.largeTitle.bold())
+                Text("屏保").font(.largeTitle.bold())
                 SectionTitle(text: "屏保")
                 VStack(alignment: .leading, spacing: 12) {
                     GlassToggleRow(title: "屏保显示", isOn: Binding(
@@ -1632,7 +1632,7 @@ struct ScreensaverSettingsView: View {
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
         .pageBackground()
-        .navigationTitle("屏保设置").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("屏保").navigationBarTitleDisplayMode(.inline)
         .onAppear { if account.cloudGallery.isEmpty { account.fetchGallery(serial: ble.chargerSerial) } }
     }
 }
