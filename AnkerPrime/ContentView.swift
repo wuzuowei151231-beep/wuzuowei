@@ -876,7 +876,7 @@ struct ModeContentView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
                                 modeIcon("rectangle.3.group", .blue)
-                                Text("标准模式").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
+                                Text("标准模式").font(.system(size: 15, weight: .regular)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.3)) { standardExpanded.toggle() }
@@ -916,7 +916,7 @@ struct ModeContentView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
                                 modeIcon("slider.horizontal.3", .orange)
-                                Text("自定义模式").font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
+                                Text("自定义模式").font(.system(size: 15, weight: .regular)).foregroundStyle(.primary)
                                 Spacer()
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.3)) { customExpanded.toggle() }
@@ -1029,7 +1029,7 @@ struct ModeContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     modeIcon(icon, iconColor)
-                    Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
+                    Text(title).font(.system(size: 15, weight: .regular)).foregroundStyle(.primary)
                     Spacer()
                     CheckCircle(checked: checked)
                 }
@@ -1558,7 +1558,7 @@ struct ProtocolContentView: View {
                         .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 30, height: 30)
                         .background(Color.green.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    Text("协议管理").font(.system(size: 15, weight: .bold))
+                    Text("协议管理").font(.system(size: 15, weight: .regular))
                 }
                 HStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { i in
