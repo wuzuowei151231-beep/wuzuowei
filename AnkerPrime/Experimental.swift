@@ -1312,9 +1312,7 @@ struct ExperimentalView: View {
                             if !snapshot.temperatureWarnings.isEmpty {
                                 temperatureWarningsPanel
                             }
-                            ForEach(snapshot.temperaturesByZone) { group in
-                                zonePanel(group)
-                            }
+                            categoriesPanel
                         }
                     }
                     .padding(.horizontal, 16)
@@ -1491,53 +1489,43 @@ struct ExperimentalView: View {
         }
     }
 
-    @ViewBuilder
-    private func zonePanel(_ group: ExpZoneTemperatures) -> some View {
-        if group.zone == .soc || group.zone == .battery {
-            // SoC 与电池分组：默认只展示最高温 2 个，其余收进「展示更多」，
-            // 点开展示全部，可再收起。
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 6) {
-                    Image(systemName: group.zone.symbol)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.expMuted)
-                    Text(group.zone.title).expCaption()
-                    Spacer(minLength: 8)
-                    if let representative = group.representative {
-                        Text(verbatim: unit.reading(representative))
-                            .expMono(size: 15)
+    /// 所有温度分类归到一个组件：每格一行分类名+代表温度+收放箭头，
+    /// 点开才展开该分类全部传感器详情，默认全部收起。
+    private var categoriesPanel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(snapshot.temperaturesByZone.enumerated()), id: \.element.id) { index, group in
+                if index > 0 { Divider().padding(.vertical, 12) }
+                Button {
+                    withAnimation(.snappy(duration: 0.32)) {
+                        if expandedZones.contains(group.zone) { expandedZones.remove(group.zone) }
+                        else { expandedZones.insert(group.zone) }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: group.zone.symbol)
+                            .font(.subheadline)
                             .foregroundStyle(Color.expMuted)
-                    }
-                }
-                zoneRows(group, limit: expandedZones.contains(group.zone) ? nil : 2)
-                if group.readings.count > 2 {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            if expandedZones.contains(group.zone) { expandedZones.remove(group.zone) }
-                            else { expandedZones.insert(group.zone) }
+                        Text(group.zone.title).expCaption()
+                        Spacer(minLength: 8)
+                        if let representative = group.representative {
+                            Text(verbatim: unit.reading(representative))
+                                .expMono(size: 15)
+                                .foregroundStyle(Color.expMuted)
                         }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(expandedZones.contains(group.zone) ? "收起" : "展示更多（还有 \(group.readings.count - 2) 个）")
-                                .font(.subheadline)
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.semibold))
-                                .rotationEffect(.degrees(expandedZones.contains(group.zone) ? 180 : 0))
-                        }
-                        .foregroundStyle(Color.expAccent)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.expMuted)
+                            .rotationEffect(.degrees(expandedZones.contains(group.zone) ? 180 : 0))
                     }
-                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
                 }
-            }
-            .officialCard()
-        } else {
-            ExpPanel(group.zone.title, systemImage: group.zone.symbol,
-                     trailing: group.representative.map { Text(verbatim: unit.reading($0)) }) {
-                zoneRows(group)
+                .buttonStyle(.plain)
+                if expandedZones.contains(group.zone) {
+                    zoneRows(group)
+                        .padding(.top, 12)
+                }
             }
         }
+        .officialCard()
     }
 }
