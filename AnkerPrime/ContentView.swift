@@ -350,7 +350,7 @@ struct OfficialCardModifier: ViewModifier {
 struct LightCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.padding(18)
+        content.padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -571,13 +571,13 @@ struct ChargerHeadView: View {
                     // 柔和环境光晕：给产品空间层次，不抢数据
                     RadialGradient(colors: [Theme.cyan.opacity(ble.totalWatts > 0.05 ? 0.16 : 0.07), .clear],
                                    center: .center, startRadius: 10, endRadius: 190)
-                        .frame(height: 270)
+                        .frame(height: 228)
                     Ellipse().fill(Color.black.opacity(0.10))
                         .frame(width: 170, height: 22).blur(radius: 10)
-                        .offset(y: 118)
+                        .offset(y: 98)
                     if let ui = chargerImageForPorts(ble.ports.map(\.plugged)) {
                         Image(uiImage: ui).resizable().scaledToFit()
-                            .frame(height: 258)
+                            .frame(height: 216)
                             .shadow(color: glow && glowRange > 0 ? (ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan).concentrated(glowConcentration).opacity(0.85 * min(max(glowBright, 0), 1) * brightFactor) : .black.opacity(0.18), radius: glow && glowRange > 0 ? 2 + min(max(glowRange, 0), 1) * rangeFactor * 80 : 16, y: 10)
                             .shadow(color: glow && glowRange > 0 ? Theme.cyan.concentrated(glowConcentration).opacity(0.7 * min(max(glowBright, 0), 1) * brightFactor) : .clear, radius: glow && glowRange > 0 ? 1 + min(max(glowRange, 0), 1) * rangeFactor * 28 : 0)
                     }
@@ -724,7 +724,7 @@ struct DeviceView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 10) {
                     ScrollingPageHeader(title: "160W Prime Charger", fontSize: 24)
                     ChargerHeadView(ble: ble)
                     // 功率区：总功率为视觉核心，三口等分列 + 细分隔线
@@ -740,7 +740,7 @@ struct DeviceView: View {
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f")" : "--")
-                                .font(.system(size: 52, weight: .bold, design: .rounded).monospacedDigit())
+                                .font(.system(size: 46, weight: .bold, design: .rounded).monospacedDigit())
                                 .foregroundStyle(ble.totalWatts > 0.05 ? .primary : .secondary)
                             Text("W").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                         }
@@ -767,7 +767,7 @@ struct DeviceView: View {
                                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(12)
+                                .padding(10)
                                 .background(p.watts > 0.05 ? Theme.cyan.opacity(0.14) : Color.secondary.opacity(0.06),
                                             in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -798,7 +798,7 @@ struct DeviceView: View {
                             .background(Theme.cyan.opacity(0.12), in: Capsule())
                         }
                         if ble.powerHistory.count < 2 {
-                            Text("连接后开始采样，曲线马上出现").font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 180)
+                            Text("连接后开始采样，曲线马上出现").font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 148)
                         } else {
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
@@ -807,12 +807,12 @@ struct DeviceView: View {
                                     return ifacePort == 0 ? arr.reduce(0, +) : (ifacePort - 1 < arr.count ? arr[ifacePort - 1] : 0)
                                 },
                                 color: Theme.cyan, unit: ["W", "A", "V"][homeMetric],
-                                fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 180)
+                                fixedMax: homeMetric == 0 ? 160 : homeMetric == 1 ? 7 : 28, height: 148)
                         }
                     }.lightCard()
                     // 端口控制（官方样式，不含充电模式行）
                     VStack(alignment: .leading, spacing: 10) {
-                        VStack(spacing: 14) {
+                        VStack(spacing: 10) {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
                             HStack(spacing: 10) {
                                 Image(systemName: "power.circle").font(.title3).foregroundStyle(.secondary)
@@ -850,7 +850,7 @@ struct DeviceView: View {
                                 Text(ble.ports[portControlTab].chargeText).font(.system(size: 13)).foregroundStyle(.secondary)
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
-                            .padding(.horizontal, 18).padding(.vertical, 11)
+                            .padding(.horizontal, 16).padding(.vertical, 9)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                             HStack(spacing: 10) {
@@ -860,7 +860,7 @@ struct DeviceView: View {
                                 Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).font(.system(size: 13)).foregroundStyle(.secondary)
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
-                            .padding(.horizontal, 18).padding(.vertical, 11)
+                            .padding(.horizontal, 16).padding(.vertical, 9)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         }.lightCard()
