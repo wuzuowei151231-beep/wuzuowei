@@ -329,8 +329,8 @@ struct SlideSegmented: View {
                 HStack(spacing: 0) {
                     ForEach(Array(options.enumerated()), id: \.offset) { i, name in
                         Text(name)
-                            .font(big ? .title3.bold()
-                                      : .subheadline.weight(selection == i ? .bold : .regular))
+                            .font(big ? .system(size: 15, weight: .bold)
+                                      : .system(size: 11, weight: selection == i ? .bold : .regular))
                             .foregroundStyle(selection == i ? .primary : .secondary)
                             .frame(width: w, height: big ? 48 : 42)
                             .contentShape(Rectangle())
@@ -568,12 +568,12 @@ struct DeviceView: View {
                     // 端口横排：一整块白卡拉通，三列
                     HStack(spacing: 8) {
                         VStack(spacing: 10) {
-                            HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.title3.bold()).foregroundStyle(.primary)
+                            HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 5)
                                 .background(Color.gray.opacity(0.18), in: Capsule())
                                 .modifier(SelectedGlass(selected: true))
-                            Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
-                            Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                            Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
+                            Text(ble.totalWatts > 0.05 ? "\(ble.ports.reduce(0) { $0 + $1.volts }, specifier: "%.1f")V / \(ble.ports.reduce(0) { $0 + $1.amps }, specifier: "%.1f")A" : "--V / --A").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         
@@ -581,16 +581,16 @@ struct DeviceView: View {
                         ForEach(ble.ports) { p in
                                 VStack(spacing: 10) {
                                     Text("C\(p.id)")
-                                        .font(.title3.bold().bold()).foregroundStyle(.primary)
+                                        .font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
                                         .frame(maxWidth: .infinity).padding(.vertical, 5)
                                         .background(Color.gray.opacity(0.18),
                                                     in: Capsule())
                                         .modifier(SelectedGlass(selected: true))
                                         .overlay(alignment: .bottom) { Capsule().fill(p.plugged ? Color(red: 0.20, green: 0.78, blue: 0.35) : .clear).frame(width: 34, height: 4).offset(y: -1) }
                                     Text(p.plugged ? "\(p.watts, specifier: "%.1f") W" : "-- W")
-                                        .font(.title3.bold().monospacedDigit()).foregroundStyle(.primary)
+                                        .font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
                                     Text(p.plugged ? "\(p.volts, specifier: "%.1f")V / \(p.amps, specifier: "%.1f")A" : "--V / --A")
-                                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                                        .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity).padding(.vertical, 6)
                                 
@@ -600,7 +600,7 @@ struct DeviceView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric)
                         if ble.powerHistory.count < 2 {
-                            Text("连接后开始采样，曲线马上出现").foregroundStyle(.secondary).frame(height: 180)
+                            Text("连接后开始采样，曲线马上出现").font(.system(size: 13)).foregroundStyle(.secondary).frame(height: 180)
                         } else {
                             SingleSeriesChart(
                                 samples: ble.powerHistory,
@@ -617,7 +617,7 @@ struct DeviceView: View {
                         VStack(spacing: 14) {
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $portControlTab, big: true)
                             HStack {
-                                Text("端口开关").font(.title3).padding(.leading, 18)
+                                Text("端口开关").font(.system(size: 15)).padding(.leading, 18)
                                 Spacer()
                                 Menu {
                                     Button("关闭定时") { ble.setCountdown(portControlTab, seconds: 0) }
@@ -644,17 +644,17 @@ struct DeviceView: View {
                                 }.buttonStyle(.plain)
                             }
                             HStack {
-                                Text("充电协议")
+                                Text("充电协议").font(.system(size: 13))
                                 Spacer()
-                                Text(ble.ports[portControlTab].chargeText).foregroundStyle(.secondary)
+                                Text(ble.ports[portControlTab].chargeText).font(.system(size: 13)).foregroundStyle(.secondary)
                             }
                             .padding(.horizontal, 18).padding(.vertical, 16)
                             .background(Color.secondary.opacity(0.08),
                                         in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                             HStack {
-                                Text("数据线信息")
+                                Text("数据线信息").font(.system(size: 13))
                                 Spacer()
-                                Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).foregroundStyle(.secondary)
+                                Text(ble.ports[portControlTab].cableCode >= 3 ? "—" : ble.ports[portControlTab].cableText).font(.system(size: 13)).foregroundStyle(.secondary)
                             }
                             .padding(.horizontal, 18).padding(.vertical, 16)
                             .background(Color.secondary.opacity(0.08),
