@@ -1268,14 +1268,14 @@ struct SettingsView: View {
                     settingsGroup {
                         settingsRow("蓝牙", icon: "antenna.radiowaves.left.and.right", value: "") { LabView(ble: ble, section: "蓝牙") }
                         Divider()
-                        settingsRow("日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "日志") }
-                        Divider()
                         settingsRow("灵动岛", icon: "capsule", value: "") { LabView(ble: ble, section: "灵动岛") }
                         Divider()
                         settingsRow("协议管理", icon: "bolt.horizontal", value: "") { ProtocolView(ble: ble, account: account) }
                     }
                     SectionTitle(text: "关于")
                     settingsGroup {
+                        settingsRow("日志", icon: "list.bullet.rectangle", value: "") { LabView(ble: ble, section: "日志") }
+                        Divider()
                         settingsRow("关于", icon: "info.circle", value: "") { AboutView() }
                     }
                 }
