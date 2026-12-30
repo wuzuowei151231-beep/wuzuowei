@@ -880,6 +880,31 @@ struct ChargingRingWidget: View {
                     .shadow(color: Color(red: 0.20, green: 0.82, blue: 0.38).opacity(charging ? 0.35 : 0.10),
                             radius: 12)
                     .animation(.easeInOut(duration: 0.8), value: level)
+                // 充电粒子：绿色光点沿环外侧缓缓上浮飘散
+                if charging {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                        Canvas { ctx, size in
+                            let t = tl.date.timeIntervalSinceReferenceDate
+                            let cx = size.width / 2, cy = size.height / 2
+                            for i in 0..<28 {
+                                let seed = Double(i) * 2.399963 // 黄金角分布
+                                let cycle = 3.2 + Double(i % 5) * 0.7
+                                let phase = (t / cycle + Double(i) * 0.37).truncatingRemainder(dividingBy: 1)
+                                let ang = seed + t * 0.12 + phase * 0.6
+                                let rad = size.width / 2 + 4 + phase * 26
+                                let x = cx + CGFloat(cos(ang)) * rad
+                                let y = cy + CGFloat(sin(ang)) * rad - CGFloat(phase) * 14
+                                let alpha = sin(phase * Double.pi) * 0.75
+                                let r = 1.2 + Double(i % 3)
+                                let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
+                                ctx.fill(Path(ellipseIn: rect),
+                                         with: .color(Color(red: 0.25, green: 0.85, blue: 0.40).opacity(alpha)))
+                            }
+                        }
+                    }
+                    .frame(width: 248, height: 248)
+                    .allowsHitTesting(false)
+                }
                 // 末端白色进度指示点
                 if level > 0 {
                     GeometryReader { geo in
