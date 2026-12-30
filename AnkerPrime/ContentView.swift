@@ -1866,7 +1866,7 @@ struct SettingsView: View {
                     settingsGroup {
                         settingsRow("主题颜色", icon: "paintpalette", color: .pink, value: "") { LabView(ble: ble, section: "主题颜色") }
                         Divider().padding(.leading, 44)
-                        settingsRow("背景颜色", icon: "photo.on.rectangle", color: .green, value: "") { LabView(ble: ble, section: "背景颜色") }
+                        settingsRow("背景壁纸", icon: "photo.on.rectangle", color: .green, value: "") { LabView(ble: ble, section: "背景壁纸") }
                     }
                     settingsGroup {
                         settingsRow("蓝牙", icon: "antenna.radiowaves.left.and.right", color: .blue, value: "") { LabView(ble: ble, section: "蓝牙") }
@@ -2526,7 +2526,11 @@ struct LabView: View {
                     Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
                 }
                 }
-                if section == "背景颜色" {
+                if section == "背景壁纸" {
+                GlassToggleRow(title: "使用自定义壁纸", isOn: $useWallpaper)
+                Text("自定义壁纸和背景颜色二选一：开=用壁纸，关=用背景颜色垫在小组件下面")
+                    .font(.caption).foregroundStyle(.secondary)
+                Divider()
                 Button { showBackgroundPicker = true } label: {
                     Label(backgroundImageData.isEmpty ? "选择背景" : "更换背景", systemImage: "photo")
                         .font(.headline).foregroundStyle(.white)
@@ -2550,7 +2554,7 @@ struct LabView: View {
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
-                if section == "背景颜色" {
+                if section == "背景壁纸" {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
                     LiquidSlider(value: $cardOpacity, range: 0...1, step: 0.01)
@@ -2599,10 +2603,6 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(b), forKey: "bg_color_b")
                         }
                 }
-                Divider()
-                GlassToggleRow(title: "使用自定义壁纸", isOn: $useWallpaper)
-                Text("自定义壁纸和背景颜色二选一：开=用壁纸，关=用背景颜色垫在小组件下面")
-                    .font(.caption).foregroundStyle(.secondary)
                 }
                 if section == "日志" {
                 HStack {
