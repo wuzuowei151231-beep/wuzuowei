@@ -347,15 +347,16 @@ struct OfficialCardModifier: ViewModifier {
 }
 
 // 全屏背景图：铺满整个 App（状态栏到页签栏），透明度滑杆控制浓淡
-/// 壁纸解码缓存：同一份数据只解码一次。
+/// 图片解码缓存：壁纸/头像同一份数据只解码一次。
+/// 之前每次刷新都重新解码，展开动画逐帧重绘时直接掉帧。
 enum WallpaperCache {
-    private static var lastData = Data()
-    private static var lastImage: UIImage?
+    private static let cache = NSCache<NSData, UIImage>()
     static func image(for data: Data) -> UIImage? {
-        if data == lastData { return lastImage }
-        lastData = data
-        lastImage = UIImage(data: data)
-        return lastImage
+        let key = data as NSData
+        if let hit = cache.object(forKey: key) { return hit }
+        guard let image = UIImage(data: data) else { return nil }
+        cache.setObject(image, forKey: key)
+        return image
     }
 }
 
@@ -1317,7 +1318,7 @@ struct SettingsView: View {
                     HStack(spacing: 14) {
                         NavigationLink { AccountSettingsView(ble: ble, account: account) } label: {
                             HStack(spacing: 14) {
-                                if let ui = UIImage(data: avatarData) {
+                                if let ui = WallpaperCache.image(for: avatarData) {
                                     Image(uiImage: ui).resizable().scaledToFill()
                                         .frame(width: 58, height: 58).clipShape(Circle())
                                 } else {
@@ -1340,7 +1341,7 @@ struct SettingsView: View {
                     }.officialCard()
                     VStack(alignment: .leading, spacing: 12) {
                         Button {
-                            withAnimation(.easeInOut(duration: 0.25)) { showConnectMenu.toggle() }
+                            withAnimation(.snappy(duration: 0.32)) { showConnectMenu.toggle() }
                         } label: {
                             HStack(spacing: 12) {
                                 settingsIcon("antenna.radiowaves.left.and.right", .blue)
@@ -1425,7 +1426,7 @@ struct SettingsView: View {
             .onChange(of: ble.connected) { _, connected in
                 if connected {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                        withAnimation(.easeInOut(duration: 0.3)) { showConnectMenu = false }
+                        withAnimation(.snappy(duration: 0.32)) { showConnectMenu = false }
                     }
                 }
             }
@@ -2245,7 +2246,7 @@ struct AccountSettingsView: View {
         ScrollView {
             VStack(spacing: 16) {
                 PhotosPicker(selection: $avatarItem, matching: .images) {
-                    if let ui = UIImage(data: avatarData) {
+                    if let ui = WallpaperCache.image(for: avatarData) {
                         Image(uiImage: ui).resizable().scaledToFill().frame(width: 96, height: 96).clipShape(Circle())
                     } else {
                         Circle().fill(Theme.cyan.opacity(0.15)).frame(width: 96, height: 96)
