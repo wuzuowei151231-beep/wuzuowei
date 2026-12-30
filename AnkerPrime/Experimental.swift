@@ -810,15 +810,35 @@ nonisolated extension Color {
         veryHot: Color.expMW(0xFF2D20, 0xFF6058)
     )
 
-    /// 温度色标：28 °C 以下蓝色，44 °C 以上红色。
-    static func expTemperature(_ celsius: Double) -> Color {
+    /// 温度色标按部件分开算（蓝/绿/黄/橙/红五档的门槛）：
+    /// 芯片内部温度本来就高，47 °C 只是正常；电池最怕热，45 °C 就过热；
+    /// 机身表面介于两者之间。用同一套标准会把正常工作的芯片标红。
+    private static func expTemperatureThresholds(_ zone: ExpThermalZone)
+        -> (cold: Double, cool: Double, warm: Double, hot: Double) {
+        switch zone {
+        case .battery:
+            return (28, 35, 40, 45)
+        case .soc, .charger, .storage, .radio, .camera, .wirelessCoil:
+            return (40, 55, 65, 80)
+        case .surface, .display, .other:
+            return (32, 40, 45, 50)
+        }
+    }
+
+    static func expTemperature(_ celsius: Double, zone: ExpThermalZone) -> Color {
+        let t = expTemperatureThresholds(zone)
         switch celsius {
-        case ..<28: return expTemperatureSteps.cold
-        case ..<34: return expTemperatureSteps.cool
-        case ..<39: return expTemperatureSteps.warm
-        case ..<44: return expTemperatureSteps.hot
+        case ..<t.cold: return expTemperatureSteps.cold
+        case ..<t.cool: return expTemperatureSteps.cool
+        case ..<t.warm: return expTemperatureSteps.warm
+        case ..<t.hot: return expTemperatureSteps.hot
         default: return expTemperatureSteps.veryHot
         }
+    }
+
+    /// 传感器条的长度：按该部件的红色门槛归一，满格 = 过热。
+    static func expTemperatureSeverity(_ celsius: Double, zone: ExpThermalZone) -> Double {
+        min(max(celsius / expTemperatureThresholds(zone).hot, 0), 1)
     }
 }
 
@@ -1101,7 +1121,7 @@ struct ExpDeviceHeatMap: View {
                     ForEach(Array(reading.zone.glowPositions(on: form).enumerated()), id: \.offset) { _, point in
                         Circle()
                             .fill(
-                                RadialGradient(colors: [Color.expTemperature(reading.celsius).opacity(0.85), .clear],
+                                RadialGradient(colors: [Color.expTemperature(reading.celsius, zone: reading.zone).opacity(0.85), .clear],
                                                center: .center,
                                                startRadius: 0,
                                                endRadius: glowDiameter / 2)
@@ -1126,11 +1146,11 @@ struct ExpDeviceHeatMap: View {
                         Text(verbatim: unit.number(reading.celsius, decimals: 0) + "°")
                             .expMono(size: 9, weight: .semibold)
                     }
-                    .foregroundStyle(Color.expTemperature(reading.celsius))
+                    .foregroundStyle(Color.expTemperature(reading.celsius, zone: reading.zone))
                     .padding(.horizontal, 5)
                     .padding(.vertical, 3)
                     .background(Capsule().fill(Color.expCard.opacity(0.82)))
-                    .overlay(Capsule().strokeBorder(Color.expTemperature(reading.celsius).opacity(0.5), lineWidth: 0.5))
+                    .overlay(Capsule().strokeBorder(Color.expTemperature(reading.celsius, zone: reading.zone).opacity(0.5), lineWidth: 0.5))
                     .position(x: width * point.x, y: height * point.y)
                 }
             }
@@ -1173,23 +1193,22 @@ struct ExpDeviceHeatMap: View {
     }
 }
 
-/// 热力图的色标。
+/// 热力图的色标。颜色按部件判定（芯片/电池/机身门槛不同），
+/// 所以图例写档位不写度数，免得拿一个数字套所有传感器。
 struct ExpTemperatureScale: View {
-    var unit: ExpTemperatureUnit = .celsius
-
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach([25.0, 31.0, 36.0, 41.0, 46.0], id: \.self) { celsius in
+        HStack(spacing: 8) {
+            ForEach(Array(zip([30.0, 47.0, 60.0, 72.0, 85.0],
+                              ["凉", "正常", "偏热", "很热", "过热"])), id: \.1) { celsius, label in
                 HStack(spacing: 3) {
                     Circle()
-                        .fill(Color.expTemperature(celsius))
+                        .fill(Color.expTemperature(celsius, zone: .soc))
                         .frame(width: 6, height: 6)
-                    Text(verbatim: unit.number(celsius, decimals: 0) + (celsius >= 46 ? "+" : ""))
-                        .expMono(size: 9)
+                    Text(label)
+                        .font(.system(size: 9))
                         .foregroundStyle(Color.expMuted)
                 }
             }
-            Text(verbatim: unit.symbol).expMono(size: 9).foregroundStyle(Color.expMuted)
         }
     }
 }
@@ -1268,7 +1287,7 @@ struct ExperimentalView: View {
     }
 
     private var glowColor: Color {
-        snapshot.hottestSensor.map { Color.expTemperature($0.value) } ?? .expAccent
+        snapshot.hottestSensor.map { Color.expTemperature($0.value, zone: ExpSensorCatalog.zone(for: $0.name)) } ?? .expAccent
     }
 
     var body: some View {
@@ -1388,23 +1407,23 @@ struct ExperimentalView: View {
                                  unit: unit,
                                  height: form == .phone ? 250 : 320)
                     .frame(maxWidth: .infinity)
-                ExpTemperatureScale(unit: unit)
+                ExpTemperatureScale()
                 if let hottest = snapshot.hottestSensor {
                     HStack(alignment: .top, spacing: 10) {
                         ExpMetric(caption: "最高温度",
                                   value: unit.number(hottest.value),
                                   unit: unit.symbol,
-                                  tint: .expTemperature(hottest.value),
+                                  tint: .expTemperature(hottest.value, zone: ExpSensorCatalog.zone(for: hottest.name)),
                                   size: 20)
                         ExpMetric(caption: "电池",
                                   value: snapshot.batteryTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
-                                  tint: snapshot.batteryTemperature.map { Color.expTemperature($0) } ?? .primary,
+                                  tint: snapshot.batteryTemperature.map { Color.expTemperature($0, zone: .battery) } ?? .primary,
                                   size: 20, alignment: .center)
                         ExpMetric(caption: "充电芯片",
                                   value: snapshot.chargerTemperature.map { unit.number($0) } ?? "—",
                                   unit: unit.symbol,
-                                  tint: snapshot.chargerTemperature.map { Color.expTemperature($0) } ?? .primary,
+                                  tint: snapshot.chargerTemperature.map { Color.expTemperature($0, zone: .charger) } ?? .primary,
                                   size: 20, alignment: .trailing)
                     }
                 }
@@ -1465,8 +1484,8 @@ struct ExperimentalView: View {
                 let labels = sensorLabels(reading)
                 ExpBarRow(title: labels.title,
                           detail: unit.reading(reading.value),
-                          fraction: (reading.value - 20) / 30,
-                          tint: .expTemperature(reading.value),
+                          fraction: Color.expTemperatureSeverity(reading.value, zone: group.zone),
+                          tint: .expTemperature(reading.value, zone: group.zone),
                           subtitle: labels.subtitle)
             }
         }
