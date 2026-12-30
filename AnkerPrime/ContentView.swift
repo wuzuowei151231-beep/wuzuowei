@@ -71,14 +71,14 @@ struct LiquidSlider: View {
             ZStack {
                 Capsule().fill(Color.gray.opacity(0.25))
                     .frame(width: usable, height: 6)
-                    .position(x: geo.size.width / 2, y: 22)
+                    .position(x: geo.size.width / 2, y: 18)
                 Capsule().fill(tint)
                     .frame(width: max(0, centerX - restWidth / 2), height: 6)
-                    .position(x: restWidth / 2 + max(0, centerX - restWidth / 2) / 2, y: 22)
+                    .position(x: restWidth / 2 + max(0, centerX - restWidth / 2) / 2, y: 18)
                 thumb
-                    .position(x: centerX, y: 22)
+                    .position(x: centerX, y: 18)
             }
-            .frame(width: geo.size.width, height: 44)
+            .frame(width: geo.size.width, height: 36)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -95,7 +95,7 @@ struct LiquidSlider: View {
                     }
             )
         }
-        .frame(height: 44)
+        .frame(height: 36)
         .accessibilityElement(children: .ignore)
         .accessibilityValue("\(Int(fraction * 100))%")
         .accessibilityAdjustableAction { direction in
@@ -110,7 +110,7 @@ struct LiquidSlider: View {
 
     @ViewBuilder private var thumb: some View {
         let width: CGFloat = dragging ? 74 : 50
-        let height: CGFloat = dragging ? 50 : 34
+        let height: CGFloat = dragging ? 38 : 26
         Group {
             if #available(iOS 26.0, *) {
                 Capsule().fill(Color.white.opacity(0.08))
