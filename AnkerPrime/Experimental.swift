@@ -674,10 +674,10 @@ extension ProcessInfo.ThermalState {
 
     var expChargingEffect: String {
         switch self {
-        case .nominal: return "系统没有升高的热压力。"
-        case .fair: return "设备正在升温，iOS 可能降低性能或充电电流。"
-        case .serious: return "系统热压力较高，iOS 可能限制充电电流和处理器频率。"
-        case .critical: return "系统热压力达到临界值，iOS 可能暂停充电，直到设备冷却。"
+        case .nominal: return "温度正常"
+        case .fair: return "设备正在升温，可能会降低性能或充电性能"
+        case .serious: return "系统温度较高，可能限制充电性能和处理器频率"
+        case .critical: return "系统温度达到临界值，可能暂停充电，直到设备温度恢复正常。"
         @unknown default: return "无法识别的系统发热状态。"
         }
     }
