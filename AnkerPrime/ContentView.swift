@@ -575,7 +575,7 @@ struct DeviceView: View {
                     HStack(spacing: 8) {
                         VStack(spacing: 10) {
                             HStack(spacing: 4) { Image(systemName: "bolt.fill").foregroundStyle(ble.totalWatts > 0.05 ? Color(red: 0.20, green: 0.78, blue: 0.35) : Color.gray.opacity(0.4)); Text("总功率") }.font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity).padding(.vertical, 3)
+                                .frame(width: 76).padding(.vertical, 3)
                                 .background(Color.gray.opacity(0.18), in: Capsule())
                                 .modifier(SelectedGlass(selected: true))
                             Text(ble.totalWatts > 0.05 ? "\(ble.totalWatts, specifier: "%.1f") W" : "-- W").font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(.primary)
