@@ -65,20 +65,20 @@ struct LiquidSlider: View {
 
     var body: some View {
         GeometryReader { geo in
-            let restWidth: CGFloat = 38
+            let restWidth: CGFloat = 50
             let usable = max(1, geo.size.width - restWidth)
             let centerX = restWidth / 2 + CGFloat(fraction) * usable
             ZStack {
                 Capsule().fill(Color.gray.opacity(0.25))
                     .frame(width: usable, height: 6)
-                    .position(x: geo.size.width / 2, y: 18)
+                    .position(x: geo.size.width / 2, y: 22)
                 Capsule().fill(tint)
                     .frame(width: max(0, centerX - restWidth / 2), height: 6)
-                    .position(x: restWidth / 2 + max(0, centerX - restWidth / 2) / 2, y: 18)
+                    .position(x: restWidth / 2 + max(0, centerX - restWidth / 2) / 2, y: 22)
                 thumb
-                    .position(x: centerX, y: 18)
+                    .position(x: centerX, y: 22)
             }
-            .frame(width: geo.size.width, height: 36)
+            .frame(width: geo.size.width, height: 44)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -95,7 +95,7 @@ struct LiquidSlider: View {
                     }
             )
         }
-        .frame(height: 36)
+        .frame(height: 44)
         .accessibilityElement(children: .ignore)
         .accessibilityValue("\(Int(fraction * 100))%")
         .accessibilityAdjustableAction { direction in
@@ -109,8 +109,8 @@ struct LiquidSlider: View {
     }
 
     @ViewBuilder private var thumb: some View {
-        let width: CGFloat = dragging ? 56 : 38
-        let height: CGFloat = dragging ? 38 : 26
+        let width: CGFloat = dragging ? 74 : 50
+        let height: CGFloat = dragging ? 50 : 34
         Group {
             if #available(iOS 26.0, *) {
                 Capsule().fill(Color.white.opacity(0.08))
