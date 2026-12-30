@@ -449,14 +449,15 @@ func glowBreathPhase(_ date: Date) -> Double {
 struct ChargerHeadView: View {
     @ObservedObject var ble: BLEManager
     @AppStorage("lab_glow") private var glow = true
+    @AppStorage("glow_breathing") private var breathing = true
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
     @AppStorage("glow_concentration") private var glowConcentration = 0.9
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(spacing: 10) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !glow || glowRange <= 0 || reduceMotion || ble.totalWatts <= 0.05)) { context in
-                let phase = reduceMotion || ble.totalWatts <= 0.05 ? 1.0 : glowBreathPhase(context.date)
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !glow || !breathing || glowRange <= 0 || reduceMotion || ble.totalWatts <= 0.05)) { context in
+                let phase = !breathing || reduceMotion || ble.totalWatts <= 0.05 ? 1.0 : glowBreathPhase(context.date)
                 let brightFactor = 0.5 + 0.5 * phase
                 let rangeFactor = 0.8 + 0.2 * phase
                 ZStack {

@@ -43,6 +43,7 @@ struct LabFeaturesView: View {
     @AppStorage("lab_widget") private var widget = false
     @AppStorage("lab_shortcut") private var shortcut = false
     @AppStorage("lab_glow") private var glow = true
+    @AppStorage("glow_breathing") private var breathing = true
     @AppStorage("glow_range_pct") private var glowRange = 0.25
     @AppStorage("glow_bright") private var glowBright = 0.75
     @AppStorage("glow_concentration") private var glowConcentration = 0.9
@@ -52,15 +53,20 @@ struct LabFeaturesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
-                    row("充电动画", "插线时首页充电头发光呼吸", $glow)
-                    HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0...1, step: 0.01); Text("\(Int(glowRange * 100))%").monospacedDigit() }
-                    HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0...1, step: 0.01); Text("\(Int(glowBright * 100))%").monospacedDigit() }
-                    HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1, step: 0.01); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
+                    row("充电特效", "插线时首页充电头发光", $glow)
+                    if glow {
+                        Divider()
+                        row("呼吸动画", "关掉后光效静止，像背景一样不呼吸", $breathing)
+                        HStack { Text("发光范围"); LiquidSlider(value: $glowRange, range: 0...1, step: 0.01); Text("\(Int(glowRange * 100))%").monospacedDigit() }
+                        HStack { Text("发光亮度"); LiquidSlider(value: $glowBright, range: 0...1, step: 0.01); Text("\(Int(glowBright * 100))%").monospacedDigit() }
+                        HStack { Text("颜色浓度"); LiquidSlider(value: $glowConcentration, range: 0...1, step: 0.01); Text("\(Int(glowConcentration * 100))%").monospacedDigit() }
+                    }
                 }.officialCard()
             }.padding(16)
+            .animation(.easeInOut(duration: 0.25), value: glow)
         }
         .pageBackground()
-        .navigationTitle("动画设置")
+        .navigationTitle("动画")
         .onAppear {
             records = LabStore.records
             glowRange = (glowRange * 100).rounded() / 100
@@ -120,7 +126,8 @@ struct ChargeRecordListView: View {
                     Button("清除全部记录", role: .destructive) { UserDefaults.standard.removeObject(forKey: "charge_records"); records = [] }
                         .frame(maxWidth: .infinity)
                 }
-            }.padding(16).officialCard().padding(16)
+            }.padding(16)
+            .animation(.easeInOut(duration: 0.25), value: glow).officialCard().padding(16)
         }
         .pageBackground()
         .navigationTitle("充电记录")
