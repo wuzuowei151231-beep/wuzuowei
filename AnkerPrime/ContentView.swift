@@ -25,26 +25,6 @@ enum Theme {
 }
 
 extension View {
-    // 长滑杆液态玻璃，两态同为胶囊、只切换玻璃变体，视图结构不变：
-    // 拖动中 .regular 强液态；停止时与首页「总功率 / C1 / C2 / C3」同款，
-    // 即灰底 0.18 + .clear 清透玻璃。无动画，松手瞬间切回停止态。
-    // （旧写法拖动中途增删 glassEffect 会打断 Slider 跟踪，导致玻璃卡住。）
-    @ViewBuilder func liquidGlass(active: Bool = true) -> some View {
-        if #available(iOS 26.0, *) {
-            self.padding(.horizontal, 4).frame(height: 32)
-                .background(Color.gray.opacity(active ? 0 : 0.18), in: Capsule())
-                .glassEffect(active ? .regular.interactive() : .clear.interactive(), in: Capsule())
-        } else {
-            self.padding(.horizontal, 4).frame(height: 32)
-                .background(Color.gray.opacity(active ? 0 : 0.18), in: Capsule())
-                .background {
-                    Capsule().fill(.ultraThinMaterial)
-                        .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25), lineWidth: 0.5))
-                        .opacity(active ? 1 : 0.55)
-                        .allowsHitTesting(false)
-                }
-        }
-    }
     // 玻璃只贴开关本身，不拉长整行
     @ViewBuilder func liquidGlassCompact() -> some View {
         if #available(iOS 26.0, *) {
@@ -817,7 +797,7 @@ struct ModeContentView: View {
                             Slider(value: $customWatts[i], in: 0...140, step: 1) { editing in
                                 editingSlider = editing ? i : nil
                             }
-                            .tint(Theme.blue).liquidGlass(active: editingSlider == i)
+                            .tint(Theme.blue)
                             .scaleEffect(editingSlider == i && !reduceMotion ? 0.98 : 1)
                             .offset(y: editingSlider == i && !reduceMotion ? 2 : 0)
                             Text("0W（关闭）或 1W–140W · 每次微调 1W")
@@ -1185,7 +1165,6 @@ struct SettingsView: View {
 
 struct BrightnessView: View {
     @ObservedObject var ble: BLEManager
-    @State private var editing = false
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("屏幕亮度").font(.title2.bold())
@@ -1193,9 +1172,8 @@ struct BrightnessView: View {
                 Text("\(Int(ble.brightness))%").font(.title3.bold()).foregroundStyle(Theme.cyan)
                     .frame(maxWidth: .infinity, alignment: .center)
                 Slider(value: $ble.brightness, in: 25...100, step: 1) { isEditing in
-                    editing = isEditing
                     if !isEditing { ble.setBrightness(Int(ble.brightness)) }
-                }.tint(Theme.cyan).liquidGlass(active: editing)
+                }.tint(Theme.cyan)
                 HStack {
                     Image(systemName: "sun.min")
                     Spacer()
@@ -1666,8 +1644,6 @@ struct LabView: View {
     @AppStorage("card_opacity") private var cardOpacity = 0.55
     @State private var backgroundMessage = ""
     @State private var accentColor = Theme.cyan
-    @State private var editingBackgroundTransparency = false
-    @State private var editingCardOpacity = false
 
     var body: some View {
         ScrollView {
@@ -1707,19 +1683,15 @@ struct LabView: View {
                 }
                 VStack(alignment: .leading) {
                     Text("背景透明度 \(Int(backgroundTransparency * 100))%")
-                    Slider(value: $backgroundTransparency, in: 0...1, step: 0.01) { isEditing in
-                        editingBackgroundTransparency = isEditing
-                    }
-                        .tint(Theme.cyan).liquidGlass(active: editingBackgroundTransparency)
+                    Slider(value: $backgroundTransparency, in: 0...1, step: 0.01)
+                        .tint(Theme.cyan)
                     Text("0% 背景消失，100% 背景最浓").font(.caption).foregroundStyle(.secondary)
                 }
                 }
                 if section == "自定义背景" {
                 VStack(alignment: .leading) {
                     Text("卡片透明度 \(Int(cardOpacity * 100))%")
-                    Slider(value: $cardOpacity, in: 0...1, step: 0.01) { isEditing in
-                        editingCardOpacity = isEditing
-                    }.tint(Theme.cyan).liquidGlass(active: editingCardOpacity)
+                    Slider(value: $cardOpacity, in: 0...1, step: 0.01).tint(Theme.cyan)
                     Text("0% 卡片最白，100% 卡片最透").font(.caption).foregroundStyle(.secondary)
                 }
                 }
