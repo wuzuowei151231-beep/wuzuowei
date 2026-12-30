@@ -1044,7 +1044,7 @@ struct DeviceView: View {
                                 .foregroundStyle(Color(red: 0.22, green: 0.58, blue: 0.34))
                                 .frame(width: 30, height: 30)
                                 .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.10), in: Circle())
-                            Text("实时输出功率").font(.headline)
+                            Text("实时功率").font(.headline)
                             Spacer()
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $powerPort, style: .track)
                                 .frame(width: 190)
