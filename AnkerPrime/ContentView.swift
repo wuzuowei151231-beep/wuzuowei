@@ -199,6 +199,57 @@ struct ScrollingPageHeader: View {
     }
 }
 
+// 大标题滑走后，顶部留一个小标题（仿苹果设置折叠后的导航栏）：
+// 往上滑约 28pt 开始淡入，滑到约 48pt（大标题基本推走）时完全显示；
+// 滑回顶部时反过来淡出。背景是毛玻璃，卡片从它底下穿过会被模糊，
+// 不会再和标题叠在一起穿模。加在每页的 ScrollView 上。
+struct CollapsingInlineTitle: ViewModifier {
+    let title: String
+    @State private var progress: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                // 静止时 contentOffset.y 是负的安全区高度，加上它归一到 0
+                let offset = geometry.contentOffset.y + geometry.contentInsets.top
+                let value = min(1, max(0, (offset - 28) / 20))
+                // 量化成 0...20 步，滚动时只在步数变化时刷新，避免每帧重绘整页
+                return Int((value * 20).rounded())
+            } action: { _, steps in
+                progress = CGFloat(steps) / 20
+            }
+            .overlay(alignment: .top) {
+                GeometryReader { geo in
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: geo.safeAreaInsets.top)
+                        Text(title)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .offset(y: (1 - progress) * 6)
+                    }
+                    .background(.ultraThinMaterial)
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.25))
+                            .frame(height: 0.5)
+                    }
+                    .opacity(progress)
+                    .animation(.easeOut(duration: 0.15), value: progress)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+    }
+}
+extension View {
+    func collapsingInlineTitle(_ title: String) -> some View {
+        modifier(CollapsingInlineTitle(title: title))
+    }
+}
+
 struct AppearanceToggle: View {
     @EnvironmentObject var appearance: AppearanceStore
     @Environment(\.colorScheme) var scheme
@@ -723,6 +774,7 @@ struct DeviceView: View {
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
             }
+            .collapsingInlineTitle("160W Prime Charger")
             .navigationDestination(item: $curveNavPort) { i in
                 PortCurveView(ble: ble, portId: i + 1)
             }
@@ -1017,6 +1069,7 @@ struct ModeContentView: View {
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
         }
+        .collapsingInlineTitle("控制")
         .pageBackground()
         .onChange(of: ble.deviceCustomWatts) { _, watts in
             if let watts, watts.count == 3, editingSlider == nil {
@@ -1349,6 +1402,7 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
             }
+            .collapsingInlineTitle("设置")
             .pageBackground()
             .onChange(of: ble.connected) { _, connected in
                 if connected {

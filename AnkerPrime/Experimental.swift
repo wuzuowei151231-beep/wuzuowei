@@ -1302,6 +1302,7 @@ struct ExperimentalView: View {
                     .padding(.top, 4)
                     .padding(.bottom, 24)
             }
+            .collapsingInlineTitle("温度")
             .pageBackground()
             .toolbar(.hidden, for: .navigationBar)
         }
