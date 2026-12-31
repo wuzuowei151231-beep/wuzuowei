@@ -962,6 +962,8 @@ struct ChargingRingWidget: View {
                             Text(eta >= 120 ? "h" : "min").font(.title3.weight(.medium)).foregroundStyle(.secondary)
                         }
                         Text("预计充满").font(.subheadline).foregroundStyle(.secondary)
+                        Text(speedPerMin.map { $0 < 0.1 ? String(format: "+%.2f%%/min", $0) : String(format: "+%.1f%%/min", $0) } ?? "–%/min")
+                            .font(.caption.weight(.medium)).foregroundStyle(.secondary).monospacedDigit()
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text("–").font(.system(size: 56, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
@@ -974,19 +976,6 @@ struct ChargingRingWidget: View {
             }
             .frame(width: 196, height: 196)
             .padding(.vertical, 4)
-            HStack(alignment: .center, spacing: 0) {
-                VStack(spacing: 2) {
-                    Text(percent.map { "\(Int($0))%" } ?? "–%")
-                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
-                    Text("当前电量").font(.caption).foregroundStyle(.secondary)
-                }.frame(maxWidth: .infinity)
-                Divider().frame(height: 36)
-                VStack(spacing: 2) {
-                    Text(speedPerMin.map { $0 < 0.1 ? String(format: "+%.2f%%/min", $0) : String(format: "+%.1f%%/min", $0) } ?? "–%/min")
-                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
-                    Text("充电速度").font(.caption).foregroundStyle(.secondary)
-                }.frame(maxWidth: .infinity)
-            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
