@@ -888,28 +888,6 @@ struct ChargingRingWidget: View {
     var body: some View {
         // 悬浮式：无卡片背景/边框/圆角，圆环直接浮在页面背景上
         VStack(spacing: 10) {
-            HStack {
-                HStack(spacing: 7) {
-                    Image(systemName: "bolt.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color(red: 0.16, green: 0.72, blue: 0.32))
-                        .frame(width: 30, height: 30)
-                        .background(Color(red: 0.30, green: 0.80, blue: 0.42).opacity(0.14), in: Circle())
-                    Text(statusText).font(.headline)
-                }
-                Spacer()
-                if ble.connected {
-                    HStack(spacing: 6) {
-                        Circle().fill(Color(red: 0.16, green: 0.78, blue: 0.34)).frame(width: 8, height: 8)
-                        BluetoothGlyph().frame(width: 11, height: 16)
-                        Text("蓝牙已连接").font(.subheadline.weight(.medium))
-                    }
-                    .foregroundStyle(.primary.opacity(0.8))
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(Color.white.opacity(0.55), in: Capsule())
-                    .overlay(Capsule().stroke(Color.primary.opacity(0.08), lineWidth: 0.7))
-                }
-            }
             ZStack {
                 Circle().stroke(Color.secondary.opacity(0.14), lineWidth: 12)
                 Circle()
