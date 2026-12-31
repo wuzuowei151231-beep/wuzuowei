@@ -349,13 +349,14 @@ struct OfficialCardModifier: ViewModifier {
 /// 首页轻量模块：柔和白底 + 发丝边框 + 极轻阴影，避免厚重卡片感。
 struct LightCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @AppStorage("card_opacity") private var cardOpacity = 0.55
     var verticalPadding: CGFloat = 14
     func body(content: Content) -> some View {
         content.padding(.horizontal, 14).padding(.vertical, verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(scheme == .dark ? Color(white: 0.14).opacity(0.85) : Color.white.opacity(0.82))
+                    .fill((scheme == .dark ? Color(white: 0.14) : Color.white).opacity(1 - cardOpacity))
             )
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(Color.primary.opacity(0.05), lineWidth: 0.7))
@@ -366,12 +367,13 @@ struct LightCardModifier: ViewModifier {
 // 简洁磨砂面板：实一点的毛玻璃材质，无玻璃描边、无明显阴影，与曲线区液态玻璃拉开主次
 struct FrostedCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @AppStorage("card_opacity") private var cardOpacity = 0.55
     func body(content: Content) -> some View {
         content.padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(scheme == .dark ? Color(white: 0.16).opacity(0.92) : Color.white.opacity(0.92))
+                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
             )
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
