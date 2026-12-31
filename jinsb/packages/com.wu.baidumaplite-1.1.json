@@ -1,0 +1,23 @@
+{
+  "id": "com.wu.baidumaplite",
+  "name": "百度地图净化",
+  "version": "1.1",
+  "author": "wu",
+  "description": "百度地图净化 v1.1：隐藏底部周边按钮（调试版）",
+  "section": "Apps",
+  "app": "com.baidu.map",
+  "prefs": [
+    {
+      "key": "note_1",
+      "title": "百度地图净化 v1.1 · 调试",
+      "kind": "note"
+    },
+    {
+      "key": "hidearound",
+      "title": "隐藏底部周边按钮",
+      "kind": "switch",
+      "default": true
+    }
+  ],
+  "script": "\nlog(\"BaiduMapLite v1.1 start\");\nfunction txt(v){ try{ return String(v.text()||\"\"); }catch(e){ return \"\"; } }\nfunction walk(v,depth,fn){ if(!v||depth>14) return; fn(v,depth); try{ var subs=v.subviews(); if(subs) for(var i=0;i<subs.length;i++) walk(subs[i],depth+1,fn); }catch(e){} }\nfunction hideAround(){\n  if(!pref(\"hidearound\")) return;\n  var win=null; try{ win=cls(\"UIApplication\").sharedApplication().keyWindow(); }catch(e){}\n  if(!win){ var ws=views(\"UIWindow\"); if(ws.length) win=ws[0]; }\n  log(\"window\", win?String(win.class()):\"none\");\n  var hits=[];\n  walk(win,0,function(v,d){\n    var t=txt(v);\n    if(t===\"周边\"||t===\"我的\"||t===\"上拉发现\"){\n      var chain=[]; var cur=v;\n      for(var i=0;i<7&&cur;i++){ try{ chain.push(String(cur.class())+JSON.stringify(cur.frame())); cur=cur.superview(); }catch(e){ break; } }\n      log(\"label\",t,chain.join(\" <- \"));\n      if(t===\"周边\") hits.push(v);\n    }\n  });\n  log(\"hits\",hits.length);\n  hits.forEach(function(lb){\n    var v=lb,target=lb;\n    for(var d=0;d<6;d++){ var sup=v.superview(); if(!sup) break; var f=sup.frame();\n      if(f[2]>0&&f[2]<200&&f[3]>0&&f[3]<120){ target=sup; v=sup; } else break; }\n    try{ target.setHidden_(1); target.setAlpha_(0); target.setUserInteractionEnabled_(0); }catch(e){}\n    log(\"hid\",String(target.class()),JSON.stringify(target.frame()));\n  });\n}\nhideAround(); after(1,hideAround); after(3,hideAround); after(6,hideAround);\ntry{ onPrefs(function(){ hideAround(); }); }catch(e){}\nlog(\"BaiduMapLite v1.1 ready\");\n"
+}

@@ -5,13 +5,13 @@
   {
    "id": "com.wu.baidumaplite",
    "name": "百度地图净化",
-   "version": "1.0",
+   "version": "1.1",
    "author": "wu",
-   "description": "百度地图净化 v1.0：隐藏底部周边按钮（测试版）",
+   "description": "百度地图净化 v1.1：隐藏底部周边按钮（调试版）",
    "section": "Apps",
    "app": "com.baidu.map",
-   "file": "packages/com.wu.baidumaplite-1.0.json",
-   "sha256": "3c438b557ed144e0ae327dc5ac05416b217832734318e37c1a83be04bbb0714b"
+   "file": "packages/com.wu.baidumaplite-1.1.json",
+   "sha256": "9b148b4b07ca9288c546becba4995f4a4add6ce262eba060720e4689b7015c44"
   }
  ]
 }
