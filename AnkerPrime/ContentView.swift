@@ -1043,7 +1043,7 @@ struct DeviceView: View {
     @State private var portControlTab = 0
     @State private var homeMetric = 0   // 0功率 1电流 2电压（首页总曲线）
     @State private var ifacePort = 0
-    @State private var powerPort = 0   // 功率卡选中的口 0/1/2
+    @State private var powerPort = -1   // 功率卡选中的口 0/1/2
     @State private var ifaceMetric = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
     @AppStorage("home_show_ring_widget") private var showRingWidget = false
