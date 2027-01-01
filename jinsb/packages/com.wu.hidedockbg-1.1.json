@@ -1,0 +1,16 @@
+{
+ "id": "com.wu.hidedockbg",
+ "name": "HideDockBg",
+ "version": "1.1",
+ "author": "wu",
+ "description": "只去掉 Dock 玻璃效果，保留图标",
+ "section": "Dock",
+ "prefs": [
+  {
+   "key": "note_1",
+   "title": "HideDockBg v1.1",
+   "kind": "note"
+  }
+ ],
+ "script": "\nlog(\"HideDockBg v1.1 start\");\nfunction apply(on){\n  var targets=views(\"SBDockView\").concat(views(\"SBFloatingDockPlatterView\"));\n  log(\"targets\",targets.length);\n  for(var i=0;i<targets.length;i++){\n    var v=targets[i];\n    log(\"target\",String(v.class()));\n    try{\n      if(v.sbh_hasGlass){\n        var has=v.sbh_hasGlass();\n        log(\"hasGlass\",has);\n        if(has===on){ on?v.sbh_removeGlass():v.sbh_applyDockGlass(); }\n      } else log(\"no sbh_hasGlass\");\n    }catch(e){ log(\"glass err\",String(e)); }\n    try{\n      var subs=v.subviews();\n      for(var j=0;j<subs.length;j++) log(\"sub\",String(subs[j].class()),JSON.stringify(subs[j].frame()));\n    }catch(e){}\n  }\n}\nvar on=true;\napply(on);\nonSwitch(function(state){ on=state; apply(on); });\nevery(5,function(){ apply(on); });\n"
+}
