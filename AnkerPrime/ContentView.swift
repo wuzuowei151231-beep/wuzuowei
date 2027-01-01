@@ -1089,7 +1089,7 @@ HStack(spacing: 4) {
                                         .offset(x: selX + 3)
                                     ForEach(Array(["总功率", "C1", "C2", "C3"].enumerated()), id: \.offset) { i, name in
                                         Text(name)
-                                            .font(.system(size: 12, weight: ifacePort == i ? .semibold : .regular))
+                                            .font(.system(size: i == 0 ? 15 : 12, weight: ifacePort == i ? .semibold : .regular))
                                             .foregroundStyle(ifacePort == i ? .primary : .secondary)
                                             .frame(width: segW[i], height: 34)
                                             .offset(x: starts[i])
