@@ -819,6 +819,28 @@ struct BluetoothGlyph: View {
 // MARK: - 环形充电监测组件（参考 PETL Circular Charging Dashboard）
 // 电量/状态走 iOS 原生 UIDevice，速度与充满时间由持续采样估算并标注估算；
 // 充电器输出功率用现有蓝牙数据，不等同于手机实际吸收功率。拿不到的数据显示 –。
+
+struct BluetoothIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            var path = Path()
+            path.move(to: CGPoint(x: w * 0.35, y: h * 0.22))
+            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.38))
+            path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.55))
+            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.72))
+            path.addLine(to: CGPoint(x: w * 0.35, y: h * 0.88))
+            path.addLine(to: CGPoint(x: w * 0.35, y: h * 0.12))
+            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.38))
+            path.move(to: CGPoint(x: w * 0.35, y: h * 0.98))
+            path.addLine(to: CGPoint(x: w * 0.35, y: h * 0.12))
+            ctx.stroke(path, with: .color(Color(red: 0.10, green: 0.45, blue: 0.95)),
+                       style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 18, height: 18)
+    }
+}
+
 struct ChargingRingWidget: View {
     @ObservedObject var ble: BLEManager
     @Environment(\.colorScheme) private var scheme
@@ -890,13 +912,6 @@ struct ChargingRingWidget: View {
     var body: some View {
         // 悬浮式：无卡片背景/边框/圆角，圆环直接浮在页面背景上
         VStack(spacing: 10) {
-            if ble.connected {
-                Text("ᛒ")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
-                    .padding(.horizontal, 9).padding(.vertical, 5)
-                    .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
-            }
             ZStack {
                 Circle().stroke(Color.secondary.opacity(0.14), lineWidth: 12)
                 Circle()
@@ -1070,6 +1085,14 @@ HStack(spacing: 4) {
                         .padding(.top, 4)
                     }
                     .lightCard(verticalPadding: 10)
+                    .overlay(alignment: .topTrailing) {
+                        if ble.connected {
+                            BluetoothIcon()
+                                .padding(6)
+                                .background(Color(red: 0.10, green: 0.45, blue: 0.95).opacity(0.10), in: Circle())
+                                .offset(x: -6, y: -12)
+                        }
+                    }
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 8) {
 HStack(spacing: 4) {
@@ -1176,7 +1199,7 @@ HStack(spacing: 4) {
                                         .concentrated(glowConcentration)
                                         .opacity(0.55 * min(max(glowBright, 0), 1) * (0.5 + 0.5 * phase)),
                                      .clear],
-                            center: UnitPoint(x: 0.5, y: 0.24),
+                            center: UnitPoint(x: 0.5, y: 0.26),
                             startRadius: 40,
                             endRadius: 40 + min(max(glowRange, 0), 1) * (0.8 + 0.2 * phase) * 300)
                         .ignoresSafeArea()
