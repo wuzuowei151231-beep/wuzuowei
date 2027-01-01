@@ -670,7 +670,7 @@ struct ChargerHeadView: View {
                 ZStack {
                     // 柔和环境光晕：给产品空间层次，不抢数据
                     RadialGradient(colors: [Theme.cyan.opacity(ble.totalWatts > 0.05 ? 0.16 : 0.07), .clear],
-                                   center: .center, startRadius: 10, endRadius: 190)
+                                   center: .center, startRadius: 10, endRadius: 105)
                         .frame(height: 228)
                     Ellipse().fill(Color.black.opacity(0.10))
                         .frame(width: 170, height: 22).blur(radius: 10)
