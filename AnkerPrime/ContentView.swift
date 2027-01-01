@@ -1078,7 +1078,7 @@ HStack(spacing: 4) {
                                 let totalW = geo.size.width
                                 let segW: [CGFloat] = [72, 63, 63, 63]
                                 let starts: [CGFloat] = [0, totalW - 190, totalW - 127, totalW - 64]
-                                let selX = powerDragX ?? starts[ifacePort]
+                                let selX = powerDragX ?? (starts[ifacePort] + (ifacePort == 0 ? -14 : 0))
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(Color.secondary.opacity(0.08))
                                         .frame(width: totalW - starts[0], height: 34)
