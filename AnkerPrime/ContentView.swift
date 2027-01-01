@@ -978,7 +978,7 @@ struct ChargingRingWidget: View {
             .padding(.vertical, 4)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
+        .padding(.vertical, 16)
         .onAppear { sample() }
         .onReceive(timer) { _ in sample() }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in sample() }
