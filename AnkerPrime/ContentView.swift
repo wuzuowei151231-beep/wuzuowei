@@ -829,6 +829,10 @@ struct ChargingRingWidget: View {
     @State private var state: UIDevice.BatteryState = .unknown
     @State private var samples: [(Date, Double)] = []
     @State private var glowBreath = false
+    @AppStorage("lab_glow") private var glow = true
+    @AppStorage("glow_range_pct") private var glowRange = 0.25
+    @AppStorage("glow_bright") private var glowBright = 0.75
+    @AppStorage("glow_concentration") private var glowConcentration = 0.9
     private let timer = Timer.publish(every: 10, on: .main, in: .common).autoconnect()
 
     private var percent: Double? { level >= 0 ? level * 100 : nil }
