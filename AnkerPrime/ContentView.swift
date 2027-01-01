@@ -325,13 +325,17 @@ struct AppearanceToggle: View {
 struct OfficialCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
+    @AppStorage("card_bg_r") private var cardBgR = -1.0
+    @AppStorage("card_bg_g") private var cardBgG = 0.0
+    @AppStorage("card_bg_b") private var cardBgB = 0.0
+    var cardBase: Color { cardBgR < 0 ? (scheme == .dark ? Color(white: 0.16) : Color.white) : Color(red: cardBgR, green: cardBgG, blue: cardBgB) }
     @ViewBuilder func body(content: Content) -> some View {
         let base = content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
+                    .fill(cardBase.opacity(1 - cardOpacity))
             )
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -350,13 +354,17 @@ struct OfficialCardModifier: ViewModifier {
 struct LightCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
+    @AppStorage("card_bg_r") private var cardBgR = -1.0
+    @AppStorage("card_bg_g") private var cardBgG = 0.0
+    @AppStorage("card_bg_b") private var cardBgB = 0.0
+    var cardBase: Color { cardBgR < 0 ? (scheme == .dark ? Color(white: 0.14) : Color.white) : Color(red: cardBgR, green: cardBgG, blue: cardBgB) }
     var verticalPadding: CGFloat = 14
     func body(content: Content) -> some View {
         content.padding(.horizontal, 14).padding(.vertical, verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill((scheme == .dark ? Color(white: 0.14) : Color.white).opacity(1 - cardOpacity))
+                    .fill(cardBase.opacity(1 - cardOpacity))
             )
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(Color.primary.opacity(0.05), lineWidth: 0.7))
@@ -368,12 +376,16 @@ struct LightCardModifier: ViewModifier {
 struct FrostedCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
+    @AppStorage("card_bg_r") private var cardBgR = -1.0
+    @AppStorage("card_bg_g") private var cardBgG = 0.0
+    @AppStorage("card_bg_b") private var cardBgB = 0.0
+    var cardBase: Color { cardBgR < 0 ? (scheme == .dark ? Color(white: 0.16) : Color.white) : Color(red: cardBgR, green: cardBgG, blue: cardBgB) }
     func body(content: Content) -> some View {
         content.padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
+                    .fill(cardBase.opacity(1 - cardOpacity))
             )
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
@@ -1904,7 +1916,7 @@ struct SettingsView: View {
         if #available(iOS 26.0, *) {
             base.background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill((scheme == .dark ? Color(white: 0.16) : Color.white).opacity(1 - cardOpacity))
+                    .fill(cardBase.opacity(1 - cardOpacity))
             )
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
         } else {
@@ -2479,10 +2491,10 @@ struct LabView: View {
     @State private var accentColor = Theme.cyan
     @State private var widgetBgColor: Color = {
         let d = UserDefaults.standard
-        return d.object(forKey: "widget_bg_r") == nil ? .black
-            : Color(red: d.double(forKey: "widget_bg_r"),
-                    green: d.double(forKey: "widget_bg_g"),
-                    blue: d.double(forKey: "widget_bg_b"))
+        return d.object(forKey: "card_bg_r") == nil ? .white
+            : Color(red: d.double(forKey: "card_bg_r"),
+                    green: d.double(forKey: "card_bg_g"),
+                    blue: d.double(forKey: "card_bg_b"))
     }()
     @State private var bgColor: Color = {
         let d = UserDefaults.standard
@@ -2601,13 +2613,13 @@ struct LabView: View {
                 }
                 Divider()
                 HStack {
-                    Text("小组件背景颜色")
+                    Text("小卡片背景颜色")
                     Spacer()
                     Button("重置") {
-                        UserDefaults.standard.removeObject(forKey: "widget_bg_r")
-                        UserDefaults.standard.removeObject(forKey: "widget_bg_g")
-                        UserDefaults.standard.removeObject(forKey: "widget_bg_b")
-                        widgetBgColor = .black
+                        UserDefaults.standard.removeObject(forKey: "card_bg_r")
+                        UserDefaults.standard.removeObject(forKey: "card_bg_g")
+                        UserDefaults.standard.removeObject(forKey: "card_bg_b")
+                        widgetBgColor = .white
                     }.font(.caption).foregroundStyle(.secondary)
                     ColorPicker("", selection: $widgetBgColor, supportsOpacity: false)
                         .labelsHidden()
@@ -2615,9 +2627,9 @@ struct LabView: View {
                             let ui = UIColor(c)
                             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
                             ui.getRed(&r, green: &g, blue: &b, alpha: &a)
-                            UserDefaults.standard.set(Double(r), forKey: "widget_bg_r")
-                            UserDefaults.standard.set(Double(g), forKey: "widget_bg_g")
-                            UserDefaults.standard.set(Double(b), forKey: "widget_bg_b")
+                            UserDefaults.standard.set(Double(r), forKey: "card_bg_r")
+                            UserDefaults.standard.set(Double(g), forKey: "card_bg_g")
+                            UserDefaults.standard.set(Double(b), forKey: "card_bg_b")
                         }
                 }
                 }
