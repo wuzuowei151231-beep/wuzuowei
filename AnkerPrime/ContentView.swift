@@ -1092,7 +1092,7 @@ HStack(spacing: 4) {
                                             .font(.system(size: i == 0 ? 15 : 12, weight: ifacePort == i ? .semibold : .regular))
                                             .foregroundStyle(ifacePort == i ? .primary : .secondary)
                                             .frame(width: segW[i], height: 34)
-                                            .offset(x: starts[i])
+                                            .offset(x: starts[i] + (i == 0 ? -14 : 0))
                                             .contentShape(Rectangle())
                                             .onTapGesture { withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { ifacePort = i } }
                                     }
