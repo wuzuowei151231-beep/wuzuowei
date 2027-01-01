@@ -5,12 +5,12 @@
   {
    "id": "com.wu.videolockscreenfix",
    "name": "锁屏视频修复版",
-   "version": "2.3",
+   "version": "2.4",
    "author": "wu",
    "description": "锁屏视频，修高度偏移",
    "section": "锁屏",
-   "file": "packages/com.wu.videolockscreenfix-2.3.json",
-   "sha256": "87855269c7cba832e60d4588fd3c8cb6c6769e447229874a4b4971c49f58118a"
+   "file": "packages/com.wu.videolockscreenfix-2.4.json",
+   "sha256": "5162bce0dab6d87738ebaccc7a88f836f71f0df6b4230fb1d462eb0900f72519"
   }
  ]
 }
