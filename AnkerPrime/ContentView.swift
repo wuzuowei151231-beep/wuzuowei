@@ -1078,7 +1078,7 @@ HStack(spacing: 4) {
                                 let totalW = geo.size.width
                                 let segW: [CGFloat] = [72, 63, 63, 63]
                                 let starts: [CGFloat] = [0, totalW - 190, totalW - 127, totalW - 64]
-                                let selX = powerDragX ?? (starts[ifacePort] + (ifacePort == 0 ? -14 : 0))
+                                let selX = powerDragX ?? starts[ifacePort]
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(Color.secondary.opacity(0.08))
                                         .frame(width: totalW - starts[0], height: 34)
@@ -1092,7 +1092,7 @@ HStack(spacing: 4) {
                                             .font(.system(size: i == 0 ? 15 : 12, weight: ifacePort == i ? .semibold : .regular))
                                             .foregroundStyle(ifacePort == i ? .primary : .secondary)
                                             .frame(width: segW[i], height: 34)
-                                            .offset(x: starts[i] + (i == 0 ? -14 : 0))
+                                            .offset(x: starts[i])
                                             .contentShape(Rectangle())
                                             .onTapGesture { withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { ifacePort = i } }
                                     }
@@ -1151,7 +1151,7 @@ HStack(spacing: 4) {
                             .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
-                            Text("曲线图").font(.headline)
+                            Text("曲线图").font(.headline).padding(.leading, 14)
                             Spacer()
                             SlideSegmented(options: ["功率", "电流", "电压"], selection: $homeMetric, style: .track)
                                 .frame(width: 190)
