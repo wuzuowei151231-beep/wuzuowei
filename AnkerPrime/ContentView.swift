@@ -493,7 +493,9 @@ struct SlideSegmented: View {
                         Capsule().fill(Color(red: 0.88, green: 0.90, blue: 0.94).opacity(0.85))
                             .glassEffect(.clear.interactive(), in: Capsule())
                     } else if scheme == .dark {
-                        Capsule().fill(Color.white.opacity(0.20))
+                        Capsule().fill(Color.white.opacity(0.08))
+                            .glassEffect(.clear.interactive(), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.5))
                     } else {
                         Capsule().fill(Color.white.opacity(0.92))
                     }
@@ -1107,7 +1109,9 @@ HStack(spacing: 4) {
                                     Capsule().fill(Color.secondary.opacity(0.08))
                                         .frame(width: totalW - starts[0], height: 34)
                                         .offset(x: starts[0])
-                                    Capsule().fill(scheme == .dark ? Color.white.opacity(0.20) : Color.white.opacity(0.92))
+                                    Capsule().fill(scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.92))
+                                        .glassEffect(.clear.interactive(), in: Capsule())
+                                        .overlay(Capsule().strokeBorder(Color.white.opacity(scheme == .dark ? 0.55 : 0), lineWidth: 0.5))
                                         .frame(width: segW[ifacePort] - 6, height: 28)
                                         .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
                                         .offset(x: selX + 3)
