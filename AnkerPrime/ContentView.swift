@@ -978,6 +978,23 @@ struct ChargingRingWidget: View {
                 }
             }
             .frame(width: 196, height: 196)
+            .background {
+                if glow && glowRange > 0 {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || ble.totalWatts <= 0.05)) { context in
+                        let phase = reduceMotion || ble.totalWatts <= 0.05 ? 1.0 : glowBreathPhase(context.date)
+                        RadialGradient(
+                            colors: [(ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan)
+                                        .concentrated(glowConcentration)
+                                        .opacity(0.55 * min(max(glowBright, 0), 1) * (0.5 + 0.5 * phase)),
+                                     .clear],
+                            center: .center,
+                            startRadius: 40,
+                            endRadius: 40 + min(max(glowRange, 0), 1) * (0.8 + 0.2 * phase) * 300)
+                        .frame(width: 700, height: 700)
+                        .allowsHitTesting(false)
+                    }
+                }
+            }
             .padding(.vertical, 4)
               if ble.connected {
                 HStack(spacing: 4) {
@@ -1172,26 +1189,6 @@ HStack(spacing: 4) {
             .collapsingInlineTitle("160W Prime Charger")
             .navigationDestination(item: $curveNavPort) { i in
                 PortCurveView(ble: ble, portId: i + 1)
-            }
-            // 发光范围蔓延层：从充电器轮廓向四周扩散，0% 不发光，
-            // 1% 只在充电器边缘一点，100% 只扩到充电器周围这一圈
-            // （约截图里那么大），不再往下延续覆盖整个屏幕。
-            .background {
-                if glow && glowRange > 0 {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || ble.totalWatts <= 0.05)) { context in
-                        let phase = reduceMotion || ble.totalWatts <= 0.05 ? 1.0 : glowBreathPhase(context.date)
-                        RadialGradient(
-                            colors: [(ble.totalWatts < 1 && ble.ports.contains(where: \.plugged) ? Color.green : Theme.cyan)
-                                        .concentrated(glowConcentration)
-                                        .opacity(0.55 * min(max(glowBright, 0), 1) * (0.5 + 0.5 * phase)),
-                                     .clear],
-                            center: UnitPoint(x: 0.47, y: 0.245),
-                            startRadius: 40,
-                            endRadius: 40 + min(max(glowRange, 0), 1) * (0.8 + 0.2 * phase) * 300)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                    }
-                }
             }
             .pageBackground()
             .onAppear {
