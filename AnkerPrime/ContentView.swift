@@ -890,6 +890,14 @@ struct ChargingRingWidget: View {
     var body: some View {
         // 悬浮式：无卡片背景/边框/圆角，圆环直接浮在页面背景上
         VStack(spacing: 10) {
+            HStack(spacing: 4) {
+                Circle().fill(ble.connected ? Color(red: 0.30, green: 0.62, blue: 0.40) : Color.secondary.opacity(0.5))
+                    .frame(width: 6, height: 6)
+                Text(ble.connected ? "蓝牙已连接" : "蓝牙未连接").font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(ble.connected ? Color(red: 0.26, green: 0.52, blue: 0.34) : Color.secondary)
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background((ble.connected ? Color(red: 0.30, green: 0.62, blue: 0.40) : Color.secondary).opacity(0.08), in: Capsule())
             ZStack {
                 Circle().stroke(Color.secondary.opacity(0.14), lineWidth: 12)
                 Circle()
