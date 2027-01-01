@@ -820,26 +820,6 @@ struct BluetoothGlyph: View {
 // 电量/状态走 iOS 原生 UIDevice，速度与充满时间由持续采样估算并标注估算；
 // 充电器输出功率用现有蓝牙数据，不等同于手机实际吸收功率。拿不到的数据显示 –。
 
-struct BluetoothBadgeIcon: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            var path = Path()
-            path.move(to: CGPoint(x: w * 0.35, y: h * 0.22))
-            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.38))
-            path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.55))
-            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.72))
-            path.addLine(to: CGPoint(x: w * 0.35, y: h * 0.88))
-            path.addLine(to: CGPoint(x: w * 0.35, y: h * 0.12))
-            path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.38))
-            path.move(to: CGPoint(x: w * 0.35, y: h * 0.98))
-            path.addLine(to: CGPoint(x: w * 0.35, y: h * 0.12))
-            ctx.stroke(path, with: .color(Color(red: 0.10, green: 0.45, blue: 0.95)),
-                       style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-        }
-        .frame(width: 18, height: 18)
-    }
-}
 
 struct ChargingRingWidget: View {
     @ObservedObject var ble: BLEManager
@@ -1087,7 +1067,7 @@ HStack(spacing: 4) {
                     .lightCard(verticalPadding: 10)
                     .overlay(alignment: .topTrailing) {
                         if ble.connected {
-                            BluetoothBadgeIcon()
+                            BluetoothIcon(size: 16).foregroundStyle(Color(red: 0.10, green: 0.45, blue: 0.95))
                                 .padding(6)
                                 .background(Color(red: 0.10, green: 0.45, blue: 0.95).opacity(0.10), in: Circle())
                                 .offset(x: -6, y: -12)
@@ -2457,7 +2437,7 @@ struct ScreensaverStyleView: View {
 
 
 // 蓝牙图标（SF Symbols 没有，手绘符文形）
-struct BluetoothBadgeIcon: View {
+struct BluetoothIcon: View {
     var size: CGFloat = 14
     var body: some View {
         Canvas { ctx, sz in
