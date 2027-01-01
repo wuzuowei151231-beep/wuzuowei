@@ -496,6 +496,7 @@ struct SlideSegmented: View {
                     }
                 }
                 .frame(width: w - 6, height: (big ? 38 : 34) - 6)
+                .opacity(selection < 0 ? 0 : 1)
                 .shadow(color: .black.opacity(style == .lightGlass ? 0.04 : 0.08), radius: 3, y: 1)
                 .offset(x: baseX + 3)
                 HStack(spacing: 0) {
@@ -1072,7 +1073,7 @@ HStack(spacing: 4) {
                             .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
-                            Button { ifacePort = 0 } label: {
+                            Button { ifacePort = 0; powerPort = -1 } label: {
                                 Text("总功率").font(.headline)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
                                     .background(ifacePort == 0 ? Color.white : Color.clear, in: Capsule())
