@@ -3,16 +3,6 @@
  "description": "wu的jinsb插件源",
  "packages": [
   {
-   "id": "com.wu.hidedockbg",
-   "name": "HideDockBg",
-   "version": "1.1",
-   "author": "wu",
-   "description": "只去掉 Dock 玻璃效果，保留图标",
-   "section": "Dock",
-   "file": "packages/com.wu.hidedockbg-1.1.json",
-   "sha256": "b0ae606f0a06fe5b4cdc3e55b52a44d659e637ba37d774b73cd7c6d99775f794"
-  },
-  {
    "id": "com.wu.videolockscreenfix",
    "name": "锁屏视频修复版",
    "version": "2.3",
