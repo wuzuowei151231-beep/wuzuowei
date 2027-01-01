@@ -1043,6 +1043,7 @@ struct DeviceView: View {
     @State private var portControlTab = 0
     @State private var homeMetric = 0   // 0功率 1电流 2电压（首页总曲线）
     @State private var ifacePort = 0
+    @State private var powerDragX: CGFloat? = nil
     @State private var powerPort = -1   // 功率卡选中的口 0/1/2
     @State private var ifaceMetric = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
@@ -1073,20 +1074,39 @@ HStack(spacing: 4) {
                             .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
-                            Button { ifacePort = 0 } label: {
-                                Text("总功率").font(.system(size: 12, weight: ifacePort == 0 ? .semibold : .regular))
-                                    .foregroundStyle(ifacePort == 0 ? .primary : .secondary)
-                                    .padding(.horizontal, 14).padding(.vertical, 8)
-                                    .background(ifacePort == 0 ? Color.white.opacity(0.92) : Color.clear, in: Capsule())
-                                    .shadow(color: ifacePort == 0 ? .black.opacity(0.08) : .clear, radius: 3, y: 1)
-                            }.buttonStyle(.plain)
-                            Spacer()
-                            SlideSegmented(options: ["C1", "C2", "C3"], selection: Binding(get: { ifacePort - 1 }, set: { ifacePort = $0 + 1 }), style: .track)
-                                .frame(width: 190)
-                        }
-                        .background(alignment: .trailing) {
-                            Capsule().fill(Color.secondary.opacity(0.08))
-                                .frame(width: 290, height: 34)
+                            GeometryReader { geo in
+                                let totalW = geo.size.width
+                                let segW: [CGFloat] = [72, 63, 63, 63]
+                                let starts: [CGFloat] = [0, totalW - 190, totalW - 127, totalW - 64]
+                                let selX = powerDragX ?? starts[ifacePort]
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color.secondary.opacity(0.08))
+                                        .frame(width: totalW - starts[0], height: 34)
+                                        .offset(x: starts[0])
+                                    Capsule().fill(Color.white.opacity(0.92))
+                                        .frame(width: segW[ifacePort] - 6, height: 28)
+                                        .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+                                        .offset(x: selX + 3)
+                                    ForEach(Array(["总功率", "C1", "C2", "C3"].enumerated()), id: \.offset) { i, name in
+                                        Text(name)
+                                            .font(.system(size: 12, weight: ifacePort == i ? .semibold : .regular))
+                                            .foregroundStyle(ifacePort == i ? .primary : .secondary)
+                                            .frame(width: segW[i], height: 34)
+                                            .offset(x: starts[i])
+                                            .contentShape(Rectangle())
+                                            .onTapGesture { withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { ifacePort = i } }
+                                    }
+                                }
+                                .gesture(DragGesture(minimumDistance: 4).onChanged { v in
+                                    let x = min(max(v.location.x - segW[ifacePort] / 2, starts[0]), starts[3])
+                                    powerDragX = x
+                                }.onEnded { v in
+                                    let centers = (0..<4).map { starts[$0] + segW[$0] / 2 }
+                                    let nearest = centers.enumerated().min(by: { abs($0.element - v.location.x) < abs($1.element - v.location.x) })?.offset ?? 0
+                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { ifacePort = nearest; powerDragX = nil }
+                                })
+                            }
+                            .frame(height: 34)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
