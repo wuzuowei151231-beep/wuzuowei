@@ -1133,11 +1133,12 @@ HStack(spacing: 4) {
                                             .foregroundStyle(ifacePort == i ? .primary : .secondary)
                                             .frame(width: segW[i], height: 34)
                                             .offset(x: starts[i])
-                                            .contentShape(Rectangle())
-                                            .onTapGesture { withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { ifacePort = i } }
+                                            .allowsHitTesting(false)
                                     }
                                 }
-                                .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { v in
+                                .contentShape(Rectangle())
+                                .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                                    guard abs(v.translation.width) > 12 else { return }
                                     let x = min(max(v.location.x - segW[ifacePort] / 2, starts[0]), starts[3])
                                     powerDragX = x
                                 }.onEnded { v in
