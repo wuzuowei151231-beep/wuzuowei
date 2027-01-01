@@ -989,7 +989,7 @@ struct ChargingRingWidget: View {
                 .padding(.horizontal, 9).padding(.vertical, 5)
                 .background(Color.white.opacity(0.85), in: Capsule())
                 .shadow(color: .black.opacity(0.06), radius: 4, y: 1)
-                .offset(x: 70, y: 0)
+                .offset(x: 86, y: 0)
               }
             }
         }
@@ -1185,7 +1185,7 @@ HStack(spacing: 4) {
                                         .concentrated(glowConcentration)
                                         .opacity(0.55 * min(max(glowBright, 0), 1) * (0.5 + 0.5 * phase)),
                                      .clear],
-                            center: UnitPoint(x: 0.5, y: 0.26),
+                            center: UnitPoint(x: 0.47, y: 0.245),
                             startRadius: 40,
                             endRadius: 40 + min(max(glowRange, 0), 1) * (0.8 + 0.2 * phase) * 300)
                         .ignoresSafeArea()
