@@ -11,6 +11,16 @@
    "section": "Dock",
    "file": "packages/com.wu.hidedockbg-1.1.json",
    "sha256": "b0ae606f0a06fe5b4cdc3e55b52a44d659e637ba37d774b73cd7c6d99775f794"
+  },
+  {
+   "id": "com.wu.videolockscreenfix",
+   "name": "锁屏视频修复版",
+   "version": "1.0",
+   "author": "wu",
+   "description": "锁屏视频，修高度偏移",
+   "section": "锁屏",
+   "file": "packages/com.wu.videolockscreenfix-1.0.json",
+   "sha256": "6b10df4c0448f9b9980e79a1945c9ea8f7d1b46c7591cb88d9ca5c9649757a33"
   }
  ]
 }
