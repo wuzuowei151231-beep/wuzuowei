@@ -1115,9 +1115,15 @@ HStack(spacing: 4) {
                                     Capsule().fill(Color.secondary.opacity(0.08))
                                         .frame(width: totalW - starts[0], height: 34)
                                         .offset(x: starts[0])
-                                    Capsule().fill(scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.92))
-                                        .glassEffect(.clear.interactive(), in: Capsule())
-                                        .overlay(Capsule().strokeBorder(Color.white.opacity(scheme == .dark ? 0.55 : 0), lineWidth: 0.5))
+                                    Group {
+                                        if scheme == .dark {
+                                            Capsule().fill(Color.white.opacity(0.08))
+                                                .glassEffect(.clear.interactive(), in: Capsule())
+                                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.5))
+                                        } else {
+                                            Capsule().fill(Color.white.opacity(0.92))
+                                        }
+                                    }
                                         .frame(width: segW[ifacePort] - 6, height: 28)
                                         .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
                                         .offset(x: selX + 3)
@@ -2200,7 +2206,7 @@ struct ProtocolContentView: View {
                 }.buttonStyle(.plain)
                 if isExpanded {
                 // 和功率页端口控制一样的滑动分段选择（造型/滑动都一致）
-                SlideSegmented(options: ["C1", "C2", "C3"], selection: $port, big: true)
+                SlideSegmented(options: ["C1", "C2", "C3"], selection: $port, big: true, style: .track)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("已开启协议").font(.headline)
