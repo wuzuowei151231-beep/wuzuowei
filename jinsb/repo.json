@@ -12,6 +12,16 @@
    "app": "com.baidu.map",
    "file": "packages/com.wu.baidumaplite-1.1.json",
    "sha256": "9b148b4b07ca9288c546becba4995f4a4add6ce262eba060720e4689b7015c44"
+  },
+  {
+   "id": "com.wu.hidedockbg",
+   "name": "HideDockBg",
+   "version": "1.0",
+   "author": "wu",
+   "description": "去掉 Dock 玻璃底，保留图标",
+   "section": "Dock",
+   "file": "packages/com.wu.hidedockbg-1.0.json",
+   "sha256": "33f6126afaab20c2abf1db3db5a9492dced9baa08eede3f211177e29bc109522"
   }
  ]
 }

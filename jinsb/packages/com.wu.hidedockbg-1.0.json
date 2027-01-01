@@ -1,0 +1,16 @@
+{
+ "id": "com.wu.hidedockbg",
+ "name": "HideDockBg",
+ "version": "1.0",
+ "author": "wu",
+ "description": "去掉 Dock 玻璃底，保留图标",
+ "section": "Dock",
+ "prefs": [
+  {
+   "key": "note_1",
+   "title": "HideDockBg v1.0",
+   "kind": "note"
+  }
+ ],
+ "script": "\nlog(\"HideDockBg v1.0 start\");\nfunction apply(on){\n  var docks=views(\"SBDockView\");\n  log(\"docks\",docks.length);\n  for(var i=0;i<docks.length;i++){\n    var dock=docks[i];\n    try{ if(dock.sbh_hasGlass && dock.sbh_hasGlass()===on){ on?dock.sbh_removeGlass():dock.sbh_applyDockGlass(); log(\"glass toggled\"); } }catch(e){ log(\"glass err\",String(e)); }\n    var bg=null;\n    try{ bg=dock.backgroundView(); }catch(e){}\n    if(bg){ try{ whenGone(bg,\"setHidden:\",0); bg.setHidden_(on?1:0); log(\"backgroundView\",String(bg.class())); }catch(e){} }\n    try{\n      var subs=dock.subviews();\n      for(var j=0;j<subs.length;j++){\n        var part=subs[j], c=String(part.class());\n        log(\"sub\",c,JSON.stringify(part.frame()));\n        if(/Material|Background|Glass|Platter|Shadow/i.test(c)){\n          try{ whenGone(part,\"setHidden:\",0); part.setHidden_(on?1:0); }catch(e){}\n        }\n      }\n    }catch(e){ log(\"subs err\",String(e)); }\n  }\n}\nvar on=true;\napply(on);\nonSwitch(function(state){ on=state; apply(on); });\nevery(5,function(){ apply(on); });\n"
+}
