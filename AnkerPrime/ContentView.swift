@@ -892,7 +892,8 @@ struct ChargingRingWidget: View {
     var body: some View {
         // 悬浮式：无卡片背景/边框/圆角，圆环直接浮在页面背景上
         VStack(spacing: 10) {
-            ZStack {
+            ZStack(alignment: .topTrailing) {
+              ZStack {
                 Circle().stroke(Color.secondary.opacity(0.14), lineWidth: 12)
                 Circle()
                     .trim(from: 0, to: max(0.001, min(1, level >= 0 ? level : 0)))
@@ -978,6 +979,19 @@ struct ChargingRingWidget: View {
             }
             .frame(width: 196, height: 196)
             .padding(.vertical, 4)
+              if ble.connected {
+                HStack(spacing: 4) {
+                    Circle().fill(Color(red: 0.20, green: 0.75, blue: 0.35)).frame(width: 6, height: 6)
+                    BluetoothIcon(size: 12)
+                    Text("蓝牙").font(.caption.weight(.medium))
+                }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 9).padding(.vertical, 5)
+                .background(Color.white.opacity(0.85), in: Capsule())
+                .shadow(color: .black.opacity(0.06), radius: 4, y: 1)
+                .offset(x: 70, y: 0)
+              }
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
@@ -1065,14 +1079,6 @@ HStack(spacing: 4) {
                         .padding(.top, 4)
                     }
                     .lightCard(verticalPadding: 10)
-                    .overlay(alignment: .topTrailing) {
-                        if ble.connected {
-                            BluetoothIcon(size: 16).foregroundStyle(Color(red: 0.10, green: 0.45, blue: 0.95))
-                                .padding(6)
-                                .background(Color(red: 0.10, green: 0.45, blue: 0.95).opacity(0.10), in: Circle())
-                                .offset(x: -6, y: -12)
-                        }
-                    }
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 8) {
 HStack(spacing: 4) {
