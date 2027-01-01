@@ -820,7 +820,7 @@ struct BluetoothGlyph: View {
 // 电量/状态走 iOS 原生 UIDevice，速度与充满时间由持续采样估算并标注估算；
 // 充电器输出功率用现有蓝牙数据，不等同于手机实际吸收功率。拿不到的数据显示 –。
 
-struct BluetoothIcon: View {
+struct BluetoothBadgeIcon: View {
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
@@ -1087,7 +1087,7 @@ HStack(spacing: 4) {
                     .lightCard(verticalPadding: 10)
                     .overlay(alignment: .topTrailing) {
                         if ble.connected {
-                            BluetoothIcon()
+                            BluetoothBadgeIcon()
                                 .padding(6)
                                 .background(Color(red: 0.10, green: 0.45, blue: 0.95).opacity(0.10), in: Circle())
                                 .offset(x: -6, y: -12)
@@ -2457,7 +2457,7 @@ struct ScreensaverStyleView: View {
 
 
 // 蓝牙图标（SF Symbols 没有，手绘符文形）
-struct BluetoothIcon: View {
+struct BluetoothBadgeIcon: View {
     var size: CGFloat = 14
     var body: some View {
         Canvas { ctx, sz in
