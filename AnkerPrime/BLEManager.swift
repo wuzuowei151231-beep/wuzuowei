@@ -798,7 +798,7 @@ final class BLEManager: NSObject, ObservableObject {
         ExpThermalMonitor.shared.start()
         let hottest = ExpThermalMonitor.shared.snapshot.batteryTemperature ?? -1
         let d = UserDefaults.standard
-        let state = ChargerActivityAttributes.ContentState(totalWatts: total, portWatts: ports.map(\.watts), temperature: hottest, showTemperature: d.object(forKey: "island_show_temp") == nil || d.bool(forKey: "island_show_temp"), showWatts: d.object(forKey: "island_show_watts") == nil || d.bool(forKey: "island_show_watts"), r: d.object(forKey: "theme_accent_r") == nil ? -1 : d.double(forKey: "theme_accent_r"), g: d.double(forKey: "theme_accent_g"), b: d.double(forKey: "theme_accent_b"))
+        let state = ChargerActivityAttributes.ContentState(totalWatts: total, portWatts: ports.map(\.watts), temperature: hottest, showTemperature: d.object(forKey: "island_show_temp") == nil || d.bool(forKey: "island_show_temp"), showWatts: d.object(forKey: "island_show_watts") == nil || d.bool(forKey: "island_show_watts"), r: d.object(forKey: "theme_accent_r") == nil ? -1 : d.double(forKey: "theme_accent_r"), g: d.double(forKey: "theme_accent_g"), b: d.double(forKey: "theme_accent_b"), wbr: d.object(forKey: "widget_bg_r") == nil ? -1 : d.double(forKey: "widget_bg_r"), wbg: d.double(forKey: "widget_bg_g"), wbb: d.double(forKey: "widget_bg_b"))
         if liveActivity == nil { liveActivity = Activity<ChargerActivityAttributes>.activities.first }
         // 旧活动已被系统结束/用户划掉时，update 是空转，永远上不了岛：
         // 发现不是 active 就扔掉，重新 request 一个。

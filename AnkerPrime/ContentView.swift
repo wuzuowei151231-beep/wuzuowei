@@ -2477,6 +2477,13 @@ struct LabView: View {
     @AppStorage("bg_use_wallpaper") private var useWallpaper = true
     @State private var backgroundMessage = ""
     @State private var accentColor = Theme.cyan
+    @State private var widgetBgColor: Color = {
+        let d = UserDefaults.standard
+        return d.object(forKey: "widget_bg_r") == nil ? .black
+            : Color(red: d.double(forKey: "widget_bg_r"),
+                    green: d.double(forKey: "widget_bg_g"),
+                    blue: d.double(forKey: "widget_bg_b"))
+    }()
     @State private var bgColor: Color = {
         let d = UserDefaults.standard
         return d.object(forKey: "bg_color_r") == nil ? Theme.bg
@@ -2590,6 +2597,27 @@ struct LabView: View {
                             UserDefaults.standard.set(Double(r), forKey: "bg_color_r")
                             UserDefaults.standard.set(Double(g), forKey: "bg_color_g")
                             UserDefaults.standard.set(Double(b), forKey: "bg_color_b")
+                        }
+                }
+                Divider()
+                HStack {
+                    Text("小组件背景颜色")
+                    Spacer()
+                    Button("重置") {
+                        UserDefaults.standard.removeObject(forKey: "widget_bg_r")
+                        UserDefaults.standard.removeObject(forKey: "widget_bg_g")
+                        UserDefaults.standard.removeObject(forKey: "widget_bg_b")
+                        widgetBgColor = .black
+                    }.font(.caption).foregroundStyle(.secondary)
+                    ColorPicker("", selection: $widgetBgColor, supportsOpacity: false)
+                        .labelsHidden()
+                        .onChange(of: widgetBgColor) { _, c in
+                            let ui = UIColor(c)
+                            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                            ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+                            UserDefaults.standard.set(Double(r), forKey: "widget_bg_r")
+                            UserDefaults.standard.set(Double(g), forKey: "widget_bg_g")
+                            UserDefaults.standard.set(Double(b), forKey: "widget_bg_b")
                         }
                 }
                 }

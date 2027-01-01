@@ -24,7 +24,7 @@ struct ChargerLiveActivity: Widget {
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
-            .activityBackgroundTint(.black.opacity(0.85))
+            .activityBackgroundTint(context.state.wbr < 0 ? .black.opacity(0.85) : Color(red: context.state.wbr, green: context.state.wbg, blue: context.state.wbb))
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -115,6 +115,12 @@ struct ChargerHomeWidget: Widget {
                 Image(systemName: "bolt.fill").foregroundStyle(.cyan)
                 Text(String(format: "%.1f W", entry.watts)).font(.title2.bold()).monospacedDigit()
                 Text("Anker Prime").font(.caption).foregroundStyle(.secondary)
+            }
+            .containerBackground(for: .widget) {
+                let d = UserDefaults.standard
+                if d.object(forKey: "widget_bg_r") != nil {
+                    Color(red: d.double(forKey: "widget_bg_r"), green: d.double(forKey: "widget_bg_g"), blue: d.double(forKey: "widget_bg_b"))
+                } else { Color(.systemBackground) }
             }
         }
         .configurationDisplayName("Anker Prime 功率")
