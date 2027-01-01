@@ -1690,6 +1690,10 @@ struct AboutView: View {
 struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("card_opacity") private var cardOpacity = 0.55
+    @AppStorage("card_bg_r") private var cardBgR = -1.0
+    @AppStorage("card_bg_g") private var cardBgG = 0.0
+    @AppStorage("card_bg_b") private var cardBgB = 0.0
+    var cardBase: Color { cardBgR < 0 ? (scheme == .dark ? Color(white: 0.16) : Color.white) : Color(red: cardBgR, green: cardBgG, blue: cardBgB) }
     @AppStorage("bg_use_wallpaper") private var useWallpaper = true
     @ObservedObject var ble: BLEManager
     @ObservedObject var account: AnkerAccount
