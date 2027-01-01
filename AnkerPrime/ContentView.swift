@@ -474,6 +474,7 @@ struct SlideSegmented: View {
     var big: Bool = false
     var style: Style = .glass
     @State private var dragX: CGFloat? = nil
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         if style != .glass {
             simpleBody
@@ -490,6 +491,9 @@ struct SlideSegmented: View {
                 Group {
                     if style == .lightGlass {
                         Capsule().fill(Color(red: 0.88, green: 0.90, blue: 0.94).opacity(0.85))
+                            .glassEffect(.clear.interactive(), in: Capsule())
+                    } else if scheme == .dark {
+                        Capsule().fill(Color.white.opacity(0.16))
                             .glassEffect(.clear.interactive(), in: Capsule())
                     } else {
                         Capsule().fill(Color.white.opacity(0.92))
@@ -578,6 +582,26 @@ struct SlideSegmented: View {
 }
 
 
+struct GlassSwitch: View {
+    @Binding var isOn: Bool
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            Capsule().fill(isOn ? Theme.cyan : (scheme == .dark ? Color.white.opacity(0.18) : Color.gray.opacity(0.25)))
+            Capsule().fill(Color.clear)
+                .glassEffect(.clear.interactive(), in: Capsule())
+                .frame(width: 42, height: 26)
+                .offset(x: isOn ? 5 : -5)
+        }
+        .frame(width: 54, height: 31)
+        .contentShape(Capsule())
+        .onTapGesture { withAnimation(.spring(response: 0.32, dampingFraction: 0.75)) { isOn.toggle() } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityValue(isOn ? "开" : "关")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 struct GlassToggleRow: View {
     let title: String
     @Binding var isOn: Bool
@@ -585,7 +609,7 @@ struct GlassToggleRow: View {
         HStack {
             Text(title)
             Spacer()
-            Toggle("", isOn: $isOn).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
+            GlassSwitch(isOn: $isOn)
         }
     }
 }
@@ -1053,6 +1077,7 @@ struct DeviceView: View {
     @AppStorage("glow_bright") private var glowBright = 0.75
     @AppStorage("glow_concentration") private var glowConcentration = 0.9
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationStack {
@@ -1083,7 +1108,8 @@ HStack(spacing: 4) {
                                     Capsule().fill(Color.secondary.opacity(0.08))
                                         .frame(width: totalW - starts[0], height: 34)
                                         .offset(x: starts[0])
-                                    Capsule().fill(Color.white.opacity(0.92))
+                                    Capsule().fill(scheme == .dark ? Color.white.opacity(0.16) : Color.white.opacity(0.92))
+                                        .glassEffect(.clear.interactive(), in: Capsule())
                                         .frame(width: segW[ifacePort] - 6, height: 28)
                                         .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
                                         .offset(x: selX + 3)
@@ -2242,7 +2268,7 @@ struct ChargingWidgetSettingsView: View {
                         Text("开启后替代首页充电头图片").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Toggle("", isOn: $showRingWidget).labelsHidden()
+                    GlassSwitch(isOn: $showRingWidget)
                 }.lightCard()
                 NavigationLink {
                     LabFeaturesView(ble: ble)
@@ -2557,7 +2583,7 @@ struct LabView: View {
                 HStack {
                     Text("灵动岛")
                     Spacer()
-                    Toggle("", isOn: $liveActivityEnabled).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
+                    GlassSwitch(isOn: $liveActivityEnabled)
                 }
                 Divider()
                 GlassToggleRow(title: "温度", isOn: $islandShowTemp)
@@ -2576,7 +2602,7 @@ struct LabView: View {
                 HStack {
                     Text("蓝牙自动连接")
                     Spacer()
-                    Toggle("", isOn: $bleAutoConnect).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
+                    GlassSwitch(isOn: $bleAutoConnect)
                 }
                 }
                 if section == "背景壁纸" {
@@ -2682,7 +2708,7 @@ struct LabView: View {
                 HStack {
                     Text("日志")
                     Spacer()
-                    Toggle("", isOn: $showLog).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
+                    GlassSwitch(isOn: $showLog)
                 }
                 if showLog {
                     HStack {

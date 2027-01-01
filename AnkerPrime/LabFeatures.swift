@@ -90,7 +90,7 @@ struct LabFeaturesView: View {
                 Text(sub).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Toggle("", isOn: isOn).labelsHidden().tint(Theme.cyan).glassEffect(.clear.interactive(), in: Capsule())
+            GlassSwitch(isOn: isOn)
         }
     }
 }
