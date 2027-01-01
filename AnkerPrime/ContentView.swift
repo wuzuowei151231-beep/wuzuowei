@@ -517,7 +517,7 @@ struct SlideSegmented: View {
                     }
                 }
             }
-            .gesture(DragGesture(minimumDistance: 4)
+            .simultaneousGesture(DragGesture(minimumDistance: 8)
                 .onChanged { v in dragX = min(max(v.location.x - w / 2, 0), geo.size.width - w) }
                 .onEnded { v in
                     let idx = min(max(Int(v.location.x / w), 0), options.count - 1)
@@ -570,7 +570,7 @@ struct SlideSegmented: View {
                     }
                 }
             }
-            .gesture(DragGesture(minimumDistance: 4)
+            .simultaneousGesture(DragGesture(minimumDistance: 8)
                 .onChanged { v in dragX = min(max(v.location.x - w / 2, 0), geo.size.width - w) }
                 .onEnded { v in
                     let idx = min(max(Int(v.location.x / w), 0), options.count - 1)
@@ -1125,7 +1125,7 @@ HStack(spacing: 4) {
                                             .onTapGesture { withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { ifacePort = i } }
                                     }
                                 }
-                                .gesture(DragGesture(minimumDistance: 4).onChanged { v in
+                                .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { v in
                                     let x = min(max(v.location.x - segW[ifacePort] / 2, starts[0]), starts[3])
                                     powerDragX = x
                                 }.onEnded { v in
