@@ -1887,8 +1887,6 @@ struct SettingsView: View {
                             ScreensaverSettingsView(ble: ble, account: account)
                         }
                         Divider().padding(.leading, 44)
-                        settingsRow("动画", icon: "sparkles", color: .pink, value: "") { LabFeaturesView(ble: ble) }
-                        Divider().padding(.leading, 44)
                         settingsRow("屏幕亮度", icon: "sun.max", color: .orange, value: "\(Int(ble.brightness))%") { BrightnessView(ble: ble) }
                         Divider().padding(.leading, 44)
                         settingsRow("自动锁屏", icon: "lock", color: .gray, value: screenOffText) { ScreenOffView(ble: ble) }
@@ -1897,7 +1895,7 @@ struct SettingsView: View {
                     }
                     settingsGroup {
                         settingsRow("充电组件", icon: "circle.dotted.circle", color: .green, value: showRingWidget ? "已开启" : "已关闭") {
-                            ChargingWidgetSettingsView()
+                            ChargingWidgetSettingsView(ble: ble)
                         }
                     }
                     settingsGroup {
@@ -2228,6 +2226,7 @@ struct ProtocolContentView: View {
 
 // MARK: - 屏保设置 / 屏保样式（照官方）
 struct ChargingWidgetSettingsView: View {
+    @ObservedObject var ble: BLEManager
     @AppStorage("home_show_ring_widget") private var showRingWidget = false
 
     var body: some View {
@@ -2245,6 +2244,18 @@ struct ChargingWidgetSettingsView: View {
                     Spacer()
                     Toggle("", isOn: $showRingWidget).labelsHidden()
                 }.lightCard()
+                NavigationLink {
+                    LabFeaturesView(ble: ble)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles").font(.body)
+                            .foregroundStyle(.white).frame(width: 30, height: 30)
+                            .background(Color.pink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        Text("动画").font(.body).foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    }.lightCard()
+                }.buttonStyle(.plain)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
