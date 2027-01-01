@@ -1052,7 +1052,7 @@ struct ChargingRingWidget: View {
                 }
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 9).padding(.vertical, 5)
-                .background(Color.white.opacity(0.85), in: Capsule())
+                .background(scheme == .dark ? Color.white.opacity(0.16) : Color.white.opacity(0.85), in: Capsule())
                 .shadow(color: .black.opacity(0.06), radius: 4, y: 1)
                 .offset(x: 86, y: 0)
               }
