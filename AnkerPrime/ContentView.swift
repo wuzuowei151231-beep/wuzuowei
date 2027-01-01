@@ -1872,9 +1872,7 @@ struct SettingsView: View {
             .pageBackground()
             .onChange(of: ble.connected) { _, connected in
                 if connected {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                        withAnimation(.snappy(duration: 0.32)) { showConnectMenu = false }
-                    }
+                    withAnimation(.snappy(duration: 0.32)) { showConnectMenu = false }
                 }
             }
             .overlay {
