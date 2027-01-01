@@ -592,11 +592,17 @@ struct GlassSwitch: View {
             Capsule().fill(Color.clear)
                 .glassEffect(.clear.interactive(), in: Capsule())
                 .frame(width: 42, height: 26)
-                .offset(x: isOn ? 5 : -5)
+                .offset(x: isOn ? 10 : -10)
         }
-        .frame(width: 54, height: 31)
+        .frame(width: 64, height: 31)
         .contentShape(Capsule())
         .onTapGesture { withAnimation(.spring(response: 0.32, dampingFraction: 0.75)) { isOn.toggle() } }
+        .simultaneousGesture(DragGesture(minimumDistance: 6).onEnded { v in
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.75)) {
+                if v.translation.width > 8 { isOn = true }
+                else if v.translation.width < -8 { isOn = false }
+            }
+        })
         .accessibilityElement(children: .ignore)
         .accessibilityValue(isOn ? "开" : "关")
         .accessibilityAddTraits(.isButton)
