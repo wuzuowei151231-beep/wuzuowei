@@ -1072,7 +1072,12 @@ HStack(spacing: 4) {
                             .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
-                            Text("总功率").font(.headline)
+                            Button { ifacePort = 0 } label: {
+                                Text("总功率").font(.headline)
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(ifacePort == 0 ? Color.white : Color.clear, in: Capsule())
+                                    .shadow(color: ifacePort == 0 ? .black.opacity(0.10) : .clear, radius: 4, y: 1)
+                            }.buttonStyle(.plain)
                             Spacer()
                             SlideSegmented(options: ["C1", "C2", "C3"], selection: $powerPort, style: .track)
                                 .frame(width: 190)
