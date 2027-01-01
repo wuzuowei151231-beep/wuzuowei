@@ -1117,7 +1117,7 @@ HStack(spacing: 4) {
                                     .foregroundStyle(w > 0.05 ? .primary : .secondary)
                                 Text("W").font(.caption.weight(.medium)).foregroundStyle(w > 0.05 ? .primary : .secondary)
                             }
-                            .padding(.leading, 76)
+                            .padding(.leading, 68)
                             Spacer()
                             HStack(alignment: .center, spacing: 0) {
                                 ForEach(ble.ports) { p in
