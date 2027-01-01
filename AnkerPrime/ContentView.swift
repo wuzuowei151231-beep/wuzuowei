@@ -2613,7 +2613,7 @@ struct LabView: View {
                 }
                 Divider()
                 HStack {
-                    Text("小卡片背景颜色")
+                    Text("卡片颜色")
                     Spacer()
                     Button("重置") {
                         UserDefaults.standard.removeObject(forKey: "card_bg_r")
