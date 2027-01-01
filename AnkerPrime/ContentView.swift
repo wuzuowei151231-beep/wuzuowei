@@ -1416,7 +1416,7 @@ struct ModeContentView: View {
                 VStack(spacing: 0) {
                 modeCard(icon: "cpu", iconColor: .purple, title: "AI模式",
                          desc: "",
-                         checked: ble.selectedMode == 0) {
+                         checked: ble.selectedMode == 0 || ble.modeAA == 0) {
                     ble.selectMode(0)
                 }
                 Divider().padding(.leading, 42)
@@ -1436,7 +1436,7 @@ struct ModeContentView: View {
                                         .frame(width: 32, height: 32)
                                         .contentShape(Rectangle())
                                 }.buttonStyle(.plain)
-                                CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2)
+                                CheckCircle(checked: ble.selectedMode == 1 || ble.selectedMode == 2 || ble.modeAA == 1)
                             }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(!ble.connected || ble.modePending)
@@ -1476,7 +1476,7 @@ struct ModeContentView: View {
                                         .frame(width: 32, height: 32)
                                         .contentShape(Rectangle())
                                 }.buttonStyle(.plain)
-                                CheckCircle(checked: ble.selectedMode == 3)
+                                CheckCircle(checked: ble.selectedMode == 3 || ble.modeAA == 2 || ble.modeAA == 4)
                             }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }.contentShape(Rectangle())
