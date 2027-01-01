@@ -1137,7 +1137,7 @@ HStack(spacing: 4) {
                                             .onTapGesture { withAnimation(.spring(response: 0.42, dampingFraction: 0.75)) { ifacePort = i } }
                                     }
                                 }
-                                .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                                .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { v in
                                     let x = min(max(v.location.x - segW[ifacePort] / 2, starts[0]), starts[3])
                                     powerDragX = x
                                 }.onEnded { v in
