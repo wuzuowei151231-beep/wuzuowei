@@ -1073,8 +1073,16 @@ HStack(spacing: 4) {
                             .foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.34))
                             .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(Color(red: 0.30, green: 0.62, blue: 0.40).opacity(0.08), in: Capsule())
-                            SlideSegmented(options: ["总功率", "C1", "C2", "C3"], selection: $ifacePort, style: .track)
-                                .frame(maxWidth: .infinity)
+                            Button { ifacePort = 0 } label: {
+                                Text("总功率").font(.system(size: 12, weight: ifacePort == 0 ? .semibold : .regular))
+                                    .foregroundStyle(ifacePort == 0 ? .primary : .secondary)
+                                    .padding(.horizontal, 14).padding(.vertical, 8)
+                                    .background(ifacePort == 0 ? Color.white.opacity(0.92) : Color.secondary.opacity(0.08), in: Capsule())
+                                    .shadow(color: ifacePort == 0 ? .black.opacity(0.08) : .clear, radius: 3, y: 1)
+                            }.buttonStyle(.plain)
+                            Spacer()
+                            SlideSegmented(options: ["C1", "C2", "C3"], selection: Binding(get: { ifacePort - 1 }, set: { ifacePort = $0 + 1 }), style: .track)
+                                .frame(width: 190)
                         }
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
