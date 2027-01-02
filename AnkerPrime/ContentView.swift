@@ -474,6 +474,7 @@ struct SlideSegmented: View {
     var style: Style = .glass
     @State private var dragX: CGFloat? = nil
     @Environment(\.colorScheme) private var scheme
+    @AppStorage("card_opacity") private var cardOpacity = 0.55
     var body: some View {
         if style != .glass {
             simpleBody
@@ -496,7 +497,9 @@ struct SlideSegmented: View {
                             .glassEffect(.clear.interactive(), in: Capsule())
                             .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.5))
                     } else {
-                        Capsule().fill(Color.white.opacity(0.92))
+                        Capsule().fill(Color.white.opacity(0.92 - 0.55 * cardOpacity))
+                            .glassEffect(.clear.interactive(), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
                     }
                 }
                 .frame(width: w - 6, height: (big ? 38 : 34) - 6)
@@ -1077,6 +1080,7 @@ struct DeviceView: View {
     @State private var powerPort = -1   // 功率卡选中的口 0/1/2
     @State private var ifaceMetric = 0
     @State private var curveNavPort: Int? = nil   // 点按钮进对应口二级曲线图
+    @AppStorage("card_opacity") private var cardOpacity = 0.55
     @AppStorage("home_show_ring_widget") private var showRingWidget = false
     @AppStorage("lab_glow") private var glow = true
     @AppStorage("glow_range_pct") private var glowRange = 0.25
@@ -1120,7 +1124,9 @@ HStack(spacing: 4) {
                                                 .glassEffect(.clear.interactive(), in: Capsule())
                                                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.5))
                                         } else {
-                                            Capsule().fill(Color.white.opacity(0.92))
+                                            Capsule().fill(Color.white.opacity(0.92 - 0.55 * cardOpacity))
+                                                .glassEffect(.clear.interactive(), in: Capsule())
+                                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
                                         }
                                     }
                                         .frame(width: segW[ifacePort] - 6, height: 28)
@@ -1227,8 +1233,8 @@ HStack(spacing: 4) {
                                     Image(systemName: "timer")
                                         .font(.title3).foregroundStyle(ble.ports[portControlTab].countdownSec > 0 ? .red : .secondary)
                                         .frame(width: 44, height: 44)
-                                        .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.white.opacity(0.55), in: Circle())
-                                        .background(.ultraThinMaterial, in: Circle())
+                                        .background(ble.ports[portControlTab].countdownSec > 0 ? Color.red.opacity(0.12) : Color.white.opacity(0.55 - 0.30 * cardOpacity), in: Circle())
+                                        .glassEffect(.clear.interactive(), in: Circle())
                                         .shadow(color: .black.opacity(0.05), radius: 5, y: 1)
                                 }
                                 Button {
