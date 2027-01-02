@@ -387,7 +387,6 @@ struct FrostedCardModifier: ViewModifier {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(cardBase.opacity(1 - cardOpacity))
             )
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
